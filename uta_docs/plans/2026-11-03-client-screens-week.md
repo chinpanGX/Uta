@@ -659,3 +659,9 @@ return CardCatalog.Create(cards, faces, costs, effects, new ConditionRow[0]);
 | タスク | コミット | ズレ・確認できていないこと |
 |---|---|---|
 | 計画 | 77fcf5e・ed65ab3 ほか | 本文を今のコードに合わせて書き直した（2026-11-18〜19）。レビュー: 実装可能性 2 回目で「はい」、整合性 2 回目の Important 3 件を直した（3 回目は出していない）。Minor のうち未対応: 各タスクの確かめ方に新規テストの本数が無い、テストのファイルごとのマスタの表の割り当て、PlayMode のテストは基盤が無いので書かない（Uta-wt/2 で基盤を実装中） |
+| 1 | 7f9c782 | なし。コンパイル・テストは未確認（この worktree の Editor を開くメモリが無い。2026-11-19 の空きは 0.4 GB で、Uta-wt/2 の Editor が開いている） |
+| 2 | 54d752b | なし。同上 |
+| 3 | 13267ab | なし。同上 |
+| 4a | 4c7d8b6 | なし。同上 |
+| 4b | （このコミット） | なし。`"準備中です: WeekSelect"` を期待していたのは ProduceFlowTests・ProduceEntryTests だけ。同上 |
+| 次 | — | 残り: 4c → 5 → Editor を開いて `unity recompile`（新しい `.cs` の `.meta` もここでできる）と EditMode のテスト、直し → 6 → 7（Play）→ コードレビュー → done → PR。**タスク 1〜4b はまだ一度もコンパイルしていない**ので、最初の recompile でまとめて直す |
