@@ -28,11 +28,11 @@ spec: ../wiki/systems/produce.md
 13. **型の名前は R0 の規則で決めた**（2026-11-18）: 行の Dto は `WeekActionRowViewDto`・`ClassOptionRowViewDto`・`CardOfferRowViewDto(int index, SkillCardRowViewDto card)`・`SkillCardRowViewDto`、画面の Dto は `WeekViewDto`・`ClassViewDto`・`CardOfferViewDto`。旧版の `CardSummary`・`CardSummaryBuilder` は作らない（R0）。`ProduceChange`・`WeekProgress` は Application に置く（`WeekProgress` はマスタの `ScenarioWeek` の行を受ける）
 14. **カードの選択肢は常に未強化として出す**（`enhanced: false`）。根拠: 応答の `CardOffers` はカード ID だけ、選んだカードはサーバーが未強化でデッキに足す（`ProduceEngine` の `OfferPick`）、[produce.md](../wiki/systems/produce.md) 3.5 に強化済みの提示は無い
 15. **スキルカード獲得のモーダルを、授業・支給のページの上ではなく、背景のページの上に出す**（決めたこと 3。ユーザーが推奨どおり了承した。2026-11-07）。タスク 6 で screen-wireframes の決定の文を直す
-16. **再サインインのあとに古いプロデュースのセッションが残る件（formation のコードレビュー M1 (b)）をこの計画で直す**（2026-11-17。ユーザーの判断）。直し方は 3.7（2026-11-18 にユーザーへ確認した結果を書く）
+16. **再サインインのあとに古いプロデュースのセッションが残る件（formation のコードレビュー M1 (b)）をこの計画で直す**（2026-11-17。ユーザーの判断）。直し方は、サインインに成功したら `TitlePresenter` が `IProduceUseCase.ClearSession()` を呼ぶ（2026-11-19。ユーザーの判断。3.7）
 
 ## ユーザーの確認が要ること
 
-- 決めたこと 16 の直し方（3.7）。確認の結果をここと 3.7 に書く
+なし（決めたこと 16 の直し方は 2026-11-19 にユーザーが決めた）。
 
 ## 1. 目的と前提
 
@@ -64,7 +64,7 @@ spec: ../wiki/systems/produce.md
 | 4a | 作成 | `Scripts/Presentation/Produce/ClassPresenter.cs`・`SupplyPresenter.cs`、`Tests/EditMode/ClassPresenterTests.cs`・`SupplyPresenterTests.cs` | 3.4・3.5 |
 | 4b | 作成・変更 | `Scripts/Presentation/Produce/WeekPresenter.cs`（作成）・`ProduceFlow.cs`（変更）、`Tests/EditMode/WeekPresenterTests.cs`（作成）・`ProduceFlowTests.cs`・`ProduceEntryTests.cs`（変更） | 3.4・3.5・3.8 |
 | 4c | 作成・変更 | `Scripts/Presentation/Produce/CardOfferPresenter.cs`（作成）・`ProduceFlow.cs`（変更）、`Tests/EditMode/CardOfferPresenterTests.cs`（作成）・`ProduceFlowTests.cs`（変更） | 3.4・3.5・3.8 |
-| 5 | 変更 | 3.7 の決まった案のとおり（案 A なら `Scripts/Presentation/Title/TitlePresenter.cs`・`Tests/EditMode/TitlePresenterTests.cs`） | 再サインインでセッションを消す（M1 (b)） |
+| 5 | 変更 | `Scripts/Presentation/Title/TitlePresenter.cs`・`Tests/EditMode/TitlePresenterTests.cs` | 再サインインでセッションを消す（M1 (b)） |
 | 6 | 変更 | `uta_docs/wiki/architecture/screen-design.md`・`uta_docs/wiki/overview/screen-wireframes.md`・`uta_docs/wiki/architecture/naming.md`・`uta_docs/plans/2026-11-07-client-screens-index.md` | 結果の記録・後続への申し送り |
 
 触らないもの: Prefab・Addressables・シーン・Editor の生成スクリプト（P3）、`ProduceLifetimeScope.cs`・`ProduceEntry.cs`・`ProduceMenu.cs`、`IProduceUseCase` とその具象（必要な操作はそろっている）。
@@ -387,7 +387,11 @@ public sealed class SkillCardRowView : ListRowBase
 
 問題: `ProduceSessionState` はルートのスコープのシングルトンなので、エラーで `Title` シーンに戻ってサインインし直しても、前のプロデュースの状態が残る。ホームの「再開」は `session.Current != null` ならセッションを見る（`HomeDtoFactory`）ので、サインインの値（`HasActiveProduce`・`DiscardedProduce`）より古い状態が優先され、「破棄されました」と「再開」が同時に出うる。
 
-直し方: **確認中（2026-11-18）**。案 A（推奨）: `TitlePresenter` のコンストラクター（2 本）の末尾に `IProduceUseCase produceUseCase` を足し、`StartAsync` で `playerUseCase.EnterAsync` が返って `disposed` を確かめた後、`sceneNavigator.GoToHomeAsync()` の前に `produceUseCase.ClearSession();` を呼ぶ。`TitlePresenterTests` は組み立てに `new FakeProduceUseCase(log)` を足し、成功のテストの記録の並びに `"ClearSession"`（`GoToHome` の前）を足す。失敗のテストでは `"ClearSession"` が記録されないこと。案 B: `PlayerUseCase.EnterAsync` が `ProduceSessionState` を受けて `Clear()` する（Player の具象がプロデュースの状態に依存するので推奨しない）。決まったら、この節を決まった案だけに書き直してからタスク 5 に入る。
+直し方（2026-11-19。ユーザーの判断。案 A）: `TitlePresenter` のコンストラクター（2 本）の末尾に `IProduceUseCase produceUseCase` を足す（`[Inject]` の方は `: this((ITitleView)titlePage, deviceAuthUseCase, playerUseCase, sceneNavigator, produceUseCase)`）。`StartAsync` で `playerUseCase.EnterAsync` が返り `disposed` を確かめた後、ログの 2 行（`StartupLogs.SignUp`・`SignIn`）のあと、`sceneNavigator.GoToHomeAsync()` の前に `produceUseCase.ClearSession();` を呼ぶ。サインインが例外で失敗したときは呼ばない。
+
+- `TitlePresenterTests`: `SetUp` の組み立てに `new FakeProduceUseCase(log)`（同じ `CallLog`）を足し、テスト用のコンストラクターの末尾に渡す。`StartAsync_Success_GoesHome` の期待を `new[] { "SetStartInteractable:False", "SetStatus:接続中…", "ClearSession", "GoToHome" }` に直す。`StartAsync_SignInFails_ShowsRetry` に `CollectionAssert.DoesNotContain(log.Entries, "ClearSession")` を足す。新しく `StartAsync_Success_ClearsProduceSession` を 1 本足す: `FakeProduceUseCase` に本物の `ProduceSessionState` を渡し（`new FakeProduceUseCase(log, session)`）、`session.Set(TestProduce.StateResult())` のあと `StartAsync()` → `session.Current == null`
+- `TitlePresenter` は DI で作られるので（`IProduceUseCase` はルートに登録済み）、登録は変えない
+- 案 B（`PlayerUseCase` が `ProduceSessionState` を消す）は、Player の具象がプロデュースの状態に依存するので採らない
 
 ### 3.8 `ProduceFlow` に足す局面
 
@@ -477,7 +481,7 @@ case ProducePhase.CardOffer:
 
 ### タスク 5: 再サインインでセッションを消す
 
-3.7 の決まった案のとおり直し、テストを足す。確かめ方: 触ったテストと既存のテストが通る。
+3.7 のとおり直し、テストを足す。確かめ方: 触ったテストと既存のテストが通る。
 
 ### タスク 6: wiki の記録
 
@@ -634,7 +638,7 @@ return CardCatalog.Create(cards, faces, costs, effects, new ConditionRow[0]);
 
 ## 6. 未決事項
 
-- 決めたこと 16 の直し方（3.7）。ユーザーに確認中（2026-11-18）。**待つのはタスク 5 だけ**（タスク 1〜4c は 3.7 に依存しない）。決まるまでタスク 5 に入らない
+なし。
 
 ## 7. 実装メモ
 
