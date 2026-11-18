@@ -76,6 +76,9 @@ namespace Uta.Client.Presentation.Produce
         {
             switch (phase)
             {
+                case ProducePhase.WeekSelect:
+                    await screenNavigator.PushPageAsync<WeekPresenter>(playAnimation: false);
+                    return;
                 default:
                     await dialogOpener.ShowInfoAsync("この局面の画面は準備中です: " + phase);
                     await ExitToHomeAsync();

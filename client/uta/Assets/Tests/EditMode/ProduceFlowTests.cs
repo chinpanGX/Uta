@@ -12,7 +12,7 @@ namespace Uta.Client.Tests
 {
     public sealed class ProduceFlowTests
     {
-        private const string NotReady = "Info:この局面の画面は準備中です: WeekSelect";
+        private const string NotReady = "Info:この局面の画面は準備中です: Nothing";
 
         private CallLog log;
         private ProduceSessionState session;
@@ -32,7 +32,7 @@ namespace Uta.Client.Tests
         [UnityTest]
         public IEnumerator ShowCurrent_UnsupportedPhase_PopsToBackdropThenShowsInfoAndGoesHome() => UniTask.ToCoroutine(async () =>
         {
-            session.Set(TestProduce.StateResult(ProducePhase.WeekSelect));
+            session.Set(TestProduce.StateResult(ProducePhase.Nothing));
             var flow = CreateFlow(2, 0);
 
             await flow.ShowCurrentAsync();
@@ -43,7 +43,7 @@ namespace Uta.Client.Tests
         [UnityTest]
         public IEnumerator ShowCurrent_ModalOpen_PopsModalFirst() => UniTask.ToCoroutine(async () =>
         {
-            session.Set(TestProduce.StateResult(ProducePhase.WeekSelect));
+            session.Set(TestProduce.StateResult(ProducePhase.Nothing));
             var flow = CreateFlow(1, 1);
 
             await flow.ShowCurrentAsync();
@@ -117,7 +117,7 @@ namespace Uta.Client.Tests
 
             await flow.HandleStepAsync(ProduceStepResultKind.Succeeded);
 
-            CollectionAssert.AreEqual(new[] { "PopPage:1", NotReady, "GoToHome" }, log.Entries);
+            CollectionAssert.AreEqual(new[] { "PopPage:1", "PushPage:WeekPresenter" }, log.Entries);
         });
 
         [UnityTest]
@@ -128,7 +128,29 @@ namespace Uta.Client.Tests
 
             await flow.HandleStepAsync(ProduceStepResultKind.Recovered);
 
-            CollectionAssert.AreEqual(new[] { "PopPage:1", NotReady, "GoToHome" }, log.Entries);
+            CollectionAssert.AreEqual(new[] { "PopPage:1", "PushPage:WeekPresenter" }, log.Entries);
+        });
+
+        [UnityTest]
+        public IEnumerator ShowCurrent_WeekSelect_PopsAboveBackdropThenPushesWeekPage() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(TestProduce.StateResult(ProducePhase.WeekSelect));
+            var flow = CreateFlow(3, 0);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PopPage:2", "PushPage:WeekPresenter" }, log.Entries);
+        });
+
+        [UnityTest]
+        public IEnumerator ShowCurrent_WeekSelectAfterModal_PopsModalThenPushesWeekPage() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(TestProduce.StateResult(ProducePhase.WeekSelect));
+            var flow = CreateFlow(1, 1);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PopModal:1", "PushPage:WeekPresenter" }, log.Entries);
         });
     }
 }

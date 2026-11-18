@@ -41,7 +41,7 @@ namespace Uta.Client.Tests
             await entry.StartAsync();
 
             CollectionAssert.AreEqual(
-                new[] { "PushPage:ProduceBackdropPresenter", "Info:この局面の画面は準備中です: WeekSelect", "GoToHome" },
+                new[] { "PushPage:ProduceBackdropPresenter", "PushPage:WeekPresenter" },
                 log.Entries);
         });
 
