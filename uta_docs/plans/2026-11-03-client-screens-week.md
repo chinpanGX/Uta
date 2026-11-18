@@ -1,7 +1,7 @@
 ---
 title: 実装計画: client/ の画面 5/6 週の行動選択・授業・支給・スキルカードの選択肢
-status: ready
-updated: 2026-11-18
+status: in-progress
+updated: 2026-11-19
 spec: ../wiki/systems/produce.md
 ---
 
@@ -16,7 +16,7 @@ spec: ../wiki/systems/produce.md
 1. **画面は `Produce` シーンに積む**（formation 決めたこと 1〜3 のとおり）。底はいつも背景のページ（`ProduceBackdropPage`）。局面の切り替えは `ProduceFlow.ShowCurrentAsync`（背景より上のページ・モーダルを全部 Pop してから、局面の画面を Push）。この計画は `ProduceFlow.PushForPhaseAsync` に `WeekSelect` → `WeekPage`、`CardOffer` → `CardOfferModal` の 2 つの `case` を足す
 2. **授業・支給はページ**（[screen-wireframes.md](../wiki/overview/screen-wireframes.md)「共通の方針」の決定 2026-11-01、[screen-design.md](../wiki/architecture/screen-design.md) 7.6）。`WeekPage` の上に `ClassPage`・`SupplyPage` を積む。押された枠の番号（`SlotIndex`）は Args（`WeekSlotArgs`）で渡す
 3. **スキルカード獲得のモーダルは、背景のページの上に出る**（`ShowCurrentAsync` に合わせる）。授業・支給のページは、操作のあとの `flow.HandleStepAsync` → `ShowCurrentAsync` が `WeekPage` ごと閉じる。授業・支給・カードの選択肢の Presenter は自分では閉じない（二重に Pop しない）。再開で局面が `CardOffer` でも、同じく背景の上にモーダルが出る
-4. **View は P3 の骨格に `IXxxView` の実装を足す**。`WeekPage`（`IWeekView`）・`ClassPage`（`IClassView`）・`SupplyPage`（`ISupplyView`）・`CardOfferModal`（`ICardOfferView`）と、行の View `SkillCardRowView` に `Set(SkillCardRowViewDto)` を足す。フィールド・子の名前は [P3](2026-11-07-client-prefabs-screens-b.md) の 3.1・3.2・4章が正で、この計画は UI を組まない。Prefab の作り直しは要らない
+4. **View は P3 の骨格に `IXxxView` の実装を足す**。`WeekPage`（`IWeekView`）・`ClassPage`（`IClassView`）・`SupplyPage`（`ISupplyView`）・`CardOfferModal`（`ICardOfferView`）と、行の View `SkillCardRowView` に `Set(SkillCardRowViewDto)` を足す。フィールド・子の名前は [P3](2026-11-07-client-prefabs-screens-b.md) の 3.1・4章が正（IF のメンバーは P3 3.2 ではなく、この計画の 3.4 が正）で、この計画は UI を組まない。Prefab の作り直しは要らない
 5. **支給のページは「受け取る」だけ** [Uta案]: MVP の支給は育成pt もドリンクも付かず（[produce.md](../wiki/systems/produce.md) 3.3「MVP の支給」）、出す結果が無い。「受け取る」ボタンが確認を兼ねる（確認ダイアログを重ねない）
 6. **レッスンは「レッスン」のボタン 1 つ → パラメータの選択ダイアログ**（`ProduceWeekAction` はレッスンを 1 枠で返し、ターン数を持たないため）。選択ダイアログが確認を兼ねる
 7. **獲得は「タップ → 確認ダイアログ → 獲得」**。選択の状態を View に持たせない
@@ -118,6 +118,7 @@ public static string Change(ProduceChange change);
 - メソッド名を型と同じ名前にしない（`CardType` など）
 - 歌唱・律動・表現 は `ParamName(ParamKind.Singing)` などを使う。体力は `"体力"`
 - 用語は [glossary.md](../wiki/glossary.md) のコストの種類に合わせる
+- 値の入る文言（確認文・差の文）は DtoFactory が作り、Presenter は呼ぶだけ（foundation R0「DisplayText は DtoFactory から呼ぶ」。`GachaDtoFactory.CreateDrawConfirmText` と同じ）。値の入らない固定の文言（「休みます。よろしいですか？」「どのレッスンにしますか？」「スキルカードを受け取りません。よろしいですか？」）は Presenter に書く
 
 ### 3.3 DtoFactory と Dto（`Uta.Client.Presentation.Produce`）
 
@@ -155,6 +156,8 @@ public sealed class WeekDtoFactory
     public WeekDtoFactory(Uta.MasterData.MemoryDatabase memoryDatabase);
     /// <summary>state が null なら ArgumentNullException。中身は下の箇条書き。</summary>
     public WeekViewDto Create(ProduceStateResult state);
+    /// <summary>DisplayText.Change(ProduceChange.Create(prev, cur))。差が無ければ ""。cur が null なら ArgumentNullException</summary>
+    public string ChangeText(ProduceStateResult prev, ProduceStateResult cur);
 }
 ```
 
@@ -175,6 +178,10 @@ public sealed class ClassDtoFactory   // 依存なし
     public ClassViewDto Create(ProduceStateResult state);
     /// <summary>(o.HpCost == 0 ? "コストなし" : $"体力 {o.HpCost}") + ": " + DisplayText.ParamName(o.Param) + $" +{o.ParamGain}" + (o.GivesCard ? " / スキルカード 1 枚" : "")。o が null なら ArgumentNullException</summary>
     public string OptionLabel(ProduceClassOption o);
+    /// <summary>OptionLabel(o) + " を選びます。よろしいですか？"</summary>
+    public string ConfirmText(ProduceClassOption o);
+    /// <summary>WeekDtoFactory.ChangeText と同じ</summary>
+    public string ChangeText(ProduceStateResult prev, ProduceStateResult cur);
 }
 
 public sealed class CardOfferRowViewDto { public CardOfferRowViewDto(int index, SkillCardRowViewDto card); /* Index・Card */ }
@@ -185,6 +192,8 @@ public sealed class CardOfferDtoFactory
     public CardOfferDtoFactory(SkillCardRowDtoFactory skillCardRowDtoFactory);
     /// <summary>Cards = state.CardOffers の添字 i ごとに new CardOfferRowViewDto(i, skillCardRowDtoFactory.Create(state.CardOffers[i], false))（決めたこと 14）。DeckCount = $"デッキ {state.Deck.Count} 枚"。state が null なら ArgumentNullException</summary>
     public CardOfferViewDto Create(ProduceStateResult state);
+    /// <summary>row.Card.Title + " を獲得します。よろしいですか？"。row が null なら ArgumentNullException</summary>
+    public string PickConfirmText(CardOfferRowViewDto row);
 }
 ```
 
@@ -299,13 +308,13 @@ public sealed class CardOfferPresenter : IPresenter
   - `Lesson`: `var i = await dialogOpener.ChooseAsync("どのレッスンにしますか？", new[] { "歌唱", "律動", "表現", "やめる" });` `i` が 0〜2 でなければ終わる。`param` = 0 → `ParamKind.Singing`、1 → `Rhythm`、2 → `Expression`。`var kind = await produceUseCase.ChooseWeekActionAsync(slotIndex, -1, param); await produceFlow.HandleStepAsync(kind);`
   - `Class`: `await screenNavigator.PushPageAsync<ClassPresenter, WeekSlotArgs>(new WeekSlotArgs(slotIndex), playAnimation: false);`
   - `Supply`: `await screenNavigator.PushPageAsync<SupplyPresenter, WeekSlotArgs>(new WeekSlotArgs(slotIndex), playAnimation: false);`
-  - `Rest`: `await dialogOpener.ConfirmAsync("休みます。よろしいですか？")` が `DialogResult.Positive` でなければ終わる。`var kind = await produceUseCase.ChooseWeekActionAsync(slotIndex, -1, ParamKind.Nothing);` `kind == ProduceStepResultKind.Succeeded` のとき `var change = ProduceChange.Create(produceSessionState.Previous, produceSessionState.Current);` が `IsEmpty` でなければ `await dialogOpener.ShowInfoAsync(DisplayText.Change(change));`。そのあと（どの `kind` でも）`await produceFlow.HandleStepAsync(kind);`
+  - `Rest`: `await dialogOpener.ConfirmAsync("休みます。よろしいですか？")` が `DialogResult.Positive` でなければ終わる。`var kind = await produceUseCase.ChooseWeekActionAsync(slotIndex, -1, ParamKind.Nothing);` `kind == ProduceStepResultKind.Succeeded` のとき `var text = weekDtoFactory.ChangeText(produceSessionState.Previous, produceSessionState.Current);` が `""` でなければ `await dialogOpener.ShowInfoAsync(text);`。そのあと（どの `kind` でも）`await produceFlow.HandleStepAsync(kind);`
 - `OpenMenuAsync()`（実行中フラグの中）: `await produceMenu.ShowAsync();`
 
 `Rejected`・`Failed`・`Recovered`・`SessionEnded` の扱いは全部 `produceFlow.HandleStepAsync` に任せる。
 
 **`ClassPresenter`**
-- `ChooseOptionAsync(index)`（実行中フラグの中）: `option` = `state.ClassOptions` のうち `Index == index` の最初のもの。null か `Selectable == false` なら何もしない。`await dialogOpener.ConfirmAsync(classDtoFactory.OptionLabel(option) + " を選びます。よろしいですか？")` が `Positive` でなければ終わる。`var kind = await produceUseCase.ChooseWeekActionAsync(weekSlotArgs.SlotIndex, option.Index, ParamKind.Nothing);` `Succeeded` のとき差が空でなければ `ShowInfoAsync(DisplayText.Change(change))`（`Rest` と同じ）。そのあと `await produceFlow.HandleStepAsync(kind);`。**このページは自分では閉じない**
+- `ChooseOptionAsync(index)`（実行中フラグの中）: `option` = `state.ClassOptions` のうち `Index == index` の最初のもの。null か `Selectable == false` なら何もしない。`await dialogOpener.ConfirmAsync(classDtoFactory.ConfirmText(option))` が `Positive` でなければ終わる。`var kind = await produceUseCase.ChooseWeekActionAsync(weekSlotArgs.SlotIndex, option.Index, ParamKind.Nothing);` `Succeeded` のとき `classDtoFactory.ChangeText(Previous, Current)` が `""` でなければ `ShowInfoAsync` で出す（`Rest` と同じ）。そのあと `await produceFlow.HandleStepAsync(kind);`。**このページは自分では閉じない**
 - `BackAsync()`（実行中フラグの中）: `await screenNavigator.PopPageAsync(this, playAnimation: false);`（局面は `WeekSelect` のまま。`WeekPresenter.DidPopEnter` が表示をやり直す）
 
 **`SupplyPresenter`**
@@ -313,7 +322,7 @@ public sealed class CardOfferPresenter : IPresenter
 - `BackAsync()`: `ClassPresenter` と同じ
 
 **`CardOfferPresenter`**
-- `PickAsync(index)`（実行中フラグの中）: `index` が `dto.Cards` の範囲外なら何もしない。`await dialogOpener.ConfirmAsync(dto.Cards[index].Card.Title + " を獲得します。よろしいですか？")` が `Positive` なら `var kind = await produceUseCase.PickCardOfferAsync(index);` → `if (disposed) return;` → `await produceFlow.HandleStepAsync(kind);`
+- `PickAsync(index)`（実行中フラグの中）: `index` が `dto.Cards` の範囲外なら何もしない。`await dialogOpener.ConfirmAsync(cardOfferDtoFactory.PickConfirmText(dto.Cards[index]))` が `Positive` なら `var kind = await produceUseCase.PickCardOfferAsync(index);` → `if (disposed) return;` → `await produceFlow.HandleStepAsync(kind);`
 - `DeclineAsync()`（実行中フラグの中）: `await dialogOpener.ConfirmAsync("スキルカードを受け取りません。よろしいですか？")` が `Positive` なら `var kind = await produceUseCase.DeclineCardOfferAsync();` → 同じく `HandleStepAsync(kind)`
 - **モーダルは自分で閉じない**（`Succeeded`・`Recovered` では `ShowCurrentAsync` がモーダルを閉じる。`Rejected`・`Failed` ではモーダルに残る）
 
@@ -490,11 +499,12 @@ case ProducePhase.CardOffer:
    - 7.6 の `CardOffer` の項を「スキルカード獲得（モーダル。背景のページの上に出す。授業・支給のページは局面が移るときに閉じる）」に直す
    - 週・授業・支給・カードの選択肢の画面の DtoFactory（`WeekDtoFactory`・`ClassDtoFactory`・`CardOfferDtoFactory`・`SkillCardRowDtoFactory`）と、再サインインでセッションを消すこと（3.7）を、formation が書いた節の書き方に合わせて足す
 2. [screen-wireframes.md](../wiki/overview/screen-wireframes.md): 「共通の方針」の「4. スキルカード獲得はモーダル(レッスン・授業・支給の画面の上に重ねる)」を「4. スキルカード獲得はモーダル(プロデュースの背景のページの上に重ねる。レッスン・授業・支給のページは局面が移るときに閉じる。2026-11-07 にユーザーの判断で改めた)」に直す。0章の再開の文が「2 または 3 に戻る」のままなら「2・3・4 のどれかに戻る（4 のときは、プロデュースの背景のページの上に 4 を出す）」に直す
-3. screen-wireframes.md の叩き台と、この計画の決めたことの差を、screen-design.md 7.6（または formation が叩き台との差を書いた節）に 1 行ずつ記録する: レッスンは 1 つのボタンとパラメータの選択（決めたこと 6）、確認ダイアログに効果の要約・予測を出さない（決めたこと 8）、獲得は「タップ → 確認」で「獲得する」ボタンは無い（決めたこと 7）、支給は「受け取る」だけで結果を出さない（決めたこと 5）、カードの選択肢は未強化で出す（決めたこと 14）
+3. screen-wireframes.md の叩き台と、この計画の決めたことの差を、screen-design.md 7.6 に「叩き台との差（週・授業・支給・カードの選択肢）」の項として 1 行ずつ足す: レッスンは 1 つのボタンとパラメータの選択（決めたこと 6）、確認ダイアログに効果の要約・予測を出さない（決めたこと 8）、獲得は「タップ → 確認」で「獲得する」ボタンは無い（決めたこと 7）、支給は「受け取る」だけで結果を出さない（決めたこと 5）、カードの選択肢は未強化で出す（決めたこと 14）
 4. [naming.md](../wiki/architecture/naming.md) の「今のコードとの差」の `CardSummaryBuilder` の行の「`DisplayText.Card`・`DisplayText.Costs`・`LessonCardText` は Dto を受ける形にする」を、実装した形に直す: `DisplayText.CardTitle(name, enhanced, rarity, type)`・`DisplayText.Costs(IReadOnlyList<CostDef>)` は値を受け、`SkillCardRowDtoFactory.Create(cardId, enhanced)` が `SkillCardRowViewDto` を作る（`LessonCardText` は lesson が決める）
-5. [索引](2026-11-07-client-screens-index.md) の「week・lesson」の申し送りに、lesson の計画が前提にしている旧い名前の読み替えを 1 行足す: `CardSummaryBuilder`・`CardSummary` → `SkillCardRowDtoFactory.Create(cardId, enhanced)`・`SkillCardRowViewDto`、`DisplayText.Card` → `DisplayText.CardTitle`、`SkillCardRowView.SetTexts` → `SkillCardRowView.Set(SkillCardRowViewDto)`、`DisplayText.Change` は一覧ではなく `"
+5. [索引](2026-11-07-client-screens-index.md): 「week・lesson」の申し送りに、lesson の計画が前提にしている旧い名前の読み替えを 1 行足す（`CardSummaryBuilder`・`CardSummary` → `SkillCardRowDtoFactory.Create(cardId, enhanced)`・`SkillCardRowViewDto`、`DisplayText.Card` → `DisplayText.CardTitle`、`SkillCardRowView.SetTexts` → `SkillCardRowView.Set(SkillCardRowViewDto)`、`DisplayText.Change` は一覧ではなく改行でつないだ string を返す、`FakeProduceFlow` の記録は `"Flow.HandleStep:"` + `ProduceStepResultKind`）。2章の week の要約（`SetTexts`・`DisplayText.Card` の行）と、「week のタスク 5」と書いた箇所（wiki を直す仕事）を「week のタスク 6」に直す。1章の表の week の状態を `done` にする。lesson の計画の本文は直さない（lesson を実装する前に、この計画と同じく今のコードに合わせて書き直す）
+6. [foundation の計画](2026-11-03-client-screens-foundation.md) R0 の `CardSummaryBuilder` の行（「`DisplayText.Card`・`Costs`・`LessonCardText` は Dto を受ける形」）を、4 と同じ実装した形に直す（索引の「決めた名前は R0 に書き戻す」）
 "` でつないだ string を返す、`FakeProduceFlow` の記録は `"Flow.HandleStep:" + ProduceStepResultKind`。lesson の計画の本文は直さない（lesson を実装する前に、この計画と同じく今のコードに合わせて書き直す）
-6. `python -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0
+7. `python -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0
 
 ### タスク 7: Play の確認（進行役）
 
@@ -584,9 +594,13 @@ return CardCatalog.Create(cards, faces, costs, effects, new ConditionRow[0]);
 | | `Create_UnknownCard_Throws` | カード 99 → `KeyNotFoundException` |
 | `WeekDtoFactoryTests.cs` | `Create_ShowsHeaderStatusAndActions` | 週 1、`WeekActions` = (0, Lesson, true) → `WeekText == "週 1 / 3"`、`NextExamText == "最終試験まで 2 週"`、`StatusLines` が `"歌唱 100 / 1000"`, `"律動 100 / 1000"`, `"表現 100 / 1000"`, `"体力 30 / 30"`, `"再挑戦 残り 1"`、`Actions[0]` が (0, "レッスン", true) |
 | | `Create_FinishingWeek_LabelsFinishingLesson` | 週 2 → `"仕上げレッスン"`、`"最終試験まで 1 週"` |
+| | `ChangeText_ReturnsJoinedOrEmpty` | prev（歌唱 100・体力 30）→ cur（歌唱 140・体力 22）で `"歌唱 +40
+体力 -8"`、同じ状態どうしで `""` |
 | | `Create_LabelsAllKinds` | (0, Class, true)・(1, Supply, true)・(2, Rest, false) → `"授業"`・`"支給"`・`"休む"`、`Enabled` が true・true・false |
 | `ClassDtoFactoryTests.cs` | `Create_BuildsHeaderAndLabels` | `ClassOptions` = (0, 8, Singing, 40, true, true)・(1, 0, Expression, 15, false, false) → `Header == "授業　体力 30 / 30"`、`Options` が (0, "体力 8: 歌唱 +40 / スキルカード 1 枚", true)・(1, "コストなし: 表現 +15", false) |
+| | `ConfirmText_AppendsQuestion` | (0, 8, Singing, 40, true, true) → `"体力 8: 歌唱 +40 / スキルカード 1 枚 を選びます。よろしいですか？"` |
 | `CardOfferDtoFactoryTests.cs` | `Create_BuildsRowsAndDeckCount` | `CardOffers` = { 1, 2 }、デッキ 14 枚 → `Cards[0]` が (0, Title "テストカード [SR] アクティブ")、`Cards[1].Index == 1`、`DeckCount == "デッキ 14 枚"` |
+| | `PickConfirmText_AppendsQuestion` | `Cards[0]` → `"テストカード [SR] アクティブ を獲得します。よろしいですか？"` |
 | `WeekPresenterTests.cs` | `Initialize_SetsDto` | 週 1・(0, Lesson, true) → `"Set:週 1 / 3,最終試験まで 2 週|歌唱 100 / 1000,…|0/レッスン/True"`（期待は `WeekDtoFactory.Create` の結果から作ってよい） |
 | | `ChooseAction_Lesson_ChoosesParamAndHandlesStep` | (1, Lesson, true)、`ChooseResults` に 1、成功を積む → 並びが `"Choose:どのレッスンにしますか？:歌唱/律動/表現/やめる"`, `"ChooseWeekAction:1,-1,Rhythm"`, `"Flow.HandleStep:Succeeded"` |
 | | `ChooseAction_LessonCancel_DoesNothing` | `ChooseResults` に 3 → 操作の行・`"Flow.HandleStep:"` の行が無い |
@@ -644,3 +658,4 @@ return CardCatalog.Create(cards, faces, costs, effects, new ConditionRow[0]);
 
 | タスク | コミット | ズレ・確認できていないこと |
 |---|---|---|
+| 計画 | 77fcf5e・ed65ab3 ほか | 本文を今のコードに合わせて書き直した（2026-11-18〜19）。レビュー: 実装可能性 2 回目で「はい」、整合性 2 回目の Important 3 件を直した（3 回目は出していない）。Minor のうち未対応: 各タスクの確かめ方に新規テストの本数が無い、テストのファイルごとのマスタの表の割り当て、PlayMode のテストは基盤が無いので書かない（Uta-wt/2 で基盤を実装中） |
