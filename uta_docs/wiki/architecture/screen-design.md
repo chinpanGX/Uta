@@ -1,7 +1,7 @@
 ---
 title: 画面・遷移・クライアントの層（実装設計書 画面設計編）
 status: draft
-updated: 2026-11-19
+updated: 2026-12-05
 ---
 
 # 画面・遷移・クライアントの層（実装設計書 画面設計編）
@@ -188,7 +188,18 @@ UseCase の具象を Infrastructure に置くと、手順のテストが MagicOn
 - 局面（`ProducePhase`）が画面を決める。`ProduceSessionState`（最新の `ProduceStateResult`（応答の写し）。次の操作番号は `Current.OperationNumber`。操作の前後の差は `Previous` と `Current`）を操作のたびに更新し、`ProduceFlow` が局面から画面への対応を持つ: `WeekSelect` → 週の行動選択（授業は別ページ。screen-wireframes のとおり授業・支給はページ）、`CardOffer` → スキルカード獲得（モーダル）、`Lesson`・`Exam` → レッスン・試験、`ExamResult` → 試験結果、`Finished` → プロデュース結果
 - 試験が終わった応答の `ExamResult` は、次の局面の前に試験結果の画面で見せる
 - `PRODUCE_STALE_OPERATION`・`PRODUCE_UNEXPECTED_PHASE` を受けたら `GetStateAsync` で取り直して同じ流れに戻す。`PRODUCE_SESSION_DISCARDED`・`PRODUCE_NOT_IN_PROGRESS` を受けたら、セッションを消して所持データを取り直し、`Home` シーンへ戻る
-- 授業・休むの結果は、操作の前後の状態の差で出す。ターン終了時の効果の 1 件ずつの表示は MVP から外す（応答に効果の記録が無い）
+- 授業・休むの結果（上がった値）は、操作の前後の `ProduceStateResult` の差でクライアントが出し、次の局面へ移る前にダイアログで見せる（サーバーは差を返さない）。MVP の支給は値が変わらないので結果を出さない。ターン終了時の効果の 1 件ずつの表示は MVP から外す（応答に効果の記録が無い）
+- `CardOffer` はスキルカード獲得（モーダル。背景のページの上に出す。授業・支給のページは局面が移るときに閉じる）
+
+#### 叩き台との差（週・授業・支給・カードの選択肢）
+
+[screen-wireframes.md](../overview/screen-wireframes.md) の叩き台と、実装で決めたことの差:
+
+- レッスンは 1 つのボタンとパラメータの選択（`ProduceWeekAction` がレッスンを 1 枠で返し、ターン数を持たないため）
+- 確認ダイアログに効果の要約・予測を出さない
+- 獲得は「タップ → 確認」で、「獲得する」ボタンは無い
+- 支給は「受け取る」だけで、結果を出さない（MVP の支給は値が変わらない）
+- カードの選択肢は未強化で出す（応答がカード ID だけで、サーバーは未強化で足すため）
 
 ### 7.7 ウィンドウ・確かめ方 [Uta案]
 
@@ -235,6 +246,11 @@ Unity のシーン（`.unity`）は機能の単位で 4 つに分ける。画面
 （2026-11-01 に解決: 基準解像度・セーフエリア・Windows のウィンドウ、スキルカード獲得・授業・支給・試験結果の画面の種類 → [screen-wireframes.md](../overview/screen-wireframes.md)「共通の方針」・2章の表）
 
 ## 実装メモ
+
+### 画面 5/6（週の行動選択・授業・支給・スキルカードの選択肢。2026-12-05。[計画](../../plans/2026-11-03-client-screens-week.md)）
+
+- **DtoFactory**: `WeekDtoFactory`・`ClassDtoFactory`・`CardOfferDtoFactory` と、手札（lesson）と共用の行の `SkillCardRowDtoFactory.Create(cardId, enhanced)`（`SkillCardRowViewDto` を作る）。どれも Presentation で `MemoryDatabase` を直接読み、ルートのスコープ（`BootstrapEntry.RegisterUseCases`）にシングルトンで登録する。Presenter は登録しない
+- **再サインインでセッションを消す**: サインインに成功したら `TitlePresenter` が `IProduceUseCase.ClearSession()` を呼ぶ。エラーで `Title` に戻って再サインインしたとき、残った `ProduceSessionState` がサインインの値（`HasActiveProduce`・`DiscardedProduce`）より優先されないようにするため
 
 ### 画面 4/6（編成・プロデュースの開始と再開。2026-11-16。[計画](../../plans/2026-11-03-client-screens-formation.md)）
 

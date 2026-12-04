@@ -503,7 +503,6 @@ case ProducePhase.CardOffer:
 4. [naming.md](../wiki/architecture/naming.md) の「今のコードとの差」の `CardSummaryBuilder` の行の「`DisplayText.Card`・`DisplayText.Costs`・`LessonCardText` は Dto を受ける形にする」を、実装した形に直す: `DisplayText.CardTitle(name, enhanced, rarity, type)`・`DisplayText.Costs(IReadOnlyList<CostDef>)` は値を受け、`SkillCardRowDtoFactory.Create(cardId, enhanced)` が `SkillCardRowViewDto` を作る（`LessonCardText` は lesson が決める）
 5. [索引](2026-11-07-client-screens-index.md): 「week・lesson」の申し送りに、lesson の計画が前提にしている旧い名前の読み替えを 1 行足す（`CardSummaryBuilder`・`CardSummary` → `SkillCardRowDtoFactory.Create(cardId, enhanced)`・`SkillCardRowViewDto`、`DisplayText.Card` → `DisplayText.CardTitle`、`SkillCardRowView.SetTexts` → `SkillCardRowView.Set(SkillCardRowViewDto)`、`DisplayText.Change` は一覧ではなく改行でつないだ string を返す、`FakeProduceFlow` の記録は `"Flow.HandleStep:"` + `ProduceStepResultKind`）。2章の week の要約（`SetTexts`・`DisplayText.Card` の行）と、「week のタスク 5」と書いた箇所（wiki を直す仕事）を「week のタスク 6」に直す。1章の表の week の状態を `done` にする。lesson の計画の本文は直さない（lesson を実装する前に、この計画と同じく今のコードに合わせて書き直す）
 6. [foundation の計画](2026-11-03-client-screens-foundation.md) R0 の `CardSummaryBuilder` の行（「`DisplayText.Card`・`Costs`・`LessonCardText` は Dto を受ける形」）を、4 と同じ実装した形に直す（索引の「決めた名前は R0 に書き戻す」）
-"` でつないだ string を返す、`FakeProduceFlow` の記録は `"Flow.HandleStep:" + ProduceStepResultKind`。lesson の計画の本文は直さない（lesson を実装する前に、この計画と同じく今のコードに合わせて書き直す）
 7. `python -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0
 
 ### タスク 7: Play の確認（進行役）
@@ -667,4 +666,5 @@ return CardCatalog.Create(cards, faces, costs, effects, new ConditionRow[0]);
 | コンパイルの直し | 11d2226 | 2026-12-05。`main`（PR #71 の PlayMode の基盤）を取り込んだ（2c4f5a8）。上の using の漏れを直し、タスク 1〜4b の新しい `.cs` の `.meta` を足した。起動したときのコンパイルエラーで Editor がセーフモードに入り、`unity` CLI がつながらなかった（Pipeline のパッケージが読まれないため）。直したあとに Editor を開き直した |
 | 4c | 8095cae | 3.5 に無い防御を 2 つ入れた: `PickAsync` は表示の Dto が null なら何もしない、`Initialize` は `produceSessionState.Current` が null なら `CardOfferDtoFactory.Create` が `ArgumentNullException` を投げる。`"準備中です: CardOffer"` を期待するテストは無かった。確認: `unity recompile` はエラー 0・警告 0、EditMode のテストは 541 件すべて合格（この計画のテスト: CardOfferPresenterTests 7・WeekPresenterTests 13・ClassPresenterTests 7・SupplyPresenterTests 3・ProduceFlowTests 13 ほか） |
 | 5 | （このコミット） | なし。サインインに成功したら、ログ 2 行のあと・`GoToHomeAsync` の前に `ClearSession()` を呼ぶ（失敗したときは呼ばない）。`TitlePresenterTests` に 1 本足し、2 本の期待値を直した。確認: `unity recompile` はエラー 0・警告 0、EditMode のテストは 542 件すべて合格（実装担当の 1 回目の実行では 9 件落ちたが、コンパイルの途中で走ったためとみられる。推測。進行役が回し直して全件合格） |
-| 次 | — | 残り: 6 → 7（Play）→ コードレビュー → done → PR。Editor は 2 つ（Uta-wt/1 と Uta-wt/3）開いているので、`unity` のコマンドには `--project-path 'C:\Work\Uta-wt\3\client\uta'` を付ける（付けないと Uta-wt/1 に届く） |
+| 6 | （このコミット） | なし。lint はエラー 0・警告 0。計画のタスク 6 の手順 6 と 7 の間に残っていた書き損じの行（手順 5 の断片）を消した |
+| 次 | — | 残り: 7（Play）→ コードレビュー → done → PR。Editor は 2 つ（Uta-wt/1 と Uta-wt/3）開いているので、`unity` のコマンドには `--project-path 'C:\Work\Uta-wt\3\client\uta'` を付ける（付けないと Uta-wt/1 に届く） |
