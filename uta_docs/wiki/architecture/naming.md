@@ -105,7 +105,7 @@ C# の型の名前を、役割ごとに決める。書式（大文字・小文�
 | Presenter | `<画面>Presenter` | `HomePresenter` |
 | 前の画面から受け取る情報 | `<画面>Args` | `SupportDetailArgs` |
 | View に渡す表示用の値 | 受け取る View の名前 + `Dto`（画面の IF は `I` を除く） | `OwnedRowViewDto`、`WeekViewDto` |
-| 表示用の値を作る役 | `<画面>DtoFactory`（画面ごとに 1 つ）。表示用の Dto を作る役は、入力の数にかかわらず必ず DtoFactory（Mapper にしない）。複数の画面で使う行は、行の View の名前から `View` を除いた `<行>DtoFactory` を作り、画面の Factory から呼ぶ。共用の行の Dto は表示の値だけを持ち、画面ごとの ID（添字・インスタンス ID）は画面の Dto に持たせる | `WeekDtoFactory`、`SkillCardRowDtoFactory` |
+| 表示用の値を作る役 | `<画面>DtoFactory`（画面ごとに 1 つ）。表示用の Dto を作る役は、入力の数にかかわらず必ず DtoFactory（Mapper にしない）。複数の画面で使う行は、行の View の名前から `View` を除いた `<行>DtoFactory` を作り、画面の Factory から呼ぶ。共用の行の Dto は表示の値だけを持ち、画面ごとの ID（添字・インスタンス ID）は画面の Dto に持たせる | `WeekDtoFactory`、`SkillCardRowDtoFactory`。例外: 見出しとその下の行をまとめた一覧の区分の Dto は見出しの行の View の名前で呼ぶ（`DeckSectionHeaderRowViewDto`）。行の View を持たない、状態からカード 1 枚の表示の値を作る役は `LessonCardDtoFactory`（2026-12-05。[lesson の計画](../../plans/2026-11-03-client-screens-lesson.md)） |
 | シーンの DI | `<シーン>LifetimeScope` | `HomeLifetimeScope` |
 
 - Prefab と子の GameObject の名前は [screen-design.md](screen-design.md) 7.4

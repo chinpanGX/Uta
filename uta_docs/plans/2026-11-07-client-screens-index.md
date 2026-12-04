@@ -159,7 +159,7 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 2. ユーザーが承認したら、`main` 向けに docs だけの PR を作る。マージはユーザー
 3. マージされたら、1章の順に、計画ごとに固定の worktree（`tools/worktree-pool.sh start <番号> <新ブランチ> <base>`）で実装する。base は 1章の「積み PR の base」。実装は計画のタスクごとに Sonnet のサブエージェントに任せ、計画に無い設計判断に出会ったら止まって計画を直す
 4. **実装の PR は計画ごとに分ける**。前の計画の PR が未マージなら積み PR にし（`gh pr create --base <前の計画のブランチ>`）、本文に前の PR を書く
-5. コードレビュー（`requesting-code-review`）のあと、実装と設計書のズレを wiki に反映し、計画を `status: done` にする。この索引の 1章の状態も `done` にする。最後の lesson が done になったら、game-spec.md の順 7 の行を done にする（lesson のタスク 5）
+5. コードレビュー（`requesting-code-review`）のあと、実装と設計書のズレを wiki に反映し、計画を `status: done` にする。この索引の 1章の状態も `done` にする。最後の lesson が done になったら、game-spec.md の順 7 の行を done にする（lesson のタスク 7）
 
 ## 5. ユーザーの確認（全件が了承済み）
 

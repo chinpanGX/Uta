@@ -111,7 +111,7 @@ Addressables に移ったあとの、更新確認のタイミングは未決。
 
 - レッスン・試験の画面は、`Uta.Shared.Domain` の効果エンジンで**使用可否の判定と予測値の表示**をする（PRD-04、PRD-08）。確定はサーバーの結果（[ADR 0008](../decisions/0008-shared-domain-and-onion.md)）
 - クライアントはシードを持たないので、ドローなど乱数が絡む結果は予測しない。操作後は、サーバーのレスポンスで画面を確定させる
-- 画面（Presenter）は `Uta.Shared.Domain` を直接呼ばず、`Application` の UseCase の IF（`I<機能>UseCase`。[ADR 0022](../decisions/0022-client-external-concretes-in-infrastructure.md)）越しに判定・予測の結果を受け取る
+- 画面（Presenter）は `Uta.Shared.Domain` を直接呼ばず、`Application` の UseCase の IF（`I<機能>UseCase`。[ADR 0022](../decisions/0022-client-external-concretes-in-infrastructure.md)）越しに判定・予測の結果を受け取る。表示の値を作る DtoFactory が、Shared.Domain の状態を持たない式（試験中の見込みの順位 `ProduceFormulas.ExamRank` など）や `ICardCatalog` を読むのはこれに当たらない（効果エンジンの判定・予測ではないため。[lesson の計画](../../plans/2026-11-03-client-screens-lesson.md) 3.2.3。2026-12-05）
 - **MVP のカードの使用可否はサーバーが判定して返す** [決定。2026-11-03。ユーザーの判断]: `LessonDto` に `UsableHand`（`bool[]`。`Hand` と同じ長さ・同じ順。`LessonEngine.CanUse` が Ok のとき true）を足す（[server/produce-server.md](server/produce-server.md) 6章）。`LessonDto` から `LessonState` を復元するには持続効果の定義（`EffectDef`）などが足りず、クライアントだけでは判定できないため。ADR 0008 の「クライアントが判定」からは外れるが、確定はサーバー、表示のための判定もサーバーの値を使う、という向きは同じ。クライアントの予測（効果の見込み）は MVP では出さない（[lesson-domain-types.md](lesson-domain-types.md)）
 
 ## 7. MVP の画面の実装方針 [決定。2026-11-07]

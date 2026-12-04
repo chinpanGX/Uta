@@ -7,29 +7,30 @@ spec: ../wiki/systems/produce.md
 
 # 実装計画: client/ の画面 6/6 レッスン・試験・試験結果・プロデュース結果
 
-2026-12-05 に、week（PR chinpanGX/Uta#72、ブランチ `claude/client-screens-week`）までが入った今のコードに合わせて本文を書き直した（ADR 0020〜0022・naming.md の名前、week の実装で決まった名前。旧版の「プレイヤー Lv」「基盤 11d9b06」の読み替えの節は本文に取り込んで消した）。共通の対応表は [foundation の計画](2026-11-03-client-screens-foundation.md)の R0。本文の名前は、今のコードに実在するものと、この計画が作るものだけを書く。
+前提のコードは week（PR chinpanGX/Uta#72、ブランチ `claude/client-screens-week`）までが入ったもの。共通の対応表は [foundation の計画](2026-11-03-client-screens-foundation.md)の R0。本文の名前は、今のコードに実在するものと、この計画が作るものだけを書く。
 
 ## この計画で決めたこと
 
 ユーザーは、この節と次の「ユーザーの確認が要ること」だけを読めば判断できるように書く。
 
+0. **どのタスクの実装担当も、3章の冒頭（C# 9 の範囲・型の名前空間の表・フィールド名の規則）を読む**（week では `using` の漏れでコンパイルが通らなかった）
 1. **画面は `Produce` シーンに積む**（formation・week と同じ）。底はいつも背景のページ（`ProduceBackdropPage`）。この計画は `ProduceFlow.PushForPhaseAsync` に、局面 `Lesson`・`Exam` → レッスンのページ、`ExamResult` → 試験結果のページ、`Finished` → プロデュース結果のページの `case` と、**試験結果の先出し**（`Current.ExamResult` があり、まだ見せていなければ、局面によらず試験結果のページを先に出す）を足す
 2. **レッスン・試験の間は、同じページをその場で描き直す**。操作のあとも局面が `Lesson`・`Exam` のままで、試験結果が無いときだけ。仕上げレッスンから続けて試験に入るときも同じページで描き直す。それ以外（局面が変わった・試験が終わった・セッションが終わった）は `ProduceFlow.HandleStepAsync` に任せる（`ShowCurrentAsync` が背景より上を閉じてから次の画面を積む）。この計画の Presenter は自分のページを閉じない
 3. **View は P3 の骨格に `IXxxView` の実装を足す**。`LessonPage`（`ILessonView`）・`DeckListModal`（`IDeckListView`。山札・捨札・除外の一覧のモーダル）・`ExamResultPage`（`IExamResultView`）・`ProduceResultPage`（`IProduceResultView`）と、行の View（`DeckSectionHeaderRowView`・`DeckCardRowView`・`ExamRankingRowView`）。フィールド・子の名前は [P3](2026-11-07-client-prefabs-screens-b.md) の 3.1・4章が正（IF のメンバーは P3 3.2 ではなく、この計画の 3.3 が正）。この計画は UI を組まない。Prefab の作り直しは要らない。手札の行は week が作った `SkillCardRowView.Set(SkillCardRowViewDto)` を使う
 4. **表示の文言は画面ごとの DtoFactory が作る**（foundation R0、ADR 0022。week と同じ）: `LessonDtoFactory`・`DeckListDtoFactory`・`ExamResultDtoFactory`・`ProduceResultDtoFactory` と、手札と一覧が共用するカード 1 枚の `LessonCardDtoFactory`（デッキからカード ID と強化の有無を引き、week の `SkillCardRowDtoFactory.Create(cardId, enhanced)` を呼ぶ）。ルートのスコープ（`BootstrapEntry.RegisterUseCases`）にシングルトンで登録する。Presenter は登録しない。値の入らない固定の文言（確認文など）は Presenter に書く
 5. **操作は `IProduceUseCase` のメソッドで行う**: カードの使用 `UseCardAsync(instanceId)`、スキップ `SkipLessonTurnAsync()`、再挑戦の判断 `DecideExamRetryAsync(retry)`。Presenter は `ProduceSessionState` に書かない（読むだけ）。試験結果を見せた印は `IProduceUseCase.MarkExamResultShown()`、プロデュース結果の「ホームへ」で状態を捨てるのは `IProduceUseCase.ClearSession()`
 6. **試験結果の「次へ」（再挑戦の選択が無いとき）は `MarkExamResultShown()` のあと `ProduceFlow.ShowCurrentAsync()`**。**プロデュース結果の「ホームへ」は `ClearSession()` のあと `ProduceFlow.ExitToHomeAsync()`**（`Home` シーンを読み込み直し、`Produce` のページはシーンごと破棄される）。所持品の取り直しは、局面 `Finished` の応答を受けたときに `ProduceUseCase`（具象）が済ませている
-7. **Presenter の形は week と同じ**（実行中フラグ `running` と破棄の印 `disposed`。`FormationPresenter`・`WeekPresenter` を手本にする）。旧版の `leaving` の印は作らない: `ProduceFlow` を呼んだあとは、`running` が `finally` まで立ったままで、その間にページが閉じられる（`Dispose`）ため。モーダルの「閉じる」だけは、閉じる途中の 2 回目の Pop を防ぐ `closed` の印を持つ
+7. **Presenter の形は week と同じ**（実行中フラグ `running` と破棄の印 `disposed`。メソッドごとの `try`/`catch`/`finally` で、`CardOfferPresenter.PickAsync` を手本にする）。`leaving` の印は作らない: `ProduceFlow` を呼んだあとは、`running` が `finally` まで立ったままで、その間にページが閉じられる（`Dispose`）ため。モーダルの「閉じる」だけは、閉じる途中の 2 回目の Pop を防ぐ `closed` の印を持つ
 8. **例外の書き方は week と同じ**: Presenter の公開 `UniTask` メソッドが `catch (Exception e)` で受け、`Debug.LogException(e)` のあと `ShowInfoAsync("エラーが発生しました: " + e.Message)` を出す
-9. **型の名前は R0 の規則で決めた**（2026-12-05）: 手札の行 `LessonHandRowViewDto(int instanceId, bool enabled, SkillCardRowViewDto card)`、一覧の区分 `DeckSectionHeaderRowViewDto`、順位表の行 `ExamRankingRowViewDto`、画面の Dto `LessonViewDto`・`DeckListViewDto`・`ExamResultViewDto`・`ProduceResultViewDto`。旧版の `LessonCardText`・`HandCardViewData`・`ExamRanking`・`ExamRankingRow` は作らない（順位表の並べ替えは `ExamResultDtoFactory` が行い、試験中の見込みの順位は Shared.Domain の `ProduceFormulas.ExamRank` を呼ぶ）
+9. **型の名前は R0 の規則で決めた**（2026-12-05）: 手札の行 `LessonHandRowViewDto(int instanceId, bool enabled, SkillCardRowViewDto card)`、一覧の区分 `DeckSectionHeaderRowViewDto`、順位表の行 `ExamRankingRowViewDto`、画面の Dto `LessonViewDto`・`DeckListViewDto`・`ExamResultViewDto`・`ProduceResultViewDto`。`LessonCardText`・`HandCardViewData`・`ExamRanking`・`ExamRankingRow` は作らない（順位表の並べ替えは `ExamResultDtoFactory` が行い、試験中の見込みの順位は Shared.Domain の `ProduceFormulas.ExamRank` を呼ぶ。DtoFactory が Shared.Domain の状態を持たない式を呼ぶのは、`SkillCardRowDtoFactory` が `ICardCatalog` を読むのと同じ扱い。screen-design.md 6章の「UseCase の IF 越し」は効果エンジンの判定・予測のこと）
 10. **`DisplayText` に足すメソッドは、型と同じ名前にしない**: `LessonKindName`・`Status`・`Rank`・`ExamResultText`（`ExamResultKind` の文）・`ExamKindName`・`Thousands`・`Signed`
 11. **順位表の自分の行だけ、C# が文字の色を `UiTheme.Accent` に変える**（P3 の決めたこと 10 の d。foundation 3.3.3 の「C# は色を変えない」の例外）
 12. **プレイヤー Lv は `PlayerLevelCatalog.GetLevel(result.PlayerExp)` で求める**（`ProduceEndResult` に Lv は無い。`PlayerLevelCatalog` はルートのスコープに登録済み）。受けるのは `ProduceResultDtoFactory`
 13. **画面・遷移・通信を PlayMode のテストで確かめる**（ADR 0024、plans/README の 5章）: ローカルのサーバーに対し、起動 → ホーム → 編成 → 最短シナリオをスキップだけで最後まで → 試験結果 → プロデュース結果 → ホーム、を画面のボタンを押して通すテストを 1 本足す（`[Category("Server")]`。3.7）。スキップだけなので獲得が 0 になり、スキルカードの選択肢は出ず、最終試験は不合格で、再挑戦の選択（「プロデュース終了」）を通る。前の回の残りのプロデュースは、テストの最初に `IProduceUseCase.AbandonAsync()` で消す（ローカルのサーバーの、テスト用の端末のアカウントだけに効く）。見た目・文字の字形・カードの使用・再挑戦は、このテストでは確かめず、5.3 の手動の確認に残す
-14. 画面の表示の決定（1.2）は旧版から変えない: カードはタップ → 確認 → 使用、スキップは確認なし、操作の前後の差の行、レッスン終了のダイアログ、山札などの一覧のモーダル、残りターンの表示
+14. 画面の表示の決定（1.2）: カードはタップ → 確認 → 使用、スキップは確認なし、操作の前後の差の行、レッスン終了のダイアログ、山札などの一覧のモーダル、残りターンの表示
 15. **順位表のライバルの名前を、仮に「ライバル 1・2・3…」（上から順）にする**（`ExamResultDto` は NPC の名前を返さず、名前を決める仕様も無いため。ユーザーが推奨どおり了承した。2026-11-07）
 16. **レッスンが終わるたびに「レッスン終了」と上がった値のダイアログで 1 回止まる**（ターン終了時の効果の 1 件ずつの表示を MVP から外した代わり。ユーザーが推奨どおり了承した。2026-11-07）
-17. **自分の行の印 `◀`** は P3 の決めたこと 11（Noto Sans JP に字形があるか）に従う。5.3 の手動の確認で豆腐（□）なら、`ExamResultDtoFactory` の `" ◀"` を `"（あなた）"` に変える（ユーザーが推奨どおり了承した。2026-11-07。字形の確認はまだ済んでいない）
+17. **自分の行の印 `◀`** は P3 の決めたこと 11（Noto Sans JP に字形があるか）に従う。5.3 の手動の確認で豆腐（□）なら、差し替えの文字をそのときユーザーに確認して `ExamResultDtoFactory` の `" ◀"` を直す（P3 の決めたこと 11。ユーザーが推奨どおり了承した。2026-11-07。字形の確認はまだ済んでいない）
 
 ## ユーザーの確認が要ること
 
@@ -60,14 +61,14 @@ spec: ../wiki/systems/produce.md
 | カードの効果の予測値 | MVP は出さない（[screen-design.md](../wiki/architecture/screen-design.md) 6章） |
 | ドリンク・育成アイテム | PRD-10（次点）。MVP 外（`IProduceUseCase.UseDrinkAsync` は呼ばない） |
 | ステータスの説明（タップで説明） | 叩き台の要素で PRD に要件が無い。ステータスは名前と値だけ出す |
-| 試験結果の「合格！ 報酬」の欄（順位報酬・育成pt・育成アイテム） | `ExamResultDto` に報酬の項目が無い。育成pt は MVP で扱わない（game-spec.md の MVP の表）。中間試験の合格時の育成アイテムは MVP では付けない（produce.md 5.1.1）。合否の文字だけ出す |
+| 試験結果の「合格！ 報酬」の欄（順位報酬・育成pt・育成アイテム） | `ExamResultDto` に報酬の項目が無い。育成pt は MVP で扱わない（game-spec.md の MVP の表）。中間試験の合格時の育成アイテムは MVP では付けない（produce.md 5.1）。合否の文字だけ出す |
 | 最終評価の評価値の内訳（パラメータ × 倍率・順位分・スコア分） | `ProduceResultResponse` に内訳の項目が無い。合計だけ出す |
 | キャラ表示、特別レッスンの見出し以外の演出 | 見た目は仮（P3） |
 | 持続効果（`Persistents`）の表示 | 種類（`PersistentTrigger`）と残りしか応答に無く、何が起きるかを言えない。カードの説明文で読む |
 | プロデュースのメニュー（[≡]）の画面 | formation の `ProduceMenu`（`DialogOpener.ChooseAsync`）を使う |
 | Android の戻るキーの扱い | 全画面に共通の論点として後で決める（week のコードレビューで未決にした） |
 
-### 1.2 表示の決定（旧版から変えない）
+### 1.2 表示の決定
 
 - カードをタップ → 確認ダイアログ（名前・消費・説明文。ボタン「使用」「やめる」）→ 使用。使えないカード（`Enabled == false`）の行は押せない
 - スキップは確認なし（叩き台の決定。2026-11-01）
@@ -277,7 +278,7 @@ public sealed class ExamResultDtoFactory
 - `state` が null か `state.ExamResult` が null: `new ExamResultViewDto("試験結果", new List<ExamRankingRowViewDto>(), "結果がありません。", null, "次へ", false, false)`
 - それ以外（`r = state.ExamResult`）:
   - `title` = `$"{DisplayText.ExamKindName(r.Kind)} 結果（{r.Attempt + 1} 回目）"`（**`Attempt` は 0 始まり**: produce.md 5.1.1、glossary「挑戦回数」。初回は「1 回目」）
-  - `ranking`: 行の元を `List` に、自分（スコア `r.Score`）→ NPC（`r.NpcScores` の添字の順）の順に足し、**挿入ソートでスコアの降順に並べる**（前の行のスコアが小さいときだけ入れ替える。同点は足した順のまま: 自分が NPC より上、NPC どうしは添字の小さいほうが上。自分の順位は `ProduceFormulas.ExamRank(r.Score, r.NpcScores)` と同じになる）。上から順位 `k` = 1, 2, … を振り、NPC の行に上から 1, 2, … と番号 `m` を振る。文字は、自分の行 `$"{k}位　あなた　{DisplayText.Thousands(score)} ◀"`（`IsPlayer` = true）、NPC の行 `$"{k}位　ライバル {m}　{DisplayText.Thousands(score)}"`（`IsPlayer` = false）
+  - `ranking`: 行の元を `List` に、自分（スコア `r.Score`）→ NPC（`r.NpcScores` の添字の順）の順に足し、**挿入ソートでスコアの降順に並べる**（前の行のスコアが小さいときだけ入れ替える。同点は足した順のまま: 自分が NPC より上、NPC どうしは添字の小さいほうが上。自分の順位は `ProduceFormulas.ExamRank(r.Score, r.NpcScores)` と同じになる）。上から順位 `k` = 1, 2, … を振り（`r.Rank` は自分の順位しか無く、NPC の行の順位が要るので並べ直す。式はサーバーの `ExamRank` と同じなので、自分の行の `k` は `r.Rank` と一致する）、NPC の行に上から 1, 2, … と番号 `m` を振る。文字は、自分の行 `$"{k}位　あなた　{DisplayText.Thousands(score)} ◀"`（`IsPlayer` = true）、NPC の行 `$"{k}位　ライバル {m}　{DisplayText.Thousands(score)}"`（`IsPlayer` = false）
   - `outcome` = `r.Passed ? "合格！" : "不合格"`
   - `retryAvailable` = `state.Phase == ProducePhase.ExamResult`（再挑戦が残り、入力を待つ局面。produce.md 5.1.1）
   - `retryAvailable` なら `retryLabel` = `$"再挑戦（残り {state.ExamRetryLeft}）"`、`nextLabel` = `r.Passed ? "次へ" : "プロデュース終了"`。そうでなければ `retryLabel` = null、`nextLabel` = `"次へ"`
@@ -616,6 +617,7 @@ namespace Uta.Client.Tests
             public bool SawLesson;
             public bool SawExamResult;
             public bool SawResult;
+            public int MismatchFrames;   // 結果のページの文字が期待と違ったまま続いたフレーム数
         }
 
         [UnityTearDown]
@@ -636,10 +638,10 @@ namespace Uta.Client.Tests
 
 `Step(ProduceSessionState session, Progress p)`（private static、`bool`。毎フレーム呼ばれ、true で終わる）。`op` = `session.Current == null ? -1 : session.Current.OperationNumber`。上から最初に当たったものを 1 つ行い、`false` を返す（1 だけ `true`）:
 1. `p.SawResult && IsHomeReady()` → `true` を返す
-2. `dialog = Active<DialogView>()` が null でない: `message` = `dialog` の子の `TMP_Text` のうち名前が `"MessageText"` のものの `text`。`index` = `message` が `"どのレッスンにしますか？"`・`"レッスン終了"`・`"プロデュースを終了します。"`・`"バージョンが変わったため"` のどれかで始まれば 0、そうでなければ `p.Failure = "想定外のダイアログ: " + message` で終わる。`button` = `dialog.GetComponentsInChildren<ButtonView>()` のうち名前が `"Button" + index` のもの。null なら（ボタンがまだ並んでいない）何もせずに `false` を返す（`TryClick` を呼ばない）。null でなければ `TryClick(p, "dialog:" + op + ":" + message, button)`。`MessageText` がまだ無いときも何もせずに `false` を返す
+2. `dialog = Active<DialogView>()` が null でない: `buttons = dialog.GetComponentsInChildren<ButtonView>()` が 0 件なら（`DialogPresenter.InitializeAsync` がまだメッセージとボタンを入れていない）何もせずに `false` を返す。1 件以上なら `message` = `Text(dialog, "MessageText")`（下の補助。`MessageText` はダイアログの子のどこかにあるので、名前で探す: `dialog.GetComponentsInChildren<TMP_Text>()` のうち名前が `"MessageText"` のもの）。`index` = `message` が `"どのレッスンにしますか？"`・`"レッスン終了"`・`"プロデュースを終了します。"`・`"バージョンが変わったため"` のどれかで始まれば 0、そうでなければ `p.Failure = "想定外のダイアログ: " + message` で終わる。`button` = `buttons` のうち名前が `"Button" + index` のもの（無ければ `p.Failure = "ダイアログのボタンが無い: " + message`）→ `TryClick(p, "dialog:" + op + ":" + message, button)`
 3. `Active<CardOfferModal>()` が null でない → `p.Failure = "スキルカードの選択肢が出た（スキップだけなら出ない想定）"`
-4. `result = Active<ProduceResultPage>()` が null でない: `rank` = 子 `"Body/Main/RankText"` の `TMP_Text.text`、`lines` = 子 `"Body/Main/LinesText"` の `text`。`rank` が `"ランク "` で始まり、`lines` が `"評価値"` を含まなければ `p.Failure = "プロデュース結果の文字: " + rank + " / " + lines`。そうなら `p.SawResult = true;` → `TryClick(p, "result", 子 "Body/Main/HomeButton" の ButtonView)`
-5. `exam = Active<ExamResultPage>()` が null でない: 子 `"Body/Main/TitleText"` の文字が `"最終試験 結果（1 回目）"`、子 `"Body/Main/OutcomeText"` の文字が `"不合格"` でなければ `p.Failure = "試験結果の文字: " + 題 + " / " + 合否`。そうなら `p.SawExamResult = true;` → `TryClick(p, "exam:" + op, 子 "Body/Main/NextButton")`
+4. `result = Active<ProduceResultPage>()` が null でない: `rank` = `Text(result, "Body/Main/RankText")`、`lines` = `Text(result, "Body/Main/LinesText")`。`rank` が `"ランク "` で始まり、`lines` が `"評価値"` を含むなら `p.MismatchFrames = 0; p.SawResult = true;` → `TryClick(p, "result", Child(result, "Body/Main/HomeButton"))`。そうでなければ（`InitializeAsync` の前の Prefab の初期文字のことがある）`p.MismatchFrames++` し、120 を超えたら `p.Failure = "プロデュース結果の文字: " + rank + " / " + lines`、超えていなければ何もしない
+5. `exam = Active<ExamResultPage>()` が null でない: `title` = `Text(exam, "Body/Main/TitleText")`、`outcome` = `Text(exam, "Body/Main/OutcomeText")`。`title == "最終試験 結果（1 回目）" && outcome == "不合格"` なら `p.MismatchFrames = 0; p.SawExamResult = true;` → `TryClick(p, "exam:" + op, Child(exam, "Body/Main/NextButton"))`。そうでなければ 4 と同じく `p.MismatchFrames++` し、120 を超えたら `p.Failure = "試験結果の文字: " + title + " / " + outcome`
 6. `lesson = Active<LessonPage>()` が null でない: `p.SawLesson = true;` → `TryClick(p, "lesson:" + op, 子 "Body/Main/SkipButton")`
 7. `week = Active<WeekPage>()` が null でない: 子 `"Body/Main/ActionList"` の直下の `ButtonView` のうち、子の `TMP_Text` の文字が `"レッスン"` か `"仕上げレッスン"` のもの。無ければ `p.Failure = "週の行動にレッスンが無い"`。あれば `TryClick(p, "week:" + op, それ)`
 8. `formation = Active<FormationPage>()` が null でない → `TryClick(p, "formation", 子 "Body/Main/StartButton")`
@@ -648,8 +650,9 @@ namespace Uta.Client.Tests
 補助（どれも private static）:
 - `T Active<T>() where T : Component`: `var o = Object.FindAnyObjectByType<T>(); return o != null && o.gameObject.activeInHierarchy ? o : null;`
 - `ButtonView Child(Component root, string path)`: `root.transform.Find(path)` の `ButtonView`。無ければ null（`TryClick` が失敗にする）
+- `string Text(Component root, string pathOrName)`: `root.transform.Find(pathOrName)` があればその `TMP_Text.text`。無ければ `root.GetComponentsInChildren<TMP_Text>()` のうち `gameObject.name == pathOrName` の最初のものの `text`。どちらも無ければ `""`
 - `void TryClick(Progress p, string key, ButtonView view)`: `view` が null なら `p.Failure = key + " のボタンが無い"`。`key == p.LastKey` なら何もしない（**1 つの状態で 1 回だけ押す**。操作の応答で `op` が進むか、画面・ダイアログが変わると鍵が変わる）。`view.Button.interactable` が false か `view.gameObject.activeInHierarchy` が false なら何もしない（鍵も変えない）。押すときは `p.LastKey = key; Debug.Log("[ProduceTest] " + key); view.Button.onClick.Invoke();`
-- `IObjectResolver RootResolver()`: `TestScenes.DestroyPersistentScopes` と同じく、`DontDestroyOnLoad` に置いた仮の `GameObject` から `scene.GetRootGameObjects()` を取り（仮のものはすぐ `Destroy`）、`LifetimeScope` を持つ最初の root の `Container` を返す。無ければ `Assert.Fail("ルートの LifetimeScope が DontDestroyOnLoad に無い")`
+- `IObjectResolver RootResolver()`: `TestScenes.DestroyPersistentScopes` と同じく、`DontDestroyOnLoad` に置いた仮の `GameObject` から `scene.GetRootGameObjects()` を取り（仮のものはすぐ `Destroy`）、`LifetimeScope` を持つ最初の root の `Container` を返す。無ければ `Assert.Fail("ルートの LifetimeScope が DontDestroyOnLoad に無い")`（`DontDestroyOnLoad` に `LifetimeScope` を置くのは `BootstrapEntry` のルートのスコープだけ: `BootstrapEntry.cs` の `LifetimeScope.Create` → `DontDestroyOnLoad(scope.gameObject)`。シーンのスコープは各シーンにある）
 
 - 押し方は `TitleToHomeTests` と同じく `Button.onClick.Invoke()`（入力の仕組みを通さない）。Prefab の子のパスは `ProducePrefabTests`・`HomePrefabTests` と同じ
 - 確かめないもの: カードの使用・確認ダイアログの「使用」、山札などの一覧、再挑戦、メニュー、見た目と字形。5.3 の手動に残す
@@ -670,7 +673,7 @@ namespace Uta.Client.Tests
 
 ### タスク 2: View の IF と実装
 
-触る: 2章の表のタスク 2 の行。参照: 3.2.1、3.3 の 4 つの IF、3.6。
+触る: 2章の表のタスク 2 の行。参照: 3章の冒頭、3.2.1、3.3 の 4 つの IF、3.6。
 
 手順:
 1. P3 の骨格のフィールドが 3.6 のコメントの名前と同じであることを確かめる。違えば止まって報告する
@@ -694,7 +697,7 @@ namespace Uta.Client.Tests
 
 ### タスク 4a: レッスン・試験の画面と、山札などの一覧
 
-触る: 2章の表のタスク 4a の行。参照: 3.3、3.4.1、3.4.2、3.5（`Lesson`・`Exam` の `case` だけ）、5.1 の表のタスク 4a の行、5.2 の「テスト用の部品」と `LessonPresenterTests`・`DeckListPresenterTests`・`ProduceFlowTests` の 4a の行。
+触る: 2章の表のタスク 4a の行。参照: 3章の冒頭、3.3、3.4.1、3.4.2、3.5（`Lesson`・`Exam` の `case` だけ）、5.1 の表のタスク 4a の行、5.2 の「テスト用の部品」と `LessonPresenterTests`・`DeckListPresenterTests`・`ProduceFlowTests` の 4a の行。
 
 手順:
 1. 3.3・3.4.2 のとおり `DeckListPresenter` を作る
@@ -709,7 +712,7 @@ namespace Uta.Client.Tests
 
 ### タスク 4b: 試験結果・プロデュース結果の画面
 
-触る: 2章の表のタスク 4b の行。参照: 3.3、3.4.3、3.4.4、3.5（先出しと `ExamResult`・`Finished`）、5.1 の表のタスク 4b の行、5.2 の「テスト用の部品」と `ExamResultPresenterTests`・`ProduceResultPresenterTests`・`ProduceFlowTests` の 4b の行。
+触る: 2章の表のタスク 4b の行。参照: 3章の冒頭、3.3、3.4.3、3.4.4、3.5（先出しと `ExamResult`・`Finished`）、5.1 の表のタスク 4b の行、5.2 の「テスト用の部品」と `ExamResultPresenterTests`・`ProduceResultPresenterTests`・`ProduceFlowTests` の 4b の行。
 
 手順:
 1. 3.3・3.4.3・3.4.4 のとおり 2 つの Presenter を作る
@@ -723,7 +726,7 @@ namespace Uta.Client.Tests
 
 ### タスク 5: PlayMode のテスト
 
-触る: 2章の表のタスク 5 の行。参照: 3.7、5.1 の表のタスク 5 の行。
+触る: 2章の表のタスク 5 の行。参照: 3章の冒頭、3.7、5.1 の表のタスク 5 の行。
 
 手順: 3.7 のとおり asmdef に 2 つの参照を足し、テストを 1 本書く。ローカルのサーバーを上げて（unity7-evaluation.md 4章の「ローカルのサーバーの上げ下げ」）、PlayMode のテストを全部回す。
 
@@ -735,8 +738,8 @@ namespace Uta.Client.Tests
    - 2章の表の下の「山札・捨札の確認（PRD-08）は、レッスン中に開くモーダルとして持つ案」を「山札・捨札・除外の確認（PRD-08）は、レッスンのページのボタンから開くモーダル（`DeckListModal`）」に直す
    - 6章の 1 つ目の項目（「…**使用可否の判定と予測値の表示**をする」）の末尾に「（MVP は下の項目のとおり、使用可否はサーバーの `UsableHand`、予測値は出さない）」を足す
    - 7.6 に次を足す: 「レッスン・試験の間は、操作のあとも局面が `Lesson`・`Exam` のままで試験結果が無ければ、同じページをその場で描き直す（仕上げレッスンから試験に入るときも同じ）。レッスンが終わるたびに『レッスン終了』とレッスン全体の差のダイアログを出す」「試験結果の画面は、まだ見せていない `ExamResult` があれば局面によらず先に出す（印は `IProduceUseCase.MarkExamResultShown()`。新しい応答で消える）」「プロデュース結果の『ホームへ』は `IProduceUseCase.ClearSession()` のあと `Home` シーンへ」
-   - 7.6 の「叩き台との差」の見出しを「叩き台との差（週・授業・支給・カードの選択肢・レッスン・試験・結果）」にし、次の行を足す: 試験結果に報酬の欄を出さない（`ExamResultDto` に報酬が無い）、最終評価の内訳を出さない（合計だけ）、ターン終了時の効果の 1 件ずつの表示の代わりに操作の前後の差を出す、順位表のライバルの名前は仮の「ライバル 1・2…」
-   - 「実装メモ」の先頭に「画面 6/6（レッスン・試験・試験結果・プロデュース結果。<実施日>。この計画へのリンク `../../plans/2026-11-03-client-screens-lesson.md`）」の節を、画面 5/6 の節の書き方に合わせて足す: DtoFactory（`LessonDtoFactory`・`LessonCardDtoFactory`・`DeckListDtoFactory`・`ExamResultDtoFactory`・`ProduceResultDtoFactory`）、PlayMode のテスト（`ProduceShortestScenarioTests`。`Server`）、計画と違ったところ（無ければ「なし」）
+   - 7.6 の「叩き台との差」の見出しを「叩き台との差（週・授業・支給・カードの選択肢・レッスン・試験・結果）」にし、次の行を足す: 試験結果に報酬の欄を出さない（`ExamResultDto` に報酬が無い）、最終評価の内訳を出さない（合計だけ）、ターン終了時の効果の 1 件ずつの表示の代わりに操作の前後の差を出す、順位表のライバルの名前は仮の「ライバル 1・2…」、山札などの一覧は [≡] ではなくページのボタンから開く、ステータスの説明は出さない
+   - 「実装メモ」の先頭に「画面 6/6（レッスン・試験・試験結果・プロデュース結果。<実施日>。この計画へのリンク `../../plans/2026-11-03-client-screens-lesson.md`）」の節を、画面 5/6 の節の書き方に合わせて足す: DtoFactory（`LessonDtoFactory`・`LessonCardDtoFactory`・`DeckListDtoFactory`・`ExamResultDtoFactory`・`ProduceResultDtoFactory`）、PlayMode のテスト（`ProduceShortestScenarioTests`。`Server`）、View の IF は P3 3.2 の表と違い `Set(<画面>ViewDto)` にまとめたこと、計画と違ったところ（無ければ「なし」）
 2. [produce-server.md](../wiki/architecture/server/produce-server.md)（frontmatter の `updated` を実施日に）6章: `ExamResultDto` の行の `Attempt` を `Attempt`（挑戦回数。0 始まり）に、`LessonDto` の行の `ExamTurns`(`ExamTurnDto[]`。試験のときだけ) を `ExamTurns`(`ExamTurnDto[]`。試験のときだけ。今のターンは添字 `Turn - 1`) に直す
 3. [索引](2026-11-07-client-screens-index.md): 1章の表の lesson の状態を `in-progress` にする（`done` はタスク 7）
 4. `python -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0
@@ -761,9 +764,9 @@ EditMode・PlayMode のテストの回し方は CLAUDE.md「ビルド・テス�
 |---|---|---|
 | 1 | `unity recompile --format json` → EditMode の全件 | エラー 0・警告 0。失敗 0。`DisplayTextLessonTests` 8 件・`LessonCardDtoFactoryTests` 4 件が通る（合わせて 554 件） |
 | 2 | `unity recompile --format json` → EditMode の全件 | エラー 0・警告 0。失敗 0（件数は変わらない）。`PrefabContractTests`・`ProducePrefabTests` が通る |
-| 3 | 同上 | 失敗 0。`LessonDtoFactoryTests` 18 件・`DeckListDtoFactoryTests` 2 件・`ExamResultDtoFactoryTests` 7 件・`ProduceResultDtoFactoryTests` 3 件が通る（合わせて 584 件） |
-| 4a | 同上 | 失敗 0。`DeckListPresenterTests` 3 件・`LessonPresenterTests` 20 件・`ProduceFlowTests` の追記 2 件が通る（合わせて 609 件） |
-| 4b | 同上 | 失敗 0。`ExamResultPresenterTests` 11 件・`ProduceResultPresenterTests` 3 件・`ProduceFlowTests` の追記 5 件が通る（合わせて 628 件） |
+| 3 | 同上 | 失敗 0。`LessonDtoFactoryTests` 19 件・`DeckListDtoFactoryTests` 2 件・`ExamResultDtoFactoryTests` 7 件・`ProduceResultDtoFactoryTests` 3 件が通る（合わせて 585 件） |
+| 4a | 同上 | 失敗 0。`DeckListPresenterTests` 3 件・`LessonPresenterTests` 20 件・`ProduceFlowTests` の追記 2 件が通る（合わせて 610 件） |
+| 4b | 同上 | 失敗 0。`ExamResultPresenterTests` 11 件・`ProduceResultPresenterTests` 3 件・`ProduceFlowTests` の追記 5 件が通る（合わせて 629 件） |
 | 5 | ローカルのサーバーを上げる → `unity recompile --format json` → PlayMode の全件（unity7-evaluation.md 4章の手順 1〜5。手順 3 の `categoryNames` を消す）→ サーバーを止める | エラー 0。結果の `<test-run>` が `failed="0"`。`ProduceShortestScenarioTests.ShortestScenario_SkipOnly_ReachesResultThenHome` が通る（PlayMode は合わせて 4 件） |
 | 6 | `python -I .claude/skills/linting-wiki/lint_wiki.py` | 終了コード 0（エラー 0） |
 
@@ -773,10 +776,36 @@ EditMode・PlayMode のテストの回し方は CLAUDE.md「ビルド・テス�
 
 #### テスト用の部品（`Tests/EditMode/Support/LessonTestData.cs`）
 
-`internal static class LessonTestData`（ファイルは `using Uta.Shared.Domain.Lesson;`・`using Uta.Shared.Domain.Produce;`・`using Uta.Client.Application.Produce;`・`using Uta.Client.Presentation.Produce;` を書き、`using Uta.MasterData;` は書かない。マスタの型は `Uta.MasterData.` を付ける）:
+`internal static class LessonTestData`（ファイルは `using System.Collections.Generic;`・`using Uta.Shared.Domain.Lesson;`・`using Uta.Shared.Domain.Produce;`・`using Uta.Client.Application.Produce;`・`using Uta.Client.Presentation.Produce;` を書き、`using Uta.MasterData;` は書かない。マスタの型は `Uta.MasterData.` を付ける）:
 
 - `Uta.MasterData.MemoryDatabase Db()`: `TestMasterData.Build(b => { b.Append(new[] { カード 2 行 }); b.Append(new[] { 面 3 行 }); })`。カード 1: `new Uta.MasterData.Card { CardId = 1, Name = "テストカード", Plan = Uta.MasterData.Plan.Free, Type = Uta.MasterData.CardType.Active, Rarity = Uta.MasterData.Rarity.SR, UnlockLv = 1 }`、カード 2: `{ CardId = 2, Name = "不調カード", Plan = Free, Type = Trouble, Rarity = N, UnlockLv = 1 }`。面: `new Uta.MasterData.CardFace { CardId = 1, Face = Uta.MasterData.CardFaceKind.Normal, EffectGroupId = 10, Description = "通常の説明" }`・`{ CardId = 1, Face = Enhanced, EffectGroupId = 11, Description = "強化の説明" }`・`{ CardId = 2, Face = Normal, EffectGroupId = 12, Description = "不調の説明" }`（week の 5.1 と同じ値）
-- `ICardCatalog Catalog()`: week 5.1 の `CreateCatalog()` と同じ中身（カード 1 は通常 消費 4・強化 消費 3、カード 2 はコストなし）
+- `ICardCatalog Catalog()`: 次のとおり（`Tests/EditMode/SkillCardRowDtoFactoryTests.cs` の `CreateCatalog()` と同じ。`CardRow` などは `Uta.Shared.Domain.Lesson` の型）:
+
+  ```csharp
+  var cards = new[]
+  {
+      new CardRow(1, Plan.Free, CardType.Active, Rarity.SR, 1, false, false, false),
+      new CardRow(2, Plan.Free, CardType.Trouble, Rarity.N, 1, false, false, false),
+  };
+  var faces = new[]
+  {
+      new CardFaceRow(1, CardFaceKind.Normal, 10, 0),
+      new CardFaceRow(1, CardFaceKind.Enhanced, 11, 0),
+      new CardFaceRow(2, CardFaceKind.Normal, 12, 0),
+  };
+  var costs = new[]
+  {
+      new CardCostRow(1, CardFaceKind.Normal, 1, CostKind.Consume, 4),
+      new CardCostRow(1, CardFaceKind.Enhanced, 1, CostKind.Consume, 3),
+  };
+  var effects = new[]
+  {
+      new EffectRow(10, 1, EffectOp.GainParam, StatusKind.Nothing, PersistentTrigger.Nothing, 9, 0, 0, 0, 0, 0, 0),
+      new EffectRow(11, 1, EffectOp.GainParam, StatusKind.Nothing, PersistentTrigger.Nothing, 14, 0, 0, 0, 0, 0, 0),
+      new EffectRow(12, 1, EffectOp.GainParam, StatusKind.Nothing, PersistentTrigger.Nothing, 0, 0, 0, 0, 0, 0, 0),
+  };
+  return CardCatalog.Create(cards, faces, costs, effects, new ConditionRow[0]);
+  ```
 - `LessonCardDtoFactory Cards()`: `new LessonCardDtoFactory(new SkillCardRowDtoFactory(Catalog(), Db()))`
 - `ProduceLesson Lesson(LessonKind kind = LessonKind.Normal, ParamKind target = ParamKind.Rhythm, int maxTurns = 6, int turn = 1, int paramGained = 0, int shield = 0, int usesLeft = 1, int[] hand = null, bool[] usableHand = null, int[] drawPile = null, int[] discard = null, int[] exiled = null, int[] statusValues = null, ProduceParamBonus[] paramBonuses = null, int[] lessonEnhanced = null, ProduceExamTurn[] examTurns = null, int[] npcScores = null)`: 渡さなかった配列は空。`clearTarget = 85`、`perfectTarget = 170`、`persistents` は空。`ProduceLesson` のコンストラクターの引数の順（`kind, targetParam, maxTurns, clearTarget, perfectTarget, examTurns, turn, shield, usesLeft, paramGained, hand, usableHand, drawPile, discard, exiled, statusValues, paramBonuses, persistents, lessonEnhanced, npcScores`）で渡す
 - `ProduceStateResult State(ProducePhase phase = ProducePhase.Lesson, ProduceLesson lesson = null, ProduceExamResult examResult = null, ProduceEndResult result = null, int operationNumber = 1, int hp = 18, int maxHp = 30, int examRetryLeft = 1, int singing = 100, int rhythm = 200, int expression = 300, ProduceDeckCard[] deck = null)`: `new ProduceStateResult(operationNumber, phase, 1, 1, 1, singing, rhythm, expression, hp, maxHp, examRetryLeft, deck ?? 既定, new List<ProduceWeekAction>(), new List<ProduceClassOption>(), new List<int>(), lesson, examResult, result)`（`TestProduce.StateResult` は `examRetryLeft` を変えられないので使わない）。既定の `deck` は `new[] { new ProduceDeckCard(1, 1, false), new ProduceDeckCard(2, 2, false), new ProduceDeckCard(3, 1, true) }`（インスタンス 1 = カード 1、2 = カード 2、3 = カード 1 の強化済み）
@@ -892,7 +921,7 @@ PlayMode（タスク 5）: `ProduceShortestScenarioTests.ShortestScenario_SkipOn
 
 ### 5.3 受け入れ
 
-1. **進行役が回す**（Editor を開いたまま、ローカルのサーバーを上げて）: `unity recompile --format json` がエラー 0・警告 0。EditMode の全件が失敗 0（628 件が目安）。PlayMode の全件（`Smoke` と `Server`）が失敗 0。`unity command console get --tail 50 --level error --format json` に、テストがわざと投げる例外のログと Editor のパッケージ（`com.unity.ai.assistant` など）のもの以外のエラーが無い
+1. **進行役が回す**（Editor を開いたまま、ローカルのサーバーを上げて）: `unity recompile --format json` がエラー 0・警告 0。EditMode の全件が失敗 0（629 件が目安）。PlayMode の全件（`Smoke` と `Server`）が失敗 0。この計画は `server/`・`shared/` を触らないので `dotnet build Uta.slnx`・サーバーのテストは回さない。`unity command console get --tail 50 --level error --format json` に、テストがわざと投げる例外のログと Editor のパッケージ（`com.unity.ai.assistant` など）のもの以外のエラーが無い
 2. **Editor の Play モードで、手で遊ぶ**（ユーザーに頼む。PlayMode のテストで見ないもの）:
    - ホーム →「プロデュース」→ 編成で「最短シナリオ（仮）」を開始 → 週 1 のレッスン → 手札が名前・レア度・種類・消費・説明文つきの行で出る。使えないカードの行が灰色で押せない。カードをタップ → 確認（説明文つき）→「使用」→ 獲得・体力・手札が変わり、「直前の結果」の行に差が出る（ページは作り直されない）。スキップできる。「山札 …」のボタン → 一覧のモーダル（4 つの区分。見出しの行とカードの行）→ 閉じる
    - レッスンが終わると「レッスン終了」と、上がった値・体力の差のダイアログ → 獲得がクリア目標（週 1 は 25）以上ならスキルカードの獲得のモーダル（week）、未満なら週 2 の行動選択へ
@@ -900,7 +929,7 @@ PlayMode（タスク 5）: `ProduceShortestScenarioTests.ShortestScenario_SkipOn
    - レッスンの途中でアプリを終了 → 再起動 → ホームの「再開」でレッスンに戻る（同じ手札・ターン。「直前の結果」は空）。試験結果の画面で終了 → 再開で試験結果に戻る
    - 「≡」→ 閉じる → そのままカードを使える。「≡」→ ホームへ戻る → `Home`（「再開」がある）
    - 試験結果で「再挑戦」→ 確認 → 同じ試験の 1 ターン目（体力・デッキは試験の開始前に戻る）→ 次の試験結果の題が「（2 回目）」
-   - 日本語と記号（`≡`・`◀`）が豆腐でない（決めたこと 17。`◀` が豆腐なら、`ExamResultDtoFactory` の `" ◀"` を `"（あなた）"` に変える）
+   - 日本語と記号（`≡`・`◀`）が豆腐でない（決めたこと 17。`◀` が豆腐なら、差し替えの文字をユーザーに確認してから `ExamResultDtoFactory` の `" ◀"` を直す）
 3. **Windows の IL2CPP のプレイヤーで通す**（ユーザーに頼む。完了条件 6。1.3）: ビルドは CLAUDE.md「ビルド・テスト・実行」の Windows の IL2CPP のプレイヤー（Editor を開いている worktree とは別のワークスペースで行う）。`Uta.exe` を `-batchmode` なしで起動し、ローカルのサーバーに対して:
    - **通し A**: 起動 → ガチャ（単発 1 回）→ 所持一覧からサポートカードを 1 枚強化 → ホーム →「プロデュース」→ 編成で「最短シナリオ（仮）」を開始 → 放棄せずに最後まで → プロデュース結果 →「ホームへ」
    - **通し B**: 初級（13 週。週 6 が中間試験（NPC 720・585・450・315・180）、週 13 が最終試験、再挑戦 3 回）を開始し、週 1〜5 は選べる行動で進める。**週 6 の中間試験の 1 回目は、カードを使わずに「スキップ」だけを続ける**（スキップはスコアを足さないので 6 位 → 不合格）。試験結果が「中間試験 結果（1 回目）」「不合格」、ボタンが「再挑戦（残り 3）」と「プロデュース終了」→「再挑戦」→ 2 回目はカードを使って進める（合格なら「次へ」で週 7 へ。不合格ならもう一度再挑戦。残りが 0 で不合格なら「次へ」だけになり、プロデュース結果に「中間試験で不合格」が出る。このときも通し B は満たすが、最終試験まで届かなかったことを記録に書く）→ 週 13 の最終試験 → 試験結果 → プロデュース結果 →「ホームへ」
