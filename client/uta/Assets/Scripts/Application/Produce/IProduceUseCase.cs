@@ -31,7 +31,7 @@ namespace Uta.Client.Application.Produce
         /// <summary>試験結果の画面を出した印（session.ExamResultShown = true）。</summary>
         void MarkExamResultShown();
 
-        /// <summary>session.Clear()。プロデュース結果の「ホームへ」。通信しない。</summary>
+        /// <summary>進行中のプロデュースの状態を捨てる（session.Clear()。プロデュース結果の「ホームへ」と、再サインインの成功時）。通信しない。</summary>
         void ClearSession();
     }
 }

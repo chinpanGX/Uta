@@ -75,6 +75,11 @@ namespace Uta.Client.Presentation.Produce
                     return;
                 }
 
+                if (disposed)
+                {
+                    return;
+                }
+
                 var kind = await produceUseCase.PickCardOfferAsync(index);
                 if (disposed)
                 {
@@ -106,6 +111,11 @@ namespace Uta.Client.Presentation.Produce
             try
             {
                 if (await dialogOpener.ConfirmAsync("スキルカードを受け取りません。よろしいですか？") != DialogResult.Positive)
+                {
+                    return;
+                }
+
+                if (disposed)
                 {
                     return;
                 }
