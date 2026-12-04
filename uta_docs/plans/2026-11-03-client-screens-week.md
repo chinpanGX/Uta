@@ -1,7 +1,7 @@
 ---
 title: 実装計画: client/ の画面 5/6 週の行動選択・授業・支給・スキルカードの選択肢
-status: in-progress
-updated: 2026-11-19
+status: done
+updated: 2026-12-05
 spec: ../wiki/systems/produce.md
 ---
 
@@ -666,5 +666,6 @@ return CardCatalog.Create(cards, faces, costs, effects, new ConditionRow[0]);
 | コンパイルの直し | 11d2226 | 2026-12-05。`main`（PR #71 の PlayMode の基盤）を取り込んだ（2c4f5a8）。上の using の漏れを直し、タスク 1〜4b の新しい `.cs` の `.meta` を足した。起動したときのコンパイルエラーで Editor がセーフモードに入り、`unity` CLI がつながらなかった（Pipeline のパッケージが読まれないため）。直したあとに Editor を開き直した |
 | 4c | 8095cae | 3.5 に無い防御を 2 つ入れた: `PickAsync` は表示の Dto が null なら何もしない、`Initialize` は `produceSessionState.Current` が null なら `CardOfferDtoFactory.Create` が `ArgumentNullException` を投げる。`"準備中です: CardOffer"` を期待するテストは無かった。確認: `unity recompile` はエラー 0・警告 0、EditMode のテストは 541 件すべて合格（この計画のテスト: CardOfferPresenterTests 7・WeekPresenterTests 13・ClassPresenterTests 7・SupplyPresenterTests 3・ProduceFlowTests 13 ほか） |
 | 5 | （このコミット） | なし。サインインに成功したら、ログ 2 行のあと・`GoToHomeAsync` の前に `ClearSession()` を呼ぶ（失敗したときは呼ばない）。`TitlePresenterTests` に 1 本足し、2 本の期待値を直した。確認: `unity recompile` はエラー 0・警告 0、EditMode のテストは 542 件すべて合格（実装担当の 1 回目の実行では 9 件落ちたが、コンパイルの途中で走ったためとみられる。推測。進行役が回し直して全件合格） |
-| 6 | （このコミット） | なし。lint はエラー 0・警告 0。計画のタスク 6 の手順 6 と 7 の間に残っていた書き損じの行（手順 5 の断片）を消した |
-| 次 | — | 残り: 7（Play）→ コードレビュー → done → PR。Editor は 2 つ（Uta-wt/1 と Uta-wt/3）開いているので、`unity` のコマンドには `--project-path 'C:\Work\Uta-wt\3\client\uta'` を付ける（付けないと Uta-wt/1 に届く） |
+| 6 | 778b456 | なし。lint はエラー 0・警告 0。計画のタスク 6 の手順 6 と 7 の間に残っていた書き損じの行（手順 5 の断片）を消した |
+| 7（受け入れ） | — | 2026-12-05。ローカルのサーバーを起動して回した: `unity recompile` はエラー 0・警告 0、EditMode 542 件すべて合格、PlayMode（`Uta.Client.Tests.PlayMode` の全件。起動からタイトル・ホームまで）3 件すべて合格。コンソールのエラーは、テストがわざと投げる例外のログと、Editor の Unity AI のパッケージ（`com.unity.ai.assistant`）の `NullReferenceException` だけ。**5.3 の、Editor の Play モードで手で遊ぶ確認（週の行動選択 → 授業・支給 → カードの獲得 → 再開）は未確認**（週の画面の PlayMode のテストが無いため。ユーザーに依頼した） |
+| コードレビュー | 1db7f2f | 1 回目（client）: Critical 0・Important 0・Minor 5。直した: M1（`CardOfferPresenter` の確認のあとの `disposed` の確認）、M3（`ClearSession` の説明）。残した Minor: M2（実行中フラグと例外の書き方を `FormationPresenter.RunAsync` と同じ形にまとめる。動きは変わらない）、M4（レッスンの選択肢の名前を `DisplayText.ParamName` から作る）、M5（確認・通信の `await` の間に `Dispose` された道のテスト）。判断しなかったこと: Android の戻るキーで `CardOfferModal`・`ClassPage`・`SupplyPage` がどう動くか → 全画面に共通の論点として後で決める（未決）。Prefab・サーバーの授業の `ParamKind.Nothing`・IL2CPP の VContainer・週の PlayMode のテスト・`ScenarioWeekTable.All` の性能 → 範囲外か計画で決めてあるので扱わない |
