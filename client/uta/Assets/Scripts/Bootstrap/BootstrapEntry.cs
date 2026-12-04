@@ -173,6 +173,10 @@ namespace Uta.Client.Bootstrap
             builder.Register<FormationNormalizer>(Lifetime.Singleton);
             builder.Register<FormationDtoFactory>(Lifetime.Singleton);
             builder.Register<ProduceBackdropDtoFactory>(Lifetime.Singleton);
+            builder.Register<SkillCardRowDtoFactory>(Lifetime.Singleton);
+            builder.Register<WeekDtoFactory>(Lifetime.Singleton);
+            builder.Register<ClassDtoFactory>(Lifetime.Singleton);
+            builder.Register<CardOfferDtoFactory>(Lifetime.Singleton);
         }
     }
 }

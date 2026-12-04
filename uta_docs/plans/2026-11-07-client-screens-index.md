@@ -22,6 +22,7 @@ spec: ../wiki/overview/game-spec.md
   - owned: **節を足した（2026-11-09。owned の O0〜O9）**。決めた名前: `OwnedSelectionRequest` → `OwnedSelectionCondition`（`ForSupportCard(int idolId, IReadOnlyCollection<string> excludedUids)`）、`SupportStatus` → `SupportResultKind`、`SupportOutcome`・`SupportLevelUpResult`・`SupportLimitBreakResult` → `LevelUpResult`・`LimitBreakResult`（サーバーと同じ名前・メンバー + `Kind`）、`SupportLevelUpCostCalculator` は作らず `SupportLevelPlanner`（`GetMaxLevel`・`GetMaxLimitBreak`・`GetLevelUpCost`）と `LevelUpCost`、`OwnedRowData` → `OwnedListItem`、`OwnedDisabledReason` → `OwnedDisabledKind`、DtoFactory は `OwnedDtoFactory`・`SupportDetailDtoFactory`。foundation の R0 に書き戻した
   - week・lesson: `SkillCardRowDtoFactory` と `SkillCardRowViewDto` の形（`CardSummaryBuilder`・`CardSummary` は作らない。画面ごとの ID・enabled は画面の Dto に: foundation R0）、`IProduceUseCase` の操作ごとのメソッドと `MarkExamResultShown()`・`ClearSession()`（formation R2・R6。lesson の Presenter は `session.ExamResultShown = true`・`session.Clear()` を直接書かず、この 2 つを呼ぶ）、`ProduceSession` → `ProduceSessionState`・`ProduceProgress` → `ProduceStateResult`・`ProduceOutcome` → `ProduceEndResult`・`ProduceEndingKind` → `ProduceEndKind`、`WeekProgress` の引数 `ScenarioInfo` → マスタの `Scenario`・`ScenarioWeek` の行、week のテストの `ServerReasons.ProduceInvalidArgument`・`ProduceStaleOperation` は無い（`FakeProduceUseCase` に `ProduceStepResultKind.Rejected`・`Recovered` を積む）、例外のテストの文字列は `"FakeProduceUseCase: no state result"`、Shared.Domain の `ExamOutcome` → `ExamResultKind` の改名は formation が行う（formation R1）、`<名詞>ViewData` → Dto の規則（foundation R0）
   - week・lesson: **再サインインの後に、残った `ProduceSessionState` がサインインの値（`HasActiveProduce`・`DiscardedProduce`）より優先される件は、week・lesson の計画で扱う**（2026-11-17。ユーザーの判断。formation のコードレビュー M1 (b)。ホームの「再開」は `session.Current != null` ならセッションを見るので、エラーで `Title` に戻ってサインインし直すと「破棄されました」と「再開」が同時に出うる。案: サインインの成功で `IProduceUseCase.ClearSession()` を呼ぶ。formation の計画の実装メモ）
+  - week の実装で決まった名前の読み替え（lesson の計画の本文は、lesson を実装する前に今のコードに合わせて書き直す）: `CardSummaryBuilder`・`CardSummary` → `SkillCardRowDtoFactory.Create(cardId, enhanced)`・`SkillCardRowViewDto`、`DisplayText.Card` → `DisplayText.CardTitle`、`SkillCardRowView.SetTexts` → `SkillCardRowView.Set(SkillCardRowViewDto)`、`DisplayText.Change` は一覧ではなく改行でつないだ string を返す、`FakeProduceFlow` の記録は `"Flow.HandleStep:"` + `ProduceStepResultKind`
   - 次のセッションが決めた名前（上の「決める」とあるもの）は、決めたら foundation の R0 の該当の行に書き戻す（R0 が共通の対応表として完結するように）
 - 6 章（Unity Editor が要るタスク）は変わらない
 
@@ -43,7 +44,7 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 | 6 | [owned 所持一覧・サポートカードの強化](2026-11-03-client-screens-owned.md) | 所持一覧（選択モード付き）・サポートカードの詳細と強化、`ISupportUseCase`・`SupportUseCase`・`SupportLevelPlanner`・`OwnedListFactory`・DtoFactory、`DisplayText`、`FormationValidator.IsPlanCompatible`（shared/） | gacha | gacha の実装ブランチ | done |
 | 7 | [P3 編成・プロデュースの Prefab](2026-11-07-client-prefabs-screens-b.md) | 画面の Prefab 10 個・行の Prefab 5 個・View の骨格 | P1・P2（C# の型には依存しない） | owned の実装ブランチ | done |
 | 8 | [formation 編成・プロデュースの開始と再開](2026-11-03-client-screens-formation.md) | 編成のページ、`IProducePort`・`ProduceSession`・`ProduceFlow`・`ProduceMenu`、`Produce` シーンの作り直し（`UiRoot`）、`LessonDto.UsableHand`（server・shared） | owned・P3 | P3 の実装ブランチ | done |
-| 9 | [week 週の行動選択・授業・支給・スキルカードの選択肢](2026-11-03-client-screens-week.md) | 週・授業・支給のページ、カードの選択肢のモーダル、`ProduceFlow` の `WeekSelect`・`CardOffer`、`FakeProduceFlow` | formation | formation の実装ブランチ | ready |
+| 9 | [week 週の行動選択・授業・支給・スキルカードの選択肢](2026-11-03-client-screens-week.md) | 週・授業・支給のページ、カードの選択肢のモーダル、`ProduceFlow` の `WeekSelect`・`CardOffer`、`FakeProduceFlow` | formation | formation の実装ブランチ | done |
 | 10 | [lesson レッスン・試験・試験結果・プロデュース結果](2026-11-03-client-screens-lesson.md) | レッスンのページ・山札などの一覧・試験結果・プロデュース結果、`ProduceFlow` の残りの局面。完了条件 6 の通し | week | week の実装ブランチ | ready |
 
 - 並行しない。後の計画は前の計画の型・偽・Prefab を使う（各計画の 1章の前提）
@@ -118,7 +119,7 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 - `ProduceFlow`・`ProduceMenu` は `Produce` シーンのスコープ、`ProduceSession`・ユースケースはルート。取り直しは状態を変えたユースケースが行う
 - 局面の画面がまだ無い局面は「準備中です」を出してホームへ戻る（確認 14）
 - サーバーの `LessonDto` に `UsableHand`（`Key(19)`）を足す
-- screen-design 7.6 は `ProduceStateView` と `PRODUCE_STALE_OPERATION` の 2 つの箇条書きだけを直す。プロデュースの画面の流れ（スキルカード獲得のモーダルの出し方を含む）は 7.6 に書かない（確認 15 は了承済み。7.6 と screen-wireframes を直す仕事は week のタスク 5 が実装時に行う。今は直さない）
+- screen-design 7.6 は `ProduceStateView` と `PRODUCE_STALE_OPERATION` の 2 つの箇条書きだけを直す。プロデュースの画面の流れ（スキルカード獲得のモーダルの出し方を含む）は 7.6 に書かない（確認 15 は了承済み。7.6 と screen-wireframes を直す仕事は week のタスク 6 が実装時に行う。今は直さない）
 - **`Produce` シーンを作り直す**: `UiRoot` を置き、`SceneBuilder.BuildProduce` を `Home` と同じ形にして legacy の補助と `using` を消し、`Produce.unity` を作り直し、#24 の `ProduceView`・`ProducePresenter` を消す
 
 ### week 週の行動選択・授業・支給・スキルカードの選択肢
@@ -127,7 +128,7 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 - 授業・支給はページ（`WeekPage` の上）。支給は「受け取る」だけ。レッスンは 1 つのボタン → パラメータの選択ダイアログ
 - スキルカード獲得のモーダルは背景のページの上に出る（確認 15。了承済み）
 - 授業・休むの結果は前後の差を情報ダイアログで出す。カードの選択肢は常に未強化で出す
-- `SkillCardRowView.SetTexts`・`FakeProduceFlow`（`ShowCurrentAsync`・`ExitToHomeAsync`・`HandleStepAsync` の上書き）を作る（lesson も使う）。`DisplayText` に `CardTypeName`・`CostKindName`・`Card`・`Costs`・`Change` を足す
+- `SkillCardRowView.Set(SkillCardRowViewDto)`・`FakeProduceFlow`（`ShowCurrentAsync`・`ExitToHomeAsync`・`HandleStepAsync` の上書き）を作る（lesson も使う）。`DisplayText` に `CardTypeName`・`CostKindName`・`CardTitle`・`Costs`・`Change` を足す
 
 ### lesson レッスン・試験・試験結果・プロデュース結果
 
@@ -184,7 +185,7 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 | 17 | レッスンが終わるたびに「レッスン終了」のダイアログで止まる | 了承 |
 | 18 | ホームの構成の変更と 3D 対応の枠（上部のステータス・キャラ表示のステージ・大きな主ボタン・下部のナビ。ステージは `RawImage` と `ICharacterStage` で、MVP は仮の枠、3D は拡張点。screen-design 7.8） | ユーザーが 2026-11-07 に指示した（了承済み）。P2 の決めたこと 15、foundation の決めたこと 17 |
 
-- 15 のスキルカード獲得のモーダルの出し方も了承された。ただし、screen-design 7.6 と [screen-wireframes.md](../wiki/overview/screen-wireframes.md) の「共通の方針」を直す仕事は week のタスク 5 が実装時に行う（今は直さない）。formation は 7.6 の 2 つの箇条書きだけを直す
+- 15 のスキルカード獲得のモーダルの出し方も了承された。ただし、screen-design 7.6 と [screen-wireframes.md](../wiki/overview/screen-wireframes.md) の「共通の方針」を直す仕事は week のタスク 6 が実装時に行う（今は直さない）。formation は 7.6 の 2 つの箇条書きだけを直す
 
 ## 6. Unity Editor が要るタスクの扱い
 
