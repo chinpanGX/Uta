@@ -7,6 +7,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Uta.Client.Application.Produce;
+using Uta.Client.Presentation.Common;
 using Uta.Client.Presentation.Produce;
 using Uta.Shared.Domain.Produce;
 

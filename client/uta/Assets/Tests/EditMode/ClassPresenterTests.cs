@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Uta.Client.Application.Produce;
 using Uta.Client.Presentation.Produce;
+using Uta.Shared.Domain.Lesson;
 using Uta.Shared.Domain.Produce;
 
 namespace Uta.Client.Tests

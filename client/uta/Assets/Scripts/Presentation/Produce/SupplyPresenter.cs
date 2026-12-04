@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityScreenNavigator;
 using Uta.Client.Application.Produce;
 using Uta.Client.Presentation.Common;
+using Uta.Shared.Domain.Lesson;
 using Uta.Shared.Domain.Produce;
 using VContainer;
 
