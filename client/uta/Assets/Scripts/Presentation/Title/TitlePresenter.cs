@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityScreenNavigator;
 using Uta.Client.Application.Auth;
 using Uta.Client.Application.Player;
+using Uta.Client.Application.Produce;
 using VContainer;
 using ISceneNavigator = Uta.Client.Application.Navigation.ISceneNavigator;
 
@@ -16,21 +17,23 @@ namespace Uta.Client.Presentation.Title
         private readonly IDeviceAuthUseCase deviceAuthUseCase;
         private readonly IPlayerUseCase playerUseCase;
         private readonly ISceneNavigator sceneNavigator;
+        private readonly IProduceUseCase produceUseCase;
         private bool running;
         private bool disposed;
 
         [Inject]
-        public TitlePresenter(TitlePage titlePage, IDeviceAuthUseCase deviceAuthUseCase, IPlayerUseCase playerUseCase, ISceneNavigator sceneNavigator)
-            : this((ITitleView)titlePage, deviceAuthUseCase, playerUseCase, sceneNavigator)
+        public TitlePresenter(TitlePage titlePage, IDeviceAuthUseCase deviceAuthUseCase, IPlayerUseCase playerUseCase, ISceneNavigator sceneNavigator, IProduceUseCase produceUseCase)
+            : this((ITitleView)titlePage, deviceAuthUseCase, playerUseCase, sceneNavigator, produceUseCase)
         {
         }
 
-        public TitlePresenter(ITitleView titleView, IDeviceAuthUseCase deviceAuthUseCase, IPlayerUseCase playerUseCase, ISceneNavigator sceneNavigator)
+        public TitlePresenter(ITitleView titleView, IDeviceAuthUseCase deviceAuthUseCase, IPlayerUseCase playerUseCase, ISceneNavigator sceneNavigator, IProduceUseCase produceUseCase)
         {
             this.titleView = titleView;
             this.deviceAuthUseCase = deviceAuthUseCase;
             this.playerUseCase = playerUseCase;
             this.sceneNavigator = sceneNavigator;
+            this.produceUseCase = produceUseCase;
         }
 
         public UniTask InitializeAsync()
@@ -82,6 +85,8 @@ namespace Uta.Client.Presentation.Title
 
                     Debug.Log("[Uta] " + StartupLogs.SignUp(entered));
                     Debug.Log("[Uta] " + StartupLogs.SignIn(entered));
+                    // 古いプロデュースの状態が残ると、ホームの再開がサインインの値より古い状態を優先するため
+                    produceUseCase.ClearSession();
                     await sceneNavigator.GoToHomeAsync();
                     return;
                 }

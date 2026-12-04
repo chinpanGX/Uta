@@ -3,6 +3,7 @@ using System.Collections;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.TestTools;
+using Uta.Client.Application.Produce;
 using Uta.Client.Presentation.Title;
 
 namespace Uta.Client.Tests
@@ -40,6 +41,7 @@ namespace Uta.Client.Tests
         private FakeTitleView view;
         private FakeDeviceAuthUseCase deviceAuth;
         private FakePlayerUseCase player;
+        private FakeProduceUseCase produce;
         private TitlePresenter presenter;
 
         [SetUp]
@@ -49,7 +51,8 @@ namespace Uta.Client.Tests
             view = new FakeTitleView(log);
             deviceAuth = new FakeDeviceAuthUseCase();
             player = new FakePlayerUseCase();
-            presenter = new TitlePresenter(view, deviceAuth, player, new FakeSceneNavigator(log));
+            produce = new FakeProduceUseCase(log);
+            presenter = new TitlePresenter(view, deviceAuth, player, new FakeSceneNavigator(log), produce);
         }
 
         [UnityTest]
@@ -69,7 +72,21 @@ namespace Uta.Client.Tests
 
             await presenter.StartAsync();
 
-            CollectionAssert.AreEqual(new[] { "SetStartInteractable:False", "SetStatus:接続中…", "GoToHome" }, log.Entries);
+            CollectionAssert.AreEqual(new[] { "SetStartInteractable:False", "SetStatus:接続中…", "ClearSession", "GoToHome" }, log.Entries);
+        });
+
+        [UnityTest]
+        public IEnumerator StartAsync_Success_ClearsProduceSession() => UniTask.ToCoroutine(async () =>
+        {
+            var session = new ProduceSessionState();
+            presenter = new TitlePresenter(view, deviceAuth, player, new FakeSceneNavigator(log), new FakeProduceUseCase(log, session));
+            session.Set(TestProduce.StateResult());
+            deviceAuth.SignInResults.Enqueue(() => UniTask.FromResult(true));
+            await presenter.InitializeAsync();
+
+            await presenter.StartAsync();
+
+            Assert.IsNull(session.Current);
         });
 
         [UnityTest]
@@ -81,6 +98,7 @@ namespace Uta.Client.Tests
 
             await presenter.StartAsync();
 
+            CollectionAssert.DoesNotContain(log.Entries, "ClearSession");
             CollectionAssert.AreEqual(
                 new[]
                 {
