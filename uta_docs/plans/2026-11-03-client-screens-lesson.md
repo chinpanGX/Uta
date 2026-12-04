@@ -1,6 +1,6 @@
 ---
 title: 実装計画: client/ の画面 6/6 レッスン・試験・試験結果・プロデュース結果
-status: draft
+status: ready
 updated: 2026-12-05
 spec: ../wiki/systems/produce.md
 ---
@@ -21,7 +21,7 @@ spec: ../wiki/systems/produce.md
 5. **操作は `IProduceUseCase` のメソッドで行う**: カードの使用 `UseCardAsync(instanceId)`、スキップ `SkipLessonTurnAsync()`、再挑戦の判断 `DecideExamRetryAsync(retry)`。Presenter は `ProduceSessionState` に書かない（読むだけ）。試験結果を見せた印は `IProduceUseCase.MarkExamResultShown()`、プロデュース結果の「ホームへ」で状態を捨てるのは `IProduceUseCase.ClearSession()`
 6. **試験結果の「次へ」（再挑戦の選択が無いとき）は `MarkExamResultShown()` のあと `ProduceFlow.ShowCurrentAsync()`**。**プロデュース結果の「ホームへ」は `ClearSession()` のあと `ProduceFlow.ExitToHomeAsync()`**（`Home` シーンを読み込み直し、`Produce` のページはシーンごと破棄される）。所持品の取り直しは、局面 `Finished` の応答を受けたときに `ProduceUseCase`（具象）が済ませている
 7. **Presenter の形は week と同じ**（実行中フラグ `running` と破棄の印 `disposed`。メソッドごとの `try`/`catch`/`finally` で、`CardOfferPresenter.PickAsync` を手本にする）。`leaving` の印は作らない: `ProduceFlow` を呼んだあとは、`running` が `finally` まで立ったままで、その間にページが閉じられる（`Dispose`）ため。モーダルの「閉じる」だけは、閉じる途中の 2 回目の Pop を防ぐ `closed` の印を持つ
-8. **例外の書き方は week と同じ**: Presenter の公開 `UniTask` メソッドが `catch (Exception e)` で受け、`Debug.LogException(e)` のあと `ShowInfoAsync("エラーが発生しました: " + e.Message)` を出す
+8. **例外の書き方は week と同じ**: Presenter の公開 `UniTask` メソッドが `catch (Exception e)` で受け、`Debug.LogException(e)` のあと `ShowInfoAsync("エラーが発生しました: " + e.Message)` を出す。例外: `DeckListPresenter.CloseAsync` は Pop だけなので `catch` を持たない（3.4.2）
 9. **型の名前は R0 の規則で決めた**（2026-12-05）: 手札の行 `LessonHandRowViewDto(int instanceId, bool enabled, SkillCardRowViewDto card)`、一覧の区分 `DeckSectionHeaderRowViewDto`、順位表の行 `ExamRankingRowViewDto`、画面の Dto `LessonViewDto`・`DeckListViewDto`・`ExamResultViewDto`・`ProduceResultViewDto`。`LessonCardText`・`HandCardViewData`・`ExamRanking`・`ExamRankingRow` は作らない（順位表の並べ替えは `ExamResultDtoFactory` が行い、試験中の見込みの順位は Shared.Domain の `ProduceFormulas.ExamRank` を呼ぶ。DtoFactory が Shared.Domain の状態を持たない式を呼ぶのは、`SkillCardRowDtoFactory` が `ICardCatalog` を読むのと同じ扱い。screen-design.md 6章の「UseCase の IF 越し」は効果エンジンの判定・予測のこと）
 10. **`DisplayText` に足すメソッドは、型と同じ名前にしない**: `LessonKindName`・`Status`・`Rank`・`ExamResultText`（`ExamResultKind` の文）・`ExamKindName`・`Thousands`・`Signed`
 11. **順位表の自分の行だけ、C# が文字の色を `UiTheme.Accent` に変える**（P3 の決めたこと 10 の d。foundation 3.3.3 の「C# は色を変えない」の例外）
@@ -752,7 +752,8 @@ namespace Uta.Client.Tests
 1. [unity7-evaluation.md](../wiki/architecture/unity7-evaluation.md) 2章の表に 1 行足す（項目: 「プロデュースの画面（レッスン・試験・試験結果・結果）を Windows の IL2CPP で最後まで通した。`LessonDto`（`bool[]` の `UsableHand` を含む入れ子）・`ExamResultDto`・`ProduceResultResponse` の MessagePack の送受信を含む」、方法: 「手動」、日付）。通らなかった所は、その表の結果の列に事実を書く（通し B が中間試験の不合格で終わったときは「初級は中間試験の不合格で終了（最終試験は未到達）」）
 2. [game-spec.md](../wiki/overview/game-spec.md)（frontmatter の `updated` を実施日に）の「実装計画の単位と順」の表の順 7 の行の 2 列目の先頭に `**done**（<日付>。完了条件 6（最短シナリオと初級の通し）を Windows の IL2CPP で確かめた）` を足す（ほかの文とリンクはそのまま）
 3. 索引の 1章の表の lesson の状態を `done` にする
-4. `python -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0
+4. この計画の frontmatter の `status` を `done`、`updated` を実施日にする（**計画の `done` も、5.3 の 3 の通し A・通し B が済んでから**。済んでいなければ `in-progress` のままにし、残りを報告する。索引の状態と game-spec の順 7 をそろえるため）
+5. `python -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0
 
 ## 5. 動作検証
 
@@ -776,7 +777,7 @@ EditMode・PlayMode のテストの回し方は CLAUDE.md「ビルド・テス�
 
 #### テスト用の部品（`Tests/EditMode/Support/LessonTestData.cs`）
 
-`internal static class LessonTestData`（ファイルは `using System.Collections.Generic;`・`using Uta.Shared.Domain.Lesson;`・`using Uta.Shared.Domain.Produce;`・`using Uta.Client.Application.Produce;`・`using Uta.Client.Presentation.Produce;` を書き、`using Uta.MasterData;` は書かない。マスタの型は `Uta.MasterData.` を付ける）:
+`internal static class LessonTestData`（ファイルは `using System;`・`using System.Collections.Generic;`・`using Uta.Shared.Domain.Lesson;`・`using Uta.Shared.Domain.Produce;`・`using Uta.Client.Application.Produce;`・`using Uta.Client.Presentation.Produce;` を書き、`using Uta.MasterData;` は書かない。マスタの型は `Uta.MasterData.` を付ける）:
 
 - `Uta.MasterData.MemoryDatabase Db()`: `TestMasterData.Build(b => { b.Append(new[] { カード 2 行 }); b.Append(new[] { 面 3 行 }); })`。カード 1: `new Uta.MasterData.Card { CardId = 1, Name = "テストカード", Plan = Uta.MasterData.Plan.Free, Type = Uta.MasterData.CardType.Active, Rarity = Uta.MasterData.Rarity.SR, UnlockLv = 1 }`、カード 2: `{ CardId = 2, Name = "不調カード", Plan = Free, Type = Trouble, Rarity = N, UnlockLv = 1 }`。面: `new Uta.MasterData.CardFace { CardId = 1, Face = Uta.MasterData.CardFaceKind.Normal, EffectGroupId = 10, Description = "通常の説明" }`・`{ CardId = 1, Face = Enhanced, EffectGroupId = 11, Description = "強化の説明" }`・`{ CardId = 2, Face = Normal, EffectGroupId = 12, Description = "不調の説明" }`（week の 5.1 と同じ値）
 - `ICardCatalog Catalog()`: 次のとおり（`Tests/EditMode/SkillCardRowDtoFactoryTests.cs` の `CreateCatalog()` と同じ。`CardRow` などは `Uta.Shared.Domain.Lesson` の型）:
@@ -807,7 +808,7 @@ EditMode・PlayMode のテストの回し方は CLAUDE.md「ビルド・テス�
   return CardCatalog.Create(cards, faces, costs, effects, new ConditionRow[0]);
   ```
 - `LessonCardDtoFactory Cards()`: `new LessonCardDtoFactory(new SkillCardRowDtoFactory(Catalog(), Db()))`
-- `ProduceLesson Lesson(LessonKind kind = LessonKind.Normal, ParamKind target = ParamKind.Rhythm, int maxTurns = 6, int turn = 1, int paramGained = 0, int shield = 0, int usesLeft = 1, int[] hand = null, bool[] usableHand = null, int[] drawPile = null, int[] discard = null, int[] exiled = null, int[] statusValues = null, ProduceParamBonus[] paramBonuses = null, int[] lessonEnhanced = null, ProduceExamTurn[] examTurns = null, int[] npcScores = null)`: 渡さなかった配列は空。`clearTarget = 85`、`perfectTarget = 170`、`persistents` は空。`ProduceLesson` のコンストラクターの引数の順（`kind, targetParam, maxTurns, clearTarget, perfectTarget, examTurns, turn, shield, usesLeft, paramGained, hand, usableHand, drawPile, discard, exiled, statusValues, paramBonuses, persistents, lessonEnhanced, npcScores`）で渡す
+- `ProduceLesson Lesson(LessonKind kind = LessonKind.Normal, ParamKind target = ParamKind.Rhythm, int maxTurns = 6, int turn = 1, int paramGained = 0, int shield = 0, int usesLeft = 1, int[] hand = null, bool[] usableHand = null, int[] drawPile = null, int[] discard = null, int[] exiled = null, int[] statusValues = null, ProduceParamBonus[] paramBonuses = null, int[] lessonEnhanced = null, ProduceExamTurn[] examTurns = null, int[] npcScores = null)`: 渡さなかった配列は `Array.Empty<T>()`（`persistents` は `Array.Empty<ProducePersistent>()`）。`clearTarget = 85`、`perfectTarget = 170`。`ProduceLesson` のコンストラクターの引数の順（`kind, targetParam, maxTurns, clearTarget, perfectTarget, examTurns, turn, shield, usesLeft, paramGained, hand, usableHand, drawPile, discard, exiled, statusValues, paramBonuses, persistents, lessonEnhanced, npcScores`）で渡す
 - `ProduceStateResult State(ProducePhase phase = ProducePhase.Lesson, ProduceLesson lesson = null, ProduceExamResult examResult = null, ProduceEndResult result = null, int operationNumber = 1, int hp = 18, int maxHp = 30, int examRetryLeft = 1, int singing = 100, int rhythm = 200, int expression = 300, ProduceDeckCard[] deck = null)`: `new ProduceStateResult(operationNumber, phase, 1, 1, 1, singing, rhythm, expression, hp, maxHp, examRetryLeft, deck ?? 既定, new List<ProduceWeekAction>(), new List<ProduceClassOption>(), new List<int>(), lesson, examResult, result)`（`TestProduce.StateResult` は `examRetryLeft` を変えられないので使わない）。既定の `deck` は `new[] { new ProduceDeckCard(1, 1, false), new ProduceDeckCard(2, 2, false), new ProduceDeckCard(3, 1, true) }`（インスタンス 1 = カード 1、2 = カード 2、3 = カード 1 の強化済み）
 
 カードの表示の値（期待値に使う）: インスタンス 1 → `"テストカード [SR] アクティブ"`・`"消費 4"`・`"通常の説明"`。インスタンス 2 → `"不調カード [N] 不調"`・`"コストなし"`・`"不調の説明"`。インスタンス 3 → `"テストカード+ [SR] アクティブ"`・`"消費 3"`・`"強化の説明"`。
@@ -940,4 +941,6 @@ PlayMode（タスク 5）: `ProduceShortestScenarioTests.ShortestScenario_SkipOn
 
 ## 7. 実装メモ
 
-（実装を始めるときに書く）
+| タスク | コミット | ズレ・確認できていないこと |
+|---|---|---|
+| 計画 | d4a9f40・9393bf2 ほか | 本文を week のブランチのコードに合わせて書き直した（2026-12-05）。レビュー: 実装可能性 2 回目で「はい」、整合性 2 回目の Important 2 件（計画を `done` にする時期、索引の読み替えの節の記述）を直した（3 回目は出していない）。Minor のうち未対応: 3.7 の「バージョンが変わったため」のダイアログの分岐は実際には出ない見込み（残しても害が無い）、タスク 4a・4b の確かめ方は EditMode だけで、画面の流れはタスク 5 の PlayMode でまとめて確かめる、タスク 3・4a の大きさ |
