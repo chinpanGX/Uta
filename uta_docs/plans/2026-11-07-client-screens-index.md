@@ -22,7 +22,7 @@ spec: ../wiki/overview/game-spec.md
   - owned: **節を足した（2026-11-09。owned の O0〜O9）**。決めた名前: `OwnedSelectionRequest` → `OwnedSelectionCondition`（`ForSupportCard(int idolId, IReadOnlyCollection<string> excludedUids)`）、`SupportStatus` → `SupportResultKind`、`SupportOutcome`・`SupportLevelUpResult`・`SupportLimitBreakResult` → `LevelUpResult`・`LimitBreakResult`（サーバーと同じ名前・メンバー + `Kind`）、`SupportLevelUpCostCalculator` は作らず `SupportLevelPlanner`（`GetMaxLevel`・`GetMaxLimitBreak`・`GetLevelUpCost`）と `LevelUpCost`、`OwnedRowData` → `OwnedListItem`、`OwnedDisabledReason` → `OwnedDisabledKind`、DtoFactory は `OwnedDtoFactory`・`SupportDetailDtoFactory`。foundation の R0 に書き戻した
   - week・lesson: `SkillCardRowDtoFactory` と `SkillCardRowViewDto` の形（`CardSummaryBuilder`・`CardSummary` は作らない。画面ごとの ID・enabled は画面の Dto に: foundation R0）、`IProduceUseCase` の操作ごとのメソッドと `MarkExamResultShown()`・`ClearSession()`（formation R2・R6。lesson の Presenter は `session.ExamResultShown = true`・`session.Clear()` を直接書かず、この 2 つを呼ぶ）、`ProduceSession` → `ProduceSessionState`・`ProduceProgress` → `ProduceStateResult`・`ProduceOutcome` → `ProduceEndResult`・`ProduceEndingKind` → `ProduceEndKind`、`WeekProgress` の引数 `ScenarioInfo` → マスタの `Scenario`・`ScenarioWeek` の行、week のテストの `ServerReasons.ProduceInvalidArgument`・`ProduceStaleOperation` は無い（`FakeProduceUseCase` に `ProduceStepResultKind.Rejected`・`Recovered` を積む）、例外のテストの文字列は `"FakeProduceUseCase: no state result"`、Shared.Domain の `ExamOutcome` → `ExamResultKind` の改名は formation が行う（formation R1）、`<名詞>ViewData` → Dto の規則（foundation R0）
   - week・lesson: **再サインインの後に、残った `ProduceSessionState` がサインインの値（`HasActiveProduce`・`DiscardedProduce`）より優先される件は、week・lesson の計画で扱う**（2026-11-17。ユーザーの判断。formation のコードレビュー M1 (b)。ホームの「再開」は `session.Current != null` ならセッションを見るので、エラーで `Title` に戻ってサインインし直すと「破棄されました」と「再開」が同時に出うる。案: サインインの成功で `IProduceUseCase.ClearSession()` を呼ぶ。formation の計画の実装メモ）
-  - week の実装で決まった名前の読み替え（lesson の計画の本文は、lesson を実装する前に今のコードに合わせて書き直す）: `CardSummaryBuilder`・`CardSummary` → `SkillCardRowDtoFactory.Create(cardId, enhanced)`・`SkillCardRowViewDto`、`DisplayText.Card` → `DisplayText.CardTitle`、`SkillCardRowView.SetTexts` → `SkillCardRowView.Set(SkillCardRowViewDto)`、`DisplayText.Change` は一覧ではなく改行でつないだ string を返す、`FakeProduceFlow` の記録は `"Flow.HandleStep:"` + `ProduceStepResultKind`
+  - week の実装で決まった名前の読み替え（lesson の計画の本文は、2026-12-05 に今のコードに合わせて書き直した。旧い名前は本文に残っていない）: `CardSummaryBuilder`・`CardSummary` → `SkillCardRowDtoFactory.Create(cardId, enhanced)`・`SkillCardRowViewDto`、`DisplayText.Card` → `DisplayText.CardTitle`、`SkillCardRowView.SetTexts` → `SkillCardRowView.Set(SkillCardRowViewDto)`、`DisplayText.Change` は一覧ではなく改行でつないだ string を返す、`FakeProduceFlow` の記録は `"Flow.HandleStep:"` + `ProduceStepResultKind`
   - 次のセッションが決めた名前（上の「決める」とあるもの）は、決めたら foundation の R0 の該当の行に書き戻す（R0 が共通の対応表として完結するように）
 - 6 章（Unity Editor が要るタスク）は変わらない
 
@@ -134,8 +134,9 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 
 - `ProduceFlow.PushForPhaseAsync` に `Lesson`・`Exam`・`ExamResult`・`Finished` の `case` と、試験結果の先出しを足す
 - レッスン・試験の間は同じページをその場で描き直す。局面が変われば `HandleStepAsync` に任せる
-- 試験結果の「次へ」は `ShowCurrentAsync`、プロデュース結果の「ホームへ」は `session.Clear()` → `ExitToHomeAsync`
-- 順位表の自分の行だけ C# が文字の色を `Accent` に変える。`DisplayText` に `LessonKindName`・`ExamOutcomeText`・`ExamKindName`・`Status`・`Rank` などを足す
+- 試験結果の「次へ」は `IProduceUseCase.MarkExamResultShown()` → `ShowCurrentAsync`、プロデュース結果の「ホームへ」は `IProduceUseCase.ClearSession()` → `ExitToHomeAsync`
+- 表示の文言は `LessonDtoFactory`・`LessonCardDtoFactory`・`DeckListDtoFactory`・`ExamResultDtoFactory`・`ProduceResultDtoFactory` が作る（`LessonCardText`・`ExamRanking` は作らない）。最短シナリオをスキップだけで通す PlayMode のテスト（`Server`）を足す
+- 順位表の自分の行だけ C# が文字の色を `Accent` に変える。`DisplayText` に `LessonKindName`・`ExamResultText`・`ExamKindName`・`Status`・`Rank` などを足す
 - 起動 → ガチャ → 強化 → 編成 → プロデュースを最後まで → 結果 → ホーム、を Windows で通す（完了条件 6）。順 7 は条件 6 を受け持つ。7（Android）は別の項目。game-spec の順 7 の行は「6（7 は別の項目）」に直す（進行役が行った）
 
 ## 3. 前提となる未マージの PR

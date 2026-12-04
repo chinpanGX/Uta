@@ -1,7 +1,7 @@
 ---
 title: 命名規則（型の名前の付け方）
 status: draft
-updated: 2026-11-19
+updated: 2026-12-05
 ---
 
 # 命名規則（型の名前の付け方）
@@ -155,7 +155,7 @@ C# の型の名前を、役割ごとに決める。書式（大文字・小文�
 
 | 今 | 新 | 根拠 |
 |---|---|---|
-| 計画にある `CardSummaryBuilder`（Application）と `CardSummary`（型） | 作らない。行の `SkillCardRowDtoFactory` がマスタを直接読んで Dto を作り、`DisplayText.CardTitle(name, enhanced, rarity, type)`・`DisplayText.Costs(IReadOnlyList<CostDef>)` は値を受け、`SkillCardRowDtoFactory.Create(cardId, enhanced)` が `SkillCardRowViewDto` を作る（`LessonCardText` は lesson が決める） | 6章、ADR 0020 |
+| 計画にある `CardSummaryBuilder`（Application）と `CardSummary`（型） | 作らない。行の `SkillCardRowDtoFactory` がマスタを直接読んで Dto を作り、`DisplayText.CardTitle(name, enhanced, rarity, type)`・`DisplayText.Costs(IReadOnlyList<CostDef>)` は値を受け、`SkillCardRowDtoFactory.Create(cardId, enhanced)` が `SkillCardRowViewDto` を作る。lesson の `LessonCardText` も作らず、`LessonCardDtoFactory.Create(state, instanceId)` が `SkillCardRowViewDto` を作る（[lesson の計画](../../plans/2026-11-03-client-screens-lesson.md)。2026-12-05） | 6章、ADR 0020 |
 | 計画にある `ProduceOutcome`・`ProduceEndingKind` | `ProduceEndResult`・`ProduceEndKind`（Contracts の `ProduceEnding` と同じ名前にしない） | 1章・2章 |
 | 計画にある Contracts の enum のクライアントの写し（`LessonActionType`・`CardOfferAction`・`MasterItemKind`） | 作らない（`IProduceUseCase` のメソッドを操作ごとに分ける。`MasterItemKind` はマスタの `ItemKind`） | 1章 |
 | 計画にある `ProduceProgress`・`ProduceSession` | `ProduceStateResult`・`ProduceSessionState` | 1章（Shared.Domain の `ProduceSnapshot` と同名にしない）・2章 |
