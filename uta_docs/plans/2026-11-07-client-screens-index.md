@@ -1,7 +1,7 @@
 ---
 title: 実装計画: client/ の画面 索引
 status: ready
-updated: 2026-11-09
+updated: 2026-12-05
 spec: ../wiki/overview/game-spec.md
 ---
 
@@ -11,7 +11,7 @@ spec: ../wiki/overview/game-spec.md
 
 2026-11-08。proposed の [ADR 0020](../wiki/decisions/0020-masterdata-referenced-outside-shared-domain.md)・[0021](../wiki/decisions/0021-domain-entities-and-repositories.md)・[0022](../wiki/decisions/0022-client-external-concretes-in-infrastructure.md) と [naming.md](../wiki/architecture/naming.md) に合わせ、ready の計画に同名の「読み替え」の節を足した。本文は書き換えていない。
 
-- 節を足した計画: [基盤移行](2026-11-08-client-foundation-migration.md)・[共通レスポンス](2026-11-08-common-response-player-diff.md)・[foundation](2026-11-03-client-screens-foundation.md)・[formation](2026-11-03-client-screens-formation.md)（2026-11-08）。gacha（2026-11-08）・owned（2026-11-09）は足した。week・lesson は次のセッションが足す。**画面の計画に共通の読み替え（対応表）は foundation の節の R0 が正**。各計画の節は、その計画に固有の読み替えだけを書く
+- 節を足した計画: [基盤移行](2026-11-08-client-foundation-migration.md)・[共通レスポンス](2026-11-08-common-response-player-diff.md)・[foundation](2026-11-03-client-screens-foundation.md)・[formation](2026-11-03-client-screens-formation.md)（2026-11-08）。gacha（2026-11-08）・owned（2026-11-09）は足した。week（2026-11-18）・lesson（2026-12-05）は節を足さず、本文を今のコードに合わせて書き直した（読み替えの節は無い。下の「節を足されるまで実装に入らない」の縛りは、この 2 本では本文の書き直しで満たした）。**画面の計画に共通の読み替え（対応表）は foundation の節の R0 が正**。各計画の節は、その計画に固有の読み替えだけを書く
 - **節の優先**: 同じ計画に「ADR 0020〜0022 の読み替え」の節と「基盤 11d9b06 への読み替え」の節（順 0 のタスク 4 が足す）が並ぶときは、ADR の節 > 11d9b06 の節 > 本文。11d9b06 の節の `UtaApiClient`・`XxxGateway`・`PlayerGatewayTests` は、ADR の節の `ApiClient`・Infrastructure の具象 `<機能>UseCase`・`Fake<機能>Service` と読む。`ApiClient` が `I<機能>Service` を持ち `BootstrapEntry` が `I<機能>Service` を登録する形は 11d9b06 の節のまま有効
 - **ADR の状態と順番**（ユーザーの判断 2026-11-08）: ADR 0020〜0022 は proposed のまま順 0（基盤移行。**ADR 0022 の accepted の条件を確かめる計画**: Player を `IPlayerUseCase` と Infrastructure の具象に移し、`Uta.Client.Domain`・`Uta.Client.MasterData` の asmdef と `Uta` 接頭辞の改名もここで行う）を実装し、順 0 の PR で 3 本まとめて accepted を判断する。採らないと決めたら、順 0 の同じ PR で ADR に由来する部分を本文の形に戻し（戻さないものの一覧の正は ADR 0022 の「採らないと判断したら」）、各計画の「ADR 0020〜0022 の読み替え」の節は使わない（「基盤 11d9b06 への読み替え」の節は ADR の採否と関係なく有効で、そのときの優先は 11d9b06 の節 > 本文）。順は 順 0 → 共通レスポンス → 順 1〜10。**ADR を採るときは、gacha・owned・week・lesson は読み替えの節が足されるまで実装に入らない**（1 章の表では ready のままだが、ADR 0022「accepted にしたら直すもの」のとおり、節を足してから実装する。採らないときはこの縛りは無い）。**ADR の採否と関係なく効く読み替え**: 順 0 で済む naming.md の改名（`UtaApiClient` → `ApiClient`、`UtaErrors` → `ErrorDefinitions`、`UtaMagicOnionClientInitializer` → `MagicOnionClientInitializer`、`MasterCardCatalog` → `CardCatalogFactory`、テストの asmdef `Uta.Client.Infrastructure.Tests.EditMode` → `Uta.Client.Tests.EditMode`、名前空間 `Uta.Client.Infrastructure.Tests` → `Uta.Client.Tests`）は、共通レスポンス・foundation〜lesson の本文と 11d9b06 の節に出る旧い名前を新しい名前で読む（採らないときも同じ）。移行計画のタスク 4 が足す索引の行は、共通レスポンスも 1 章の表の行（順 0 の次。「MVP の後の計画」の箇条書きではなく）にした。**順 0 と共通レスポンスは、P1〜P3 の後に `main` へ入る**（2026-11-08 の時点で P1〜P3 は done で `main` にマージ済み。当初の「P1 の実装ブランチを切る前に `main` へ入れる」は満たせなくなった）。**どちらも順 4（foundation）の実装ブランチを切る前に `main` へ入れる**（共通レスポンスの計画の 0 章「foundation（順 4）より前」と同じ意味）
 - **前提**: 順 1（計画 0）・P1〜P3 は層の構成に触れないので読み替えの節を足さないが、次の 1 点だけ読み替える: P1・P2・P3 の本文に出るテストの asmdef の名前 `Uta.Client.Infrastructure.Tests.EditMode` と名前空間 `Uta.Client.Infrastructure.Tests`（Grep で探す。prefabs-common 90・101・113・786 行付近、screens-a 581 行付近、screens-b 68 行付近）は、順 0 の改名後の `Uta.Client.Tests.EditMode`・`Uta.Client.Tests` と読む（P1〜P3 の読み替えはこの 1 点だけ）。順 4 以降の C# の計画は、順 0 と共通レスポンスの読み替えが実装済みであることを前提にする
@@ -22,7 +22,7 @@ spec: ../wiki/overview/game-spec.md
   - owned: **節を足した（2026-11-09。owned の O0〜O9）**。決めた名前: `OwnedSelectionRequest` → `OwnedSelectionCondition`（`ForSupportCard(int idolId, IReadOnlyCollection<string> excludedUids)`）、`SupportStatus` → `SupportResultKind`、`SupportOutcome`・`SupportLevelUpResult`・`SupportLimitBreakResult` → `LevelUpResult`・`LimitBreakResult`（サーバーと同じ名前・メンバー + `Kind`）、`SupportLevelUpCostCalculator` は作らず `SupportLevelPlanner`（`GetMaxLevel`・`GetMaxLimitBreak`・`GetLevelUpCost`）と `LevelUpCost`、`OwnedRowData` → `OwnedListItem`、`OwnedDisabledReason` → `OwnedDisabledKind`、DtoFactory は `OwnedDtoFactory`・`SupportDetailDtoFactory`。foundation の R0 に書き戻した
   - week・lesson: `SkillCardRowDtoFactory` と `SkillCardRowViewDto` の形（`CardSummaryBuilder`・`CardSummary` は作らない。画面ごとの ID・enabled は画面の Dto に: foundation R0）、`IProduceUseCase` の操作ごとのメソッドと `MarkExamResultShown()`・`ClearSession()`（formation R2・R6。lesson の Presenter は `session.ExamResultShown = true`・`session.Clear()` を直接書かず、この 2 つを呼ぶ）、`ProduceSession` → `ProduceSessionState`・`ProduceProgress` → `ProduceStateResult`・`ProduceOutcome` → `ProduceEndResult`・`ProduceEndingKind` → `ProduceEndKind`、`WeekProgress` の引数 `ScenarioInfo` → マスタの `Scenario`・`ScenarioWeek` の行、week のテストの `ServerReasons.ProduceInvalidArgument`・`ProduceStaleOperation` は無い（`FakeProduceUseCase` に `ProduceStepResultKind.Rejected`・`Recovered` を積む）、例外のテストの文字列は `"FakeProduceUseCase: no state result"`、Shared.Domain の `ExamOutcome` → `ExamResultKind` の改名は formation が行う（formation R1）、`<名詞>ViewData` → Dto の規則（foundation R0）
   - week・lesson: **再サインインの後に、残った `ProduceSessionState` がサインインの値（`HasActiveProduce`・`DiscardedProduce`）より優先される件は、week・lesson の計画で扱う**（2026-11-17。ユーザーの判断。formation のコードレビュー M1 (b)。ホームの「再開」は `session.Current != null` ならセッションを見るので、エラーで `Title` に戻ってサインインし直すと「破棄されました」と「再開」が同時に出うる。案: サインインの成功で `IProduceUseCase.ClearSession()` を呼ぶ。formation の計画の実装メモ）
-  - week の実装で決まった名前の読み替え（lesson の計画の本文は、lesson を実装する前に今のコードに合わせて書き直す）: `CardSummaryBuilder`・`CardSummary` → `SkillCardRowDtoFactory.Create(cardId, enhanced)`・`SkillCardRowViewDto`、`DisplayText.Card` → `DisplayText.CardTitle`、`SkillCardRowView.SetTexts` → `SkillCardRowView.Set(SkillCardRowViewDto)`、`DisplayText.Change` は一覧ではなく改行でつないだ string を返す、`FakeProduceFlow` の記録は `"Flow.HandleStep:"` + `ProduceStepResultKind`
+  - week の実装で決まった名前の読み替え（lesson の計画の本文は、2026-12-05 に今のコードに合わせて書き直した。旧い名前は本文に残っていない）: `CardSummaryBuilder`・`CardSummary` → `SkillCardRowDtoFactory.Create(cardId, enhanced)`・`SkillCardRowViewDto`、`DisplayText.Card` → `DisplayText.CardTitle`、`SkillCardRowView.SetTexts` → `SkillCardRowView.Set(SkillCardRowViewDto)`、`DisplayText.Change` は一覧ではなく改行でつないだ string を返す、`FakeProduceFlow` の記録は `"Flow.HandleStep:"` + `ProduceStepResultKind`
   - 次のセッションが決めた名前（上の「決める」とあるもの）は、決めたら foundation の R0 の該当の行に書き戻す（R0 が共通の対応表として完結するように）
 - 6 章（Unity Editor が要るタスク）は変わらない
 
@@ -134,8 +134,9 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 
 - `ProduceFlow.PushForPhaseAsync` に `Lesson`・`Exam`・`ExamResult`・`Finished` の `case` と、試験結果の先出しを足す
 - レッスン・試験の間は同じページをその場で描き直す。局面が変われば `HandleStepAsync` に任せる
-- 試験結果の「次へ」は `ShowCurrentAsync`、プロデュース結果の「ホームへ」は `session.Clear()` → `ExitToHomeAsync`
-- 順位表の自分の行だけ C# が文字の色を `Accent` に変える。`DisplayText` に `LessonKindName`・`ExamOutcomeText`・`ExamKindName`・`Status`・`Rank` などを足す
+- 試験結果の「次へ」は `IProduceUseCase.MarkExamResultShown()` → `ShowCurrentAsync`、プロデュース結果の「ホームへ」は `IProduceUseCase.ClearSession()` → `ExitToHomeAsync`
+- 表示の文言は `LessonDtoFactory`・`LessonCardDtoFactory`・`DeckListDtoFactory`・`ExamResultDtoFactory`・`ProduceResultDtoFactory` が作る（`LessonCardText`・`ExamRanking` は作らない）。最短シナリオをスキップだけで通す PlayMode のテスト（`Server`）を足す
+- 順位表の自分の行だけ C# が文字の色を `Accent` に変える。`DisplayText` に `LessonKindName`・`ExamResultText`・`ExamKindName`・`Status`・`Rank` などを足す
 - 起動 → ガチャ → 強化 → 編成 → プロデュースを最後まで → 結果 → ホーム、を Windows で通す（完了条件 6）。順 7 は条件 6 を受け持つ。7（Android）は別の項目。game-spec の順 7 の行は「6（7 は別の項目）」に直す（進行役が行った）
 
 ## 3. 前提となる未マージの PR
@@ -158,7 +159,7 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 2. ユーザーが承認したら、`main` 向けに docs だけの PR を作る。マージはユーザー
 3. マージされたら、1章の順に、計画ごとに固定の worktree（`tools/worktree-pool.sh start <番号> <新ブランチ> <base>`）で実装する。base は 1章の「積み PR の base」。実装は計画のタスクごとに Sonnet のサブエージェントに任せ、計画に無い設計判断に出会ったら止まって計画を直す
 4. **実装の PR は計画ごとに分ける**。前の計画の PR が未マージなら積み PR にし（`gh pr create --base <前の計画のブランチ>`）、本文に前の PR を書く
-5. コードレビュー（`requesting-code-review`）のあと、実装と設計書のズレを wiki に反映し、計画を `status: done` にする。この索引の 1章の状態も `done` にする。最後の lesson が done になったら、game-spec.md の順 7 の行を done にする（lesson のタスク 5）
+5. コードレビュー（`requesting-code-review`）のあと、実装と設計書のズレを wiki に反映し、計画を `status: done` にする。この索引の 1章の状態も `done` にする。最後の lesson が done になったら、game-spec.md の順 7 の行を done にする（lesson のタスク 7）
 
 ## 5. ユーザーの確認（全件が了承済み）
 
