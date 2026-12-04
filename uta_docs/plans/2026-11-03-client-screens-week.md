@@ -71,7 +71,7 @@ spec: ../wiki/systems/produce.md
 
 ## 3. 型とシグネチャ
 
-C# は `client/` の `.editorconfig` の範囲（C# 9。コレクション式 `[...]` は使わず `new[] { ... }`、ファイルスコープ namespace は使わない）。名前空間: `Scripts/Application/Produce` が `Uta.Client.Application.Produce`、`Scripts/Presentation/Produce` が `Uta.Client.Presentation.Produce`、テストが `Uta.Client.Tests`。**フィールド名は既存のコードと同じく型名の camelCase**（`produceSessionState`・`dialogOpener` など。`ProduceFlow.cs` を手本にする）。LINQ を書くなら `using System.Linq;` と `using ZLinq;`（CLAUDE.md）。この計画のコードは `foreach` で書けるので、LINQ は使わなくてよい。
+C# は `client/` の `.editorconfig` の範囲（C# 9。コレクション式 `[...]` は使わず `new[] { ... }`、ファイルスコープ namespace は使わない）。名前空間: `Scripts/Application/Produce` が `Uta.Client.Application.Produce`、`Scripts/Presentation/Produce` が `Uta.Client.Presentation.Produce`、テストが `Uta.Client.Tests`。`ParamKind` は `Uta.Shared.Domain.Lesson` にあるので、`ParamKind` を書くファイルは `using Uta.Shared.Domain.Lesson;` を足す（`Uta.Shared.Domain.Produce` だけでは足りない）。**フィールド名は既存のコードと同じく型名の camelCase**（`produceSessionState`・`dialogOpener` など。`ProduceFlow.cs` を手本にする）。LINQ を書くなら `using System.Linq;` と `using ZLinq;`（CLAUDE.md）。この計画のコードは `foreach` で書けるので、LINQ は使わなくてよい。
 
 マスタの enum（`Uta.MasterData.WeekKind`・`CardFaceKind`・`Rarity` など）と Shared.Domain の enum は同じ名前がある。**マスタと Shared.Domain の両方の型を使うファイル（テストを含む）は、Shared.Domain の名前空間を `using` し、`using Uta.MasterData;` を書かず、マスタの型（`MemoryDatabase`・`ScenarioWeek`・`Card`・enum など）は `Uta.MasterData.` を付けて書く。別名は使わない**（[ADR 0020](../wiki/decisions/0020-masterdata-referenced-outside-shared-domain.md)「enum が 2 系統ある」、foundation R0。formation の `FormationNormalizer.cs` などの別名の書き方はこれと違うが、この計画では直さない）。変換は `(Shared の型)(int)値`。
 
@@ -659,9 +659,11 @@ return CardCatalog.Create(cards, faces, costs, effects, new ConditionRow[0]);
 | タスク | コミット | ズレ・確認できていないこと |
 |---|---|---|
 | 計画 | 77fcf5e・ed65ab3 ほか | 本文を今のコードに合わせて書き直した（2026-11-18〜19）。レビュー: 実装可能性 2 回目で「はい」、整合性 2 回目の Important 3 件を直した（3 回目は出していない）。Minor のうち未対応: 各タスクの確かめ方に新規テストの本数が無い、テストのファイルごとのマスタの表の割り当て、PlayMode のテストは基盤が無いので書かない（Uta-wt/2 で基盤を実装中） |
-| 1 | 7f9c782 | なし。コンパイル・テストは未確認（この worktree の Editor を開くメモリが無い。2026-11-19 の空きは 0.4 GB で、Uta-wt/2 の Editor が開いている） |
-| 2 | 54d752b | なし。同上 |
-| 3 | 13267ab | なし。同上 |
-| 4a | 4c7d8b6 | なし。同上 |
-| 4b | （このコミット） | なし。`"準備中です: WeekSelect"` を期待していたのは ProduceFlowTests・ProduceEntryTests だけ。同上 |
-| 次 | — | 残り: 4c → 5 → Editor を開いて `unity recompile`（新しい `.cs` の `.meta` もここでできる）と EditMode のテスト、直し → 6 → 7（Play）→ コードレビュー → done → PR。**タスク 1〜4b はまだ一度もコンパイルしていない**ので、最初の recompile でまとめて直す |
+| 1 | 7f9c782 | なし（2026-11-19 は Editor を開くメモリが無く未確認だった。2026-12-05 に下の直しのあと確かめた） |
+| 2 | 54d752b | なし |
+| 3 | 13267ab | なし |
+| 4a | 4c7d8b6 | `ClassPresenter`・`SupplyPresenter`・`ClassPresenterTests` に `using Uta.Shared.Domain.Lesson;` が無く、コンパイルが通らなかった（計画 3章に `ParamKind` の名前空間が無かった。3章の冒頭に書き足した）。直しは「コンパイルの直し」の行 |
+| 4b | 5a5123d | `"準備中です: WeekSelect"` を期待していたのは ProduceFlowTests・ProduceEntryTests だけ。`WeekPresenter` に `ParamKind`、`WeekPresenterTests` に `DialogResult`（`Uta.Client.Presentation.Common`）の using が無かった。直しは次の行 |
+| コンパイルの直し | 11d2226 | 2026-12-05。`main`（PR #71 の PlayMode の基盤）を取り込んだ（2c4f5a8）。上の using の漏れを直し、タスク 1〜4b の新しい `.cs` の `.meta` を足した。起動したときのコンパイルエラーで Editor がセーフモードに入り、`unity` CLI がつながらなかった（Pipeline のパッケージが読まれないため）。直したあとに Editor を開き直した |
+| 4c | （このコミット） | 3.5 に無い防御を 2 つ入れた: `PickAsync` は表示の Dto が null なら何もしない、`Initialize` は `produceSessionState.Current` が null なら `CardOfferDtoFactory.Create` が `ArgumentNullException` を投げる。`"準備中です: CardOffer"` を期待するテストは無かった。確認: `unity recompile` はエラー 0・警告 0、EditMode のテストは 541 件すべて合格（この計画のテスト: CardOfferPresenterTests 7・WeekPresenterTests 13・ClassPresenterTests 7・SupplyPresenterTests 3・ProduceFlowTests 13 ほか） |
+| 次 | — | 残り: 5 → 6 → 7（Play）→ コードレビュー → done → PR。Editor は 2 つ（Uta-wt/1 と Uta-wt/3）開いているので、`unity` のコマンドには `--project-path 'C:\Work\Uta-wt\3\client\uta'` を付ける（付けないと Uta-wt/1 に届く） |

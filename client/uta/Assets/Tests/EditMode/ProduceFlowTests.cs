@@ -152,5 +152,27 @@ namespace Uta.Client.Tests
 
             CollectionAssert.AreEqual(new[] { "PopModal:1", "PushPage:WeekPresenter" }, log.Entries);
         });
+
+        [UnityTest]
+        public IEnumerator ShowCurrent_CardOffer_PopsPagesThenPushesModal() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(TestProduce.StateResult(ProducePhase.CardOffer));
+            var flow = CreateFlow(3, 0);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PopPage:2", "PushModal:CardOfferPresenter" }, log.Entries);
+        });
+
+        [UnityTest]
+        public IEnumerator ShowCurrent_CardOfferOnBackdrop_PushesModalOnly() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(TestProduce.StateResult(ProducePhase.CardOffer));
+            var flow = CreateFlow(1, 0);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PushModal:CardOfferPresenter" }, log.Entries);
+        });
     }
 }
