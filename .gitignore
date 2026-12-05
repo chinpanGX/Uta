@@ -65,6 +65,7 @@ appsettings.*.local.json
 # --- エディタ・ツール ---
 .idea/
 .obsidian/
+.serena/
 .vscode/
 .DS_Store
 Thumbs.db
