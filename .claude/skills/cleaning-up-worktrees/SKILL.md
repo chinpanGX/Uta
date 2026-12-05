@@ -21,7 +21,7 @@ PR をマージした後に残る worktree とローカルのブランチを、`
 
 - **マージ済み**: 同じ名前のブランチの PR が GitHub でマージ済みで、ブランチの先端が `origin/main` に入っている（または PR の先端と同じ）。PR を見るので、`start` で切ったばかりでコミットのないブランチは消えない。マージした後にコミットを足したブランチも消えない
 - リモートのブランチ（`origin/claude/...`）は消さない
-- `gh` を使う（PR の取得）。クラウドのセッションでは使わない（固定の worktree が無い。CLAUDE.md「クラウドでの作業」）
+- `gh` を使う（PR の取得）。クラウドのセッションでは使わない（固定の worktree が無い。`.claude/hooks/cloud-rules.md`）
 
 ## 手順
 
@@ -38,7 +38,7 @@ tools/worktree-pool.sh cleanup
 ### 2. 飛ばしたものを判断する
 
 - **`飛ばす:`（マージ済みだが未コミットの変更がある）**: 変更の中身で分ける
-  - `client/uta/Assets/Fonts/NotoSansJP/` の差分は、Prefab の生成のたびに出る既知の差分（CLAUDE.md「ビルド・テスト・実行」）なので、`git -C <worktree> restore client/uta/Assets/Fonts/NotoSansJP` で戻してよい
+  - `client/uta/Assets/Fonts/NotoSansJP/` の差分は、Prefab の生成のたびに出る既知の差分（`running-unity` スキル）なので、`git -C <worktree> restore client/uta/Assets/Fonts/NotoSansJP` で戻してよい
   - それ以外の変更は消さない。一覧をユーザーに見せて、どうするか（別のブランチに残す・捨てる）を確認する
 - **`登録のない残り:`**: git の worktree としての登録が消え、フォルダだけが残ったもの。中身（`ls`）をユーザーに見せ、消してよいと言われたら消す（`rm -rf` は戻せない）
 - **`フォルダが残った:`**: git の登録とブランチは消えたが、ほかのプロセス（そのフォルダを開いたセッションやエディター）が使っていて、フォルダを消し切れなかったもの。開いているものを閉じてもらってから消す
