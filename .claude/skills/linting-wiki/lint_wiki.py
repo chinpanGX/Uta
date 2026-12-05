@@ -82,7 +82,7 @@ def collect_files(root):
         if ".obsidian" in path.parts or ".raw" in path.parts:
             continue
         files.append(path)
-    for base in (root / ".claude" / "skills", root / ".claude" / "agents"):
+    for base in (root / ".claude" / "skills", root / ".claude" / "agents", root / ".claude" / "rules", root / ".claude" / "hooks"):
         if base.exists():
             files.extend(sorted(base.rglob("*.md")))
     for name in ("CLAUDE.md", "README.md"):
@@ -123,7 +123,7 @@ def check_code_paths(root, report):
     """CLAUDE.md・スキル・エージェントのコード書式のパスが実在するか。同じパスは 1 件にまとめる。"""
     missing = {}
     targets = [root / "CLAUDE.md"]
-    for base in (root / ".claude" / "skills", root / ".claude" / "agents"):
+    for base in (root / ".claude" / "skills", root / ".claude" / "agents", root / ".claude" / "rules", root / ".claude" / "hooks"):
         if base.exists():
             targets.extend(sorted(base.rglob("*.md")))
     for path in targets:

@@ -42,5 +42,6 @@ fi
 # 4. 状態の報告
 echo "[cloud-setup] .NET 10 SDK: $(has_sdk && echo OK || echo なし)、dotnet restore: $restore"
 echo "[cloud-setup] pwsh: $(command -v pwsh >/dev/null 2>&1 && echo OK || echo なし)、docker: $(docker info >/dev/null 2>&1 && echo OK || echo 動いていない)"
-echo "[cloud-setup] ここで確かめられなかったビルド・テストは、確認できていないと明記する（CLAUDE.md「クラウドでの作業」）"
+echo "[cloud-setup] ここで確かめられなかったビルド・テストは、確認できていないと明記する（.claude/hooks/cloud-rules.md）"
+cat .claude/hooks/cloud-rules.md 2>/dev/null
 exit 0

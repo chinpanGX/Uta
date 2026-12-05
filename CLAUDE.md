@@ -3,6 +3,8 @@
 このファイルは、LLM（Claude）がこのリポジトリで作業するときの最上位ルールです。
 作業前に必ず `uta_docs/wiki/index.md` を読んでください。詳しいルールは、作業に応じて下のページを読みます。
 
+ルールの置き場所: どの作業でも要るものはこのファイル。フォルダに固有の規約は `.claude/rules/`（`paths:` に合うファイルを読んだときに自動で読まれる）。手順は `.claude/skills/`。クラウドだけのルールは `.claude/hooks/cloud-rules.md`（クラウドのセッション開始時に hook が読ませる）。
+
 ## プロジェクト概要
 
 - 名称: Uta（うた）
@@ -18,15 +20,16 @@
 |---|---|
 | 設計・仕様を確認する、未決事項に触れる | `uta_docs/wiki/index.md` → フォルダの `README.md` → 関連ページ（全体は `overview/game-spec.md`、ゲームの仕様は `systems/`、実装設計書は `architecture/`。何の正がどのページかは `architecture/README.md`）。決定は ADR（`decisions/`）が正 |
 | 技術選定・方針変更をする | `uta_docs/wiki/decisions/`（既存 ADR を確認。新規は `0000-template.md` を使う） |
-| C# のコードを書く | 下の「C# コーディング規約」と `.editorconfig`。型の名前は `uta_docs/wiki/architecture/naming.md` |
-| wiki を変更する、コードを変更した後 | 下の「wiki の運用」「実装前のルール」 |
+| C# のコードを書く | `.claude/rules/csharp.md`・`unity-side-csharp.md`・`client.md`（触るファイルに合うものが自動で読まれる）と `.editorconfig`。型の名前は `uta_docs/wiki/architecture/naming.md` |
+| wiki を変更する、コードを変更した後 | 下の「wiki の運用」「実装前のルール」。ページの書式は `.claude/rules/wiki.md` |
 | 用語を使う・追加する | `uta_docs/wiki/glossary.md` |
+| Unity のコマンド（コンパイル・EditMode / PlayMode のテスト・Prefab の生成・IL2CPP のビルド） | `.claude/skills/running-unity/SKILL.md` |
 | コードの変更をレビューに出す（マージ前など） | `.claude/skills/requesting-code-review/SKILL.md`（レイヤーごとのチェックリストは `layers/`、レビュー担当は `.claude/agents/uta-code-reviewer.md`） |
 | 実装計画を書く | `.claude/skills/uta-plan/SKILL.md`（ready・PR まで）と `uta_docs/plans/README.md`（計画の書式。[ADR 0024](uta_docs/wiki/decisions/0024-verification-first-reviews.md)） |
 | 計画を実装する、実装を Sonnet に任せる | `.claude/skills/uta-implement/SKILL.md`（タスクの受け渡し・確かめ・ズレの反映・done まで。実装担当は `.claude/agents/uta-implementer.md`） |
 | 設計書（wiki の仕様ページ・実装計画・raw の設計・ADR の案）をレビューに出す | `.claude/skills/requesting-design-review/SKILL.md`（観点ごとのチェックリストは `lenses/`、レビュー担当の Goldfish は `.claude/agents/uta-goldfish-*.md`） |
 | wiki を点検する（Lint）、ページや ADR を足した・消した、マージした後 | `.claude/skills/linting-wiki/SKILL.md`（リンク切れ・目次（README）への登録・frontmatter・ADR の番号をスクリプトで点検） |
-| クラウド（Claude Code on the web）で作業する | 下の「クラウドでの作業」 |
+| クラウド（Claude Code on the web）で作業する | `.claude/hooks/cloud-rules.md`（クラウドではセッション開始時に読まれる） |
 | PR をマージした後、worktree・ブランチを片付ける | `.claude/skills/cleaning-up-worktrees/SKILL.md`（`tools/worktree-pool.sh cleanup`。固定の worktree は消さずに空ける） |
 | egm（`/egm:egm-*`）を使う | `.claude/skills/uta-elephant/SKILL.md`（置き場所・書式・レビューに渡す文脈の Uta 独自ルール） |
 
@@ -61,6 +64,7 @@
 ```
 uta/
 ├─ CLAUDE.md
+├─ .claude/       # rules/（フォルダごとの規約）・skills/（手順）・agents/（サブエージェント）・hooks/
 ├─ .editorconfig / .gitattributes / .gitignore  # .editorconfig は client/・server/・shared/ にも置く
 ├─ packages/      # 共通基盤の .nupkg（ADR 0019。tools/pack-foundation.sh が作る）
 ├─ masterdata/    # マスタの正本（定義・CSV・設定）。Unity にも shared/ にも入れない（ADR 0007）
@@ -110,20 +114,6 @@ uta/
 
 仕様・実装設計書・実装計画を書くのはメインのセッション（Opus または Fable）。計画が要らない小さな変更（1 ファイルの修正など）は 4〜6 を飛ばしてよい。
 
-## wiki ページの書式
-
-- 先頭に frontmatter を置く:
-  ```
-  ---
-  title: ページ名
-  status: draft | stable | deprecated | deferred
-  updated: YYYY-MM-DD
-  ---
-  ```
-- 他ページへのリンクは相対パスの Markdown リンクにする
-- 「決まっていること」と「未決事項」を分けて書く
-- 推測は推測と明記する
-
 ## 実装方針
 
 - サーバー権威: 育成の計算結果、ガチャ抽選、所持品の更新はすべてサーバーで行う。結果の確定は常にサーバー。
@@ -137,34 +127,11 @@ uta/
 
 ## C# コーディング規約
 
-書式・命名の正は `.editorconfig`（ルートが共通、各フォルダが差分）。主なルール:
-
-- 波括弧は Allman（常に次の行）。`var` を使う
-- 型・メソッド・プロパティ・定数・`static readonly` は PascalCase。引数・ローカル変数は camelCase
-- private / internal のフィールドは接頭辞なしの camelCase（`_` を付けない）
-- interface は `I`、型パラメーターは `T` で始める
-- 言語バージョンに関わるルールはフォルダごとの `.editorconfig` で分けている:
-  - `client/`・`shared/`・`masterdata/`: Unity にソースで入るため **C# 9 の範囲に収める**（Unity 7 で C# 14 が使えると確認できたら見直す。[ADR 0006](uta_docs/wiki/decisions/0006-adopt-unity-7-early.md)）（ファイルスコープ namespace、プライマリコンストラクタ、コレクション式、Index/Range は使わない）
-  - `server/`: .NET 10（C# 14）。新しい C# の書き方を許す（ファイルスコープ namespace など）
-- `.cs` は BOM 付き UTF-8、改行は LF
-- テストのメソッド名は `Method_Condition_Result` の形を許す
-- **値が変わる static の状態を持たない**（`client/`・`shared/`・`masterdata/`。2026-11-09。ユーザーの判断）。Editor は Play に入るときのドメインのリロードを切っているので、static の値は Play をまたいで残るため。状態は DI のスコープ（VContainer）に持たせる
-  - 禁止: `readonly` でない static のフィールド・自動プロパティ（setter のあるもの）、中身を書き換える static のコレクション、static のイベント、自前のシングルトン（`static Instance`）
-  - 使ってよい: `const`、不変の値の `static readonly`・get だけの static プロパティ（一度だけ作って書き換えない。配列・コレクションは中身を書き換えない。公開するなら `IReadOnlyList<T>` などで出す）、状態を持たない static メソッド・static class（`<機能>Mapper`・`<名詞>Factory.Create`・拡張メソッド・テストの `Test<名詞>`）、static ラムダ
-  - 対象外: 生成コード（MagicOnion・MasterMemory の Source Generator・`masterdata/gen.ps1` の出力）と、パッケージ・共通基盤のコード（共通基盤の static は、その基盤のリポジトリで直す）
-- **クライアントの LINQ 形式の実装は ZLinq を使う**（[ADR 0023](uta_docs/wiki/decisions/0023-client-linq-with-zlinq.md)。2026-11-09。ユーザーの判断）
-  - client の手書きの asmdef には、`ZLinq.DropInGenerator` の `Everything` を、asmdef ごとの `AssemblyAttributes.cs` で付けてある。そのため標準の書き方（`using System.Linq;`）のまま ZLinq になる
-  - LINQ を書くファイルは、`using System.Linq;` に加えて `using ZLinq;` を書く（`ThenBy`・`ToList` などの続く呼び出しは `ZLinq` 名前空間の拡張メソッドで、無いとコンパイルエラーになる）
-  - 結果は構造体の `ValueEnumerable<…>` になる。`IEnumerable<T>` を受け取る所へ渡すときは `ToArray()`・`ToList()` で確定させる
-  - 返り値の型を `IEnumerable<T>` にしない
-  - shared・server は標準の `System.Linq` のまま
+`.claude/rules/` に置く（`csharp.md` は全 `.cs`、`unity-side-csharp.md` は `client/`・`shared/`・`masterdata/` の `.cs`（値が変わる static を持たない）、`client.md` は `client/`（ZLinq））。正は `.editorconfig`。
 
 ## Git
 
-- 改行は LF 固定（`.gitattributes`）。`.bat` / `.cmd` のみ CRLF
-- Unity の `.meta` ファイルは必ずコミットする。`client/uta/Library/` などの自動生成物は入れない（`.gitignore`）
-- Unity が生成する `.csproj` / `.sln` は `client/<プロジェクト名>/` 直下（現在は `client/uta/`）のみ除外する。`server/` と `shared/` のプロジェクトファイルはコミットする
-- コミットメッセージは日本語
+- 改行は LF 固定（`.gitattributes`）。`.bat` / `.cmd` のみ CRLF。Unity の `.meta` などは `.claude/rules/client.md`
 - **GitHub の操作（PR・Issue・API）は `gh` コマンドを使う**（2026-11-01 に確定）。GitHub の MCP は使わない
 - **作業を始める前に main を最新にする**: `main` のチェックアウトなら `git switch main` → `git pull --ff-only origin main` のあとにブランチを切る（`tools/worktree-pool.sh start` は `origin/main` を取得してから切るので、固定の worktree ではそのままでよい）。未コミットの変更があって切り替えられないときは、変更を消さず、ユーザーに確認する
 - **作業が完了したら、必ず PR を作るところまで行う**: コミット → push → PR の作成まで、ユーザーに確認を取らずに行う。PR の本文に、確認できていないことを書く。マージはユーザーが行う
@@ -181,42 +148,16 @@ uta/
 
 ## ビルド・テスト・実行
 
-プロジェクト（`client/`）を作成したら、実際に動くコマンドをここに追記する。
+Unity（`client/`）のコマンドは `.claude/skills/running-unity/SKILL.md`。
 
 - `shared/Uta.Shared.Domain` のビルド: `dotnet build shared/Uta.Shared.Domain`
 - `shared/Uta.Shared.Domain` の単体テスト: `dotnet test --project shared/Uta.Shared.Domain.Tests`（.NET 10 SDK。実行方式はルートの `global.json` で Microsoft.Testing.Platform を指定）
 - サーバー・shared 全体のビルド: `dotnet build Uta.slnx`（警告 0・エラー 0）
 - サーバーのテスト: `dotnet test --project server/Uta.Server.Tests`（アーキテクチャテストと結合テスト。結合テストは Docker が要る: Testcontainers が PostgreSQL を起動する）
 - ローカルのサーバー: `docker compose --env-file server/.env -f server/compose.yaml up -d --wait`（`server/.env` は `.env.example` を写して `POSTGRES_PASSWORD` を書く）→ `dotnet user-secrets set "ConnectionStrings:Default" "<接続文字列>" --project server/Uta.Server` → `dotnet run --project server/Uta.Server -- migrate`（マイグレーション）→ `dotnet run --project server/Uta.Server`（`http://localhost:5000`）
-- Unity 7 の Editor が開いているときのコンパイル確認: `unity recompile --format json`（`client/uta` で実行）。パッケージの再解決: `unity command package resolve`。コンソールの読み出し・Play モードの開始と停止は [unity7-evaluation.md](uta_docs/wiki/architecture/unity7-evaluation.md) 4章。Windows の IL2CPP のプレイヤー（バッチモード。同じプロジェクトを開いた Editor があると競合する）: `Unity.exe -batchmode -nographics -projectPath client/uta -buildTarget Win64 -executeMethod Uta.Client.Editor.BuildCommands.BuildWindowsIl2Cpp -logFile <ログ>` → `client/uta/Build/Windows/Uta.exe`。起動して通信を確かめる: `Uta.exe -batchmode -nographics -uta-quit-after-check`（終了コード 0 が成功。接続先は `-uta-server-url <URL>`。[unity7-evaluation.md](uta_docs/wiki/architecture/unity7-evaluation.md) 3.1）。ビルドは、Editor を開いている worktree とは別のワークスペースで行う（Editor を閉じない。Prefab を足すだけの作業ではビルドを確かめない）
-- Test Runner のプレイヤー実行（IL2CPP の計算の一致。Windows）: ビルド用の worktree（`C:/Work/Uta-wt/build-foundation`）で `Unity.exe -batchmode -projectPath <worktree>/client/uta -buildTarget Win64 -runTests -testPlatform StandaloneWindows64 -assemblyNames Uta.Client.Tests.SharedDomainReplay -testResults <XML> -logFile <ログ>`。結果の XML が `total="3" passed="3" failed="0"` なら通り。メモリを多く使うので、使っていない Editor を閉じてから回す。詳細は [build-ci.md](uta_docs/wiki/architecture/build-ci.md) 5.2。Android は、サーバーのクラウド化の後に回す
-- Unity の EditMode のテスト: **Editor を開いたまま** `unity command --timeout 300 eval` で `TestRunnerApi` を呼ぶ（`client/uta` で実行。コマンドの全文は [unity7-evaluation.md](uta_docs/wiki/architecture/unity7-evaluation.md) 4章）。`runSynchronously` を付けない非同期の形で、`eval` は `started` ですぐ返るので、結果の `client/uta/Temp/uta-test-results.xml` ができるのを待って読む（`runSynchronously = true` では `[UnityTest]` が走らない）。Editor は閉じない（`unity test` は同じプロジェクトを開いた Editor があると終了コード 6 で使えない）
-- Unity の PlayMode のテスト（`Assets/Tests/PlayMode`）: **Editor を開いたまま**、`client/uta` で、未保存のシーンが無いことを確かめ → USN の `PageContainer.Instances`・`ModalContainer.Instances` が残っていれば（PlayMode のテストの後は毎回残る）`RequestScriptReload` して 0 件になるまで `eval` で待つ（出力は `"result":"uta-clean"` で探す。パラメーターの文字列にも当たるため） → EditMode と同じ形の `eval` に `testMode = TestMode.PlayMode` と `assemblyNames = new[] { "Uta.Client.Tests.PlayMode" }` を渡す（`Uta.Client.Tests.SharedDomainReplay` は IL2CPP のプレイヤー用なので外す）。`eval` の先頭で `EditorSceneManager.playModeStartScene = null` にし（`BootstrapPlayMode` が Play を Bootstrap から始めるので、外さないとテストが走らない）、結果を読み、Play を抜け切るまで待ってから Bootstrap に戻す（結果は `client/uta/Temp/uta-playmode-results.xml`。コマンドの全文は [unity7-evaluation.md](uta_docs/wiki/architecture/unity7-evaluation.md) 4章）。`[Category("Smoke")]` はサーバー不要で `categoryNames = new[] { "Smoke" }` で絞る。`[Category("Server")]` はローカルのサーバー（`http://localhost:5000`）が要る（バックグラウンドでの上げ下げのコマンドは同じ 4章）。client の画面・遷移・通信を触るタスクは、PlayMode のテストで確かめる（[ADR 0024](uta_docs/wiki/decisions/0024-verification-first-reviews.md)）
-- Prefab の生成（`client/uta`。生成物は手で直さない）: Editor が開いているとき `unity command eval 'return Uta.Client.Editor.Prefabs.PrefabBuildCommands.BuildAll();'`（`built <件数>` が返る）。Editor が閉じているとき用に `-executeMethod Uta.Client.Editor.Prefabs.PrefabBuildCommands.BuildAllBatch` の入口もある。**`BuildAll` のたびに `NotoSansJP-Regular SDF.asset` のマテリアルの `_ScaleRatioA`・`_ScaleRatioC` が変わり、`ClearDynamicData` では戻らない**ので、`client/uta/Assets/Fonts/NotoSansJP/` の差分は毎回コミットせず `git restore` で戻す
 - 共通基盤の固定を上げる: `tools/pack-foundation.sh <VolTech-MagicOnion|MasterMemoryAddons> <コミット>`（`.nupkg` を作り、版と `manifest.json` を揃える）
 - マスタの生成（`masterdata/`。生成物は手で直さない。CSV か定義を変えたときだけ実行する）: `powershell -NoProfile -File masterdata/gen.ps1 code-gen`（定義から生成ソース）、`... master-gen`（CSV の検証とバイナリの生成。省略時）、`... check`（検証だけ。何も書かない）。実行ポリシーで読めないときは `-ExecutionPolicy Bypass` を足す
 - wiki の点検（Lint）: `python -I .claude/skills/linting-wiki/lint_wiki.py`（Python 3。エラーがあれば終了コード 1）
-
-## クラウドでの作業（Claude Code on the web）
-
-クラウドのセッションは、**実装計画を書き、レビューを通して `status: ready` にし、PR に出すまで**を担う（「実装前のルール」の 1〜5）。Unity を開かないレイヤーは、続けて実装してもよい。
-
-| 作業 | クラウド |
-|---|---|
-| 仕様・実装設計書・ADR・実装計画を書く、wiki の Lint | できる |
-| `requesting-design-review`（Goldfish）、`requesting-code-review` | できる（`.claude/agents/`・`.claude/skills/` はリポジトリから読まれる） |
-| `server/`・`shared/` の実装、ビルド、単体テスト | できる |
-| 結合テスト、`masterdata/gen.ps1` | 環境しだい（セッション開始時の `[cloud-setup]` の報告で docker・pwsh を見る） |
-| `client/` の計画とレビュー | コードは読める。`client/uta/Library/` が無いので、Unity のパッケージのソースは読めない |
-| `client/` の実装の確認（コンパイル・Play・実機） | できない。ローカルで行う |
-| `/egm:*` | 使えない（`~/.claude` のプラグインは読まれない）。設計書のレビューは egm に頼らない |
-
-- 環境は `.claude/hooks/cloud-setup.sh` が整える（SessionStart。`CLAUDE_CODE_REMOTE=true` のときだけ動く）。入れるものは .NET 10 SDK・PowerShell。結果は `[cloud-setup]` の行で報告される。足りないものがあれば、確かめられなかったと明記して進める
-- セッションは新しい clone から始まる。ローカルの未コミット・未 push の変更は届かない。前の作業の続きは、そのブランチを選んで始める
-- 固定の worktree（`tools/worktree-pool.sh`）は使わない
-- **PR は `gh pr create` で作れない**（GraphQL が拒否される）。Web の画面の Create PR を使うか、`gh api repos/chinpanGX/Uta/pulls -f title=... -f body=... -f head=<ブランチ> -f base=<base>` を使う。`gh pr` のほかのコマンドも同じなので、`gh api` の REST に読み替える。積み PR のルールは同じ
-- タグの push とブランチの削除はできない。リリース（`release` スキル）はローカルで行う
-- 計画を `ready` にしたら、push して PR を出す。計画に、Unity でしか確かめられない手順をその旨書く（`uta_docs/plans/README.md`）
 
 ## 用語集
 

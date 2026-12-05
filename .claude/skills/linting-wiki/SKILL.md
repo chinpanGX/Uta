@@ -20,7 +20,7 @@ python -I .claude/skills/linting-wiki/lint_wiki.py
 ```
 
 - エラーがあれば終了コード 1、なければ 0。
-- 点検するもの: `uta_docs/` の全 `.md`、`CLAUDE.md`、`README.md`、`.claude/skills/`・`.claude/agents/` の `.md`（`.claude/worktrees/` は除く）。
+- 点検するもの: `uta_docs/` の全 `.md`、`CLAUDE.md`、`README.md`、`.claude/skills/`・`.claude/agents/`・`.claude/rules/`・`.claude/hooks/` の `.md`（`.claude/worktrees/` は除く）。
 
 ### 2. 結果を読む
 
