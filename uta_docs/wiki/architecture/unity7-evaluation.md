@@ -1,7 +1,7 @@
 ---
 title: Unity 7 の検証結果
 status: draft
-updated: 2026-11-19
+updated: 2026-12-08
 ---
 
 # Unity 7 の検証結果
@@ -78,6 +78,34 @@ ILLink: error IL1040: Type 'System.IAsyncDisposable' reference could not be reso
 - UnityScreenNavigator は基盤の `Runtime/ChinpanGX`（`ScreenNavigator`）を画面に使った（上の表。2026-11-08）。Supplement は使っていない
 - **モーダル（`ModalBase`・`DefaultModalBackdrop`）**: 順 7 の 2 本目（ガチャ）で、Editor の Play でモーダルを積んで閉じられることを確かめた（2026-11-09）。Windows の IL2CPP のプレイヤーでの `IGachaService`（`DrawResponse`・`DrawResultDto[]`）の送受信とモーダルは未確認（6 本目の通しのビルドで確かめる）
 - Windows の IL2CPP のプレイヤーを引数なしで起動し、タイトル → ホーム → 「準備中です。」と 540×960 のウィンドウをユーザーが手で確かめた（2026-11-08。画面 1/6）
+
+### 3.4 `7000.0.0a23` に上げようとして、`a12` に戻した（2026-12-08）
+
+Unity Hub に `a12` が無く、`a23` で開いてプロジェクトが上がった。コンパイルが通らず、`a12` に戻した（ユーザーの判断。`a23` での変更は捨てた）。`a23` に上げるときは、下のことから始める。
+
+**`a23` で変わったこと**
+
+- スクリプトを MSBuild で組む。Unity が `*.gen.csproj`（asmdef ごと。`shared/` の各パッケージの中にも作る）・`*.gen.props`・`client/uta/Main.EntryPoint.csproj`・`client/uta/global.json`・`client/uta/NuGet.config`（Editor の絶対パスを含む）・`shared/*/Library/` を生成する。`.gitignore` に足す
+- 対象のフレームワークと C# の版は `net10.0`・`LangVersion latest`（C# 14）。エディター用もランタイム用も同じ（`Library/MSBuild/UnityProps/Common/TargetFramework.props`）。IL2CPP がこれを通すかは確かめていない
+- `shared/Uta.Shared.Domain` の隣に `Uta.Shared.Domain.gen.csproj` ができるので、`dotnet build shared/Uta.Shared.Domain`（フォルダを渡す）は `MSB1050` で失敗する。`.csproj` を直接渡す
+- `unity` CLI が PATH から消えていた。Unity CLI 1.3.0 を入れ直した（`irm https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.ps1 | iex`、`UNITY_CLI_CHANNEL=beta`）。`com.unity.pipeline` は 1.0.1 に上がった
+
+**コンパイルを止めたものと、試した対処**
+
+| 原因 | エラー | 対処 |
+|---|---|---|
+| ルートの `NuGet.config` の `packageSourceMapping` が、Unity の足す `Unity Source` から SDK を取らせない | `指定された SDK 'Unity.EntryPoint.Sdk' は見つかりませんでした` | `Unity.Sdk`・`Unity.EntryPoint.Sdk`・`Unity.Test.Sdk` を `Unity Source` に割り当てて通った |
+| ルートの `Directory.Packages.props`（Central Package Management）が、`client/uta` の下のプロジェクトにも効く | YetAnotherHttpHandler の `.csproj` で `NU1008` | `client/uta/Directory.Packages.props` で `ManagePackageVersionsCentrally` を `false` にして通った |
+| `Assets/Packages`（NuGetForUnity）が無かった | MasterData で `MessagePack`・`MasterMemory` が見つからない | `dotnet dnx NuGetForUnity.Cli --version 4.5.0 --yes --allow-roll-forward -- restore client/uta`（CLI は .NET 9 向けなので roll-forward が要る）。CLI が書く `.dll.meta` は `PluginImporter` の version 1 で、`a23` は「minimum (2)」と警告する |
+| a23 はパッケージの中の `.csproj` も組む対象に入れる。YetAnotherHttpHandler 1.11.7 は NuGet 用の `YetAnotherHttpHandler.csproj`（`Microsoft.NET.Sdk`）を同梱し、`Unity.Sdk` の `PackagePropsOutputFile` が決まらない | `The value cannot be an empty string. (Parameter 'path')`（`PackageInfoPropsGenerator`） | fork（`chinpanGX/YetAnotherHttpHandler` の `uta/unity7`、`9e68aee`）で `.csproj` を外して通った。上流の 1.11.7 は同梱のまま |
+| C# 14・net10 で ZLinq の DropIn が `allows ref struct` などを使うコードを出すが、`packages.config` の ZLinq が `netstandard2.1` 版 | CS9244・`FromSpan<>` が無い（728 件） | ZLinq の `targetFramework` を `net10.0` にして通った |
+| `Uta.Shared.Domain.Testing`（testables）に `[assembly: UnityEngine.TestTools.PlayModeTests]` が足されるが、asmdef が `noEngineReferences: true` | `UnityEngine` が見つからない | `noEngineReferences` を `false` にした（その後の結果は見ていない） |
+| `com.unity.ai.inference` 2.6.1・`com.unity.ai.assistant` 2.21.0-pre.1 が net10 と合わない（`SkipLocalsInit`・`PriorityQueue` の名前の衝突など） | CS0104・CS1061・CS8030 | どちらも Uta のコードは使っていないので、manifest から外した |
+| MessagePack-CSharp 3.1.12 の Unity のパッケージ（`Extension/UnsafeBlitFormatter.cs` の 75 行目）が C# 14 の `Span` の変換規則で通らない | CS0029 `ReadOnlySpan<byte>` → `Span<byte>` | **未解決**。v3 系（`v3.x` ブランチ）でも直っていない |
+
+- `Unity.Sdk` は、パッケージの中のプロジェクトでは `Directory.Build.props` を読まない（`CurrentPackageName` があるとき）。パッケージのアセンブリだけ `LangVersion` を下げる手は使えない
+- MessagePack v4.0.0 は API を作り直した版で（移行ガイド `doc/migrating_v3-v4.md`）、MagicOnion の最新 7.12.0 も `MessagePack 3.1.12` に依存する。MagicOnion が v4 に対応するまで v4 には上げられない（MasterMemory は 4.0.0 が v4 対応）
+- `a23` に上げる道は 2 つ: MessagePack-CSharp 3.1.12 を fork して 75 行目を `MemoryMarshal.Cast<T, byte>(result.AsSpan())` に直す、または MagicOnion の v4 対応を待つ。どちらでも、C# 14 を使うなら `client/`・`shared/` の C# 9 の規約を変える ADR が要る（[ADR 0006](../decisions/0006-adopt-unity-7-early.md)）
 
 ## 4. 警告・注意
 
@@ -163,3 +191,4 @@ ILLink: error IL1040: Type 'System.IAsyncDisposable' reference could not be reso
 
 - Android / iOS の実機ビルド（3.3）。Android の手順と決めごとは [build-ci.md](build-ci.md)、Android はサーバーのクラウド化の後に回す（[build-ci.md](build-ci.md) 4章）
 - 3.3 の `ApiCore` の再送・エラー詳細のトレーラーの IL2CPP の確認
+- `7000.0.0a23` 以降への版上げ（3.4）。MessagePack-CSharp の C# 14 の問題を片付けてから
