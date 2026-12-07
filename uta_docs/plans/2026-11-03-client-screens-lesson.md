@@ -948,4 +948,4 @@ PlayMode（タスク 5）: `ProduceShortestScenarioTests.ShortestScenario_SkipOn
 | 2 | 6f8cd6e | なし。EditMode 554 件すべて通過（PrefabContractTests・ProducePrefabTests を含む）。recompile のエラー 0・警告 0 |
 | 3 | e204ef4 | なし。EditMode 585 件すべて通過（LessonDtoFactoryTests 19・DeckListDtoFactoryTests 2・ExamResultDtoFactoryTests 7・ProduceResultDtoFactoryTests 3） |
 | 4a | 4217393 | なし。EditMode 610 件すべて通過（DeckListPresenterTests 3・LessonPresenterTests 20・ProduceFlowTests +2）。recompile の警告は既存のテストのものだけ（GachaPresenterTests の CS0067 3 件、CardCatalogFactoryTests・ProducePrefabTests の UAL0013 5 件）で、計画の「警告 0」はタスク 1 の前から満たしていない |
-| 4b | （このコミット） | `ProduceResultPresenter` は `disposed` を持たない（1 章の 7 は全 Presenter に持たせるが、`GoHomeAsync` は `await` のあとに何にも触らず、使わないフィールドは警告になるため）。EditMode 629 件すべて通過（ExamResultPresenterTests 11・ProduceResultPresenterTests 3・ProduceFlowTests +5） |
+| 4b | 1e596c7 | `ProduceResultPresenter` は `disposed` を持たない（1 章の 7 は全 Presenter に持たせるが、`GoHomeAsync` は `await` のあとに何にも触らず、使わないフィールドは警告になるため）。EditMode 629 件すべて通過（ExamResultPresenterTests 11・ProduceResultPresenterTests 3・ProduceFlowTests +5） |
