@@ -30,7 +30,7 @@
 | 設計書（wiki の仕様ページ・実装計画・raw の設計・ADR の案）をレビューに出す | `.claude/skills/requesting-design-review/SKILL.md`（観点ごとのチェックリストは `lenses/`、レビュー担当の Goldfish は `.claude/agents/uta-goldfish-*.md`） |
 | wiki を点検する（Lint）、ページや ADR を足した・消した、マージした後 | `.claude/skills/linting-wiki/SKILL.md`（リンク切れ・目次（README）への登録・frontmatter・ADR の番号をスクリプトで点検） |
 | クラウド（Claude Code on the web）で作業する | `.claude/hooks/cloud-rules.md`（クラウドではセッション開始時に読まれる） |
-| PR をマージした後、worktree・ブランチを片付ける | `.claude/skills/cleaning-up-worktrees/SKILL.md`（`tools/worktree-pool.sh cleanup`。固定の worktree は消さずに空ける） |
+| PR をマージした後、ブランチを片付ける | `.claude/skills/cleaning-up-worktrees/SKILL.md`（`tools/worktree-pool.sh cleanup`。`main` に戻り、マージ済みのブランチを消す） |
 | egm（`/egm:egm-*`）を使う | `.claude/skills/uta-elephant/SKILL.md`（置き場所・書式・レビューに渡す文脈の Uta 独自ルール） |
 
 ## 常に守ること
@@ -105,7 +105,7 @@ uta/
 1. ゲームの仕様（`systems/`・`overview/`）を書く、または更新する
 2. 実装設計書（`architecture/`）を書く、または更新する。何の正がどのページかは `architecture/README.md`
 3. 技術選定や方針変更は ADR を追加する（既存 ADR は書き換えず、Superseded にして新規ADRを作る）
-4. 実装計画を `uta_docs/plans/` に書く（書式と、計画が要る変更は `uta_docs/plans/README.md`）。動作検証（5章）もここで決める: タスクごとに実行するコマンドと期待する結果、全部終えた後の受け入れ。client の画面・遷移・通信は PlayMode のテストで確かめる（基盤ができるまでは「未確認」と書く）。レビューへの対応は本文を直接直し、「読み替え」の節を足さない。**計画は worktree を使わず、計画用のブランチ（`claude/plan-<件名>`）に `draft` で書き、`ready` にしたら `main` 向けの PR にする。マージ後に、各計画を worktree で実装する**（流れは plans/README.md の「計画のブランチと PR」）
+4. 実装計画を `uta_docs/plans/` に書く（書式と、計画が要る変更は `uta_docs/plans/README.md`）。動作検証（5章）もここで決める: タスクごとに実行するコマンドと期待する結果、全部終えた後の受け入れ。client の画面・遷移・通信は PlayMode のテストで確かめる（基盤ができるまでは「未確認」と書く）。レビューへの対応は本文を直接直し、「読み替え」の節を足さない。**計画は計画用のブランチ（`claude/plan-<件名>`）に `draft` で書き、`ready` にしたら `main` 向けの PR にする。マージ後に、各計画を 1 本ずつ実装する**（流れは plans/README.md の「計画のブランチと PR」）
 5. 実装設計書と実装計画を `requesting-design-review` でレビューに出す（上の表の回し方）。実装計画は、実装可能性の観点が「質問せずに書ける」と判定するまで直し、`status: ready` にする
 6. 計画のタスクごとに、実装担当 `uta-implementer`（Sonnet）に実装させる（`uta-implement` スキル）。実装担当は、計画の全文ではなく担当のタスクと参照する節だけを読み、タスクの動作検証を回して結果を報告する。進行役も回し直してからコミットする。計画にない設計判断に出会ったら止まって報告する。計画を直してから続ける
 7. 計画の受け入れ（動作検証）を回し、**通ってから** `requesting-code-review` でコードレビューに出す（レビュー担当は Opus・medium。動作検証で見つからないものを見る）
@@ -133,7 +133,7 @@ uta/
 
 - 改行は LF 固定（`.gitattributes`）。`.bat` / `.cmd` のみ CRLF。Unity の `.meta` などは `.claude/rules/client.md`
 - **GitHub の操作（PR・Issue・API）は `gh` コマンドを使う**（2026-11-01 に確定）。GitHub の MCP は使わない
-- **作業を始める前に main を最新にする**: `main` のチェックアウトなら `git switch main` → `git pull --ff-only origin main` のあとにブランチを切る（`tools/worktree-pool.sh start` は `origin/main` を取得してから切るので、固定の worktree ではそのままでよい）。未コミットの変更があって切り替えられないときは、変更を消さず、ユーザーに確認する
+- **作業を始める前に main を最新にする**: `main` のチェックアウトなら `git switch main` → `git pull --ff-only origin main` のあとにブランチを切る。未コミットの変更があって切り替えられないときは、変更を消さず、ユーザーに確認する
 - **作業が完了したら、必ず PR を作るところまで行う**: コミット → push → PR の作成まで、ユーザーに確認を取らずに行う。PR の本文に、確認できていないことを書く。マージはユーザーが行う
 - **前提のタスク（未マージの PR）がある作業は、積み PR にする**: 前提のブランチから新しいブランチを切り（`git switch -c <新ブランチ> <前提ブランチ>`）、PR の base も前提のブランチにする（`gh pr create --base <前提ブランチ>`）。PR の本文に前提の PR を書く。前提の PR を先に main へマージしていき、後続の PR は base を main にリターゲットする（`gh pr edit --base main`）。リターゲットとマージはユーザーが進める。前提がない作業は main（または指定の base）に向ける
 - コミットメッセージは日本語。変更の記録を兼ねるので、1 行目に何を変えたか、本文に決めたこと・理由を書く（[ADR 0018](uta_docs/wiki/decisions/0018-change-log-from-git.md)）。
@@ -141,10 +141,9 @@ uta/
 - 共通基盤（`VolTech-MagicOnion`・`MasterMemoryAddons`・`Supplement`・`UnityScreenNavigator`）は別リポジトリのまま、サーバーは `packages/` の NuGet パッケージ、Unity は git URL で参照する（[ADR 0019](uta_docs/wiki/decisions/0019-foundation-packages.md)）。サブモジュールは使わない。開発は別の clone で行う
   - 共通基盤は Uta の開発を通して整え、別のアプリでも使える形でリリースする。Uta 固有のものを共通基盤に入れない。固定はコミット（タグを待たない）。ルールは [repository-layout.md](uta_docs/wiki/architecture/repository-layout.md) 3.1
   - 固定の更新: 共通基盤を push → `tools/pack-foundation.sh <VolTech-MagicOnion|MasterMemoryAddons> <コミット>` → Unity で `unity command package resolve` → commit。`Supplement`・`UnityScreenNavigator` は `client/uta/Packages/manifest.json` のコミットだけを上げる
-- **worktree は固定のものを使い回す**（`../Uta-wt/1` 〜。Unity の Library を worktree ごとに 1 回だけ作り、使い捨てて作り直さないため）。Uta の外に置く。アプリが `.claude/worktrees/` に使い捨ての worktree を作る方式は、Unity を開く作業では使わない
-  - 作成と運用は `tools/worktree-pool.sh`: `init`（固定の worktree を作る。作ったら Unity Hub に登録して 1 回だけ開き、Library を作る）、`start <番号> <新ブランチ> [base]`（base は既定 `origin/main`。前提のタスクがあるときは前提のブランチを渡す）、`release <番号>`（PR のマージ後に `origin/main` へ戻して空ける）、`cleanup [--apply]`（main にマージ済みのブランチの worktree をまとめて空け・消し、ブランチを消す。既定は予定の表示だけ）、`list`
-  - Claude のセッションは、新しい worktree を作らず、固定の worktree のフォルダを開いて始める
-  - 同じブランチを複数の worktree で同時に開けない。固定の worktree は detached HEAD で空けておく
+- **作業は worktree を使わず、メインのチェックアウト（`C:/Work/Uta`）で 1 本ずつ直列に進める**（2026-12-08 に決定。並行しないので、Unity の Library もメインのチェックアウトの 1 つで足りる）。ブランチは上の「main を最新にする」のあとに `git switch -c <新ブランチ>`（前提があれば `<前提ブランチ>` から）で切る。新しい worktree（`../Uta-wt/<番号>`・`.claude/worktrees/`）は作らない
+  - 次の作業は、今のブランチの PR を作ってから始める。PR のマージを待たずに次へ進むときは、前提に当たるなら積み PR にする
+  - 例外: Windows・Android の IL2CPP のバッチモードのビルドは、Editor と競合するのでビルド用の worktree で回す（[build-ci.md](uta_docs/wiki/architecture/build-ci.md) 1章）
 
 ## ビルド・テスト・実行
 

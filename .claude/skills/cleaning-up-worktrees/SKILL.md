@@ -1,11 +1,13 @@
 ---
 name: cleaning-up-worktrees
-description: main にマージ済みのブランチの worktree とローカルのブランチを片付ける。固定の worktree（../Uta-wt/N）は消さずに origin/main へ戻して空け、それ以外の worktree（.claude/worktrees/ の使い捨てなど）は消し、マージ済みのローカルのブランチを消す。PR をマージした後、worktree が空かないとき、「worktree を掃除して」「マージ済みのブランチを消して」「クリーンアップして」と言われたときに使う。
+description: main にマージ済みのローカルのブランチを片付ける。メインのチェックアウトがマージ済みのブランチにいれば main に戻し、マージ済みのブランチを消す。残っている worktree があれば、固定のもの（../Uta-wt/N）は origin/main へ戻して空け、それ以外は消す。PR をマージした後、「worktree を掃除して」「マージ済みのブランチを消して」「クリーンアップして」と言われたときに使う。
 ---
 
 # マージ済みの worktree を片付ける
 
-PR をマージした後に残る worktree とローカルのブランチを、`tools/worktree-pool.sh cleanup` でまとめて片付ける。判定と操作はスクリプトが行い、LLM は結果を読んで、スクリプトが飛ばしたものだけを判断する。
+作業は worktree を使わずメインのチェックアウトで進める（CLAUDE.md「Git」）ので、ふだん片付けるのはメインのチェックアウトとローカルのブランチ。以前の worktree が残っていれば、それも一緒に片付ける。
+
+PR をマージした後に残るローカルのブランチ（と worktree）を、`tools/worktree-pool.sh cleanup` でまとめて片付ける。判定と操作はスクリプトが行い、LLM は結果を読んで、スクリプトが飛ばしたものだけを判断する。
 
 ## 何をするか
 
