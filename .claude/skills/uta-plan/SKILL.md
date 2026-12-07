@@ -21,7 +21,7 @@ description: Uta の実装計画（uta_docs/plans）を書き、レビューを�
 
 ### 1. 計画が要るかを決める
 
-[plans/README.md](../../../uta_docs/plans/README.md)「計画を書くとき」に当たらなければ、計画を書かずに直して終わる。当たるなら、`main` のチェックアウトで `git pull --ff-only origin main` → `git switch -c claude/plan-<件名> main`（worktree は使わない）。
+[plans/README.md](../../../uta_docs/plans/README.md)「計画を書くとき」に当たらなければ、計画を書かずに直して終わる。当たるなら、`main` のチェックアウトで `git pull --ff-only origin main` → `git switch -c claude/plan-<件名> main`。
 
 ### 2. 文脈を集める
 

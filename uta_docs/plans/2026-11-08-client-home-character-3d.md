@@ -80,7 +80,7 @@ spec: ../wiki/architecture/screen-design.md
 - **前提**:
   1. 順 7 の P2（[計画](2026-11-07-client-prefabs-screens-a.md)。`HomePage` の `Stage`（`RawImage`）と `StageLabel`）と foundation（[計画](2026-11-03-client-screens-foundation.md) 3.7。`ICharacterStage`・`PlaceholderCharacterStage`・`HomePage.CreateStage`）が `done`。P1 の Addressables の設定（`Assets/AddressableAssetsData/`、グループ `Screens`、`BuildCommands` の `BuildPlayerContent`）がある
   2. 確認 1〜3 の判断が済み、確認 1 のアセット（`IdolModel_01` の FBX とテクスチャ、待機のモーション `Idle_01` の FBX）が台帳に記録され、ユーザーから渡されていること
-  3. Unity 7 の Editor が、その worktree の `client/uta` を開いていること（索引 6章と同じ。Editor が無ければタスクを実行せず、確認できていないと報告する）
+  3. Unity 7 の Editor が、作業フォルダ（`C:/Work/Uta`）の `client/uta` を開いていること（索引 6章と同じ。Editor が無ければタスクを実行せず、確認できていないと報告する）
 - **この計画で決めないこと（範囲外）**: タップ・表情・視線・揺れもの（髪・スカートの物理）・音声、トゥーンのシェーダー、マスタの列（モデルのアドレス）、モデルのダウンロード（リモートのカタログ）、3D ライブ、ホーム以外の画面の 3D 表示
 
 ## 2. 触るファイル

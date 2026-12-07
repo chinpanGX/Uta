@@ -50,7 +50,7 @@ spec: ../wiki/systems/produce.md
   - week が入っている: `Presentation/Produce/SkillCardRowDtoFactory.cs`・`SkillCardRowViewDto.cs`・`SkillCardRowView.cs`（`Set(SkillCardRowViewDto)`）、`ProduceFlow.PushForPhaseAsync` の `WeekSelect`・`CardOffer` の `case`、`Application/Produce/ProduceChange.cs`、`DisplayText.CardTitle`・`Costs`・`Change`、テストの `Tests/EditMode/Fakes/FakeProduceFlow.cs`
   - P3 の骨格（フィールドだけ）: `Presentation/Produce/LessonPage.cs`・`DeckListModal.cs`・`ExamResultPage.cs`・`ProduceResultPage.cs`・`DeckSectionHeaderRowView.cs`・`DeckCardRowView.cs`・`ExamRankingRowView.cs` と、Addressables のアドレス `LessonPage`・`DeckListModal`・`ExamResultPage`・`ProduceResultPage` の Prefab
   - PlayMode のテストの基盤（PR chinpanGX/Uta#71）: `Tests/PlayMode/Support/TestScenes.cs`・`TestWait.cs`
-  - Unity 7 の Editor が、この worktree の `client/uta` を開いていること。**Editor を開けない環境では、コンパイル・テスト・Play のどれも確かめられない**。そのときは「確認できていない」と書く
+  - Unity 7 の Editor が、作業フォルダ（`C:/Work/Uta`）の `client/uta` を開いていること。**Editor を開けない環境では、コンパイル・テスト・Play のどれも確かめられない**。そのときは「確認できていない」と書く
 - **決めないこと**: Prefab の階層・見た目・フォントサイズ・色（P3）。`Produce` シーンの組み立てと `ProduceFlow` の共通の処理（formation）。週の行動・授業・支給・スキルカード獲得の画面（week）
 
 ### 1.1 作らないもの（理由）
