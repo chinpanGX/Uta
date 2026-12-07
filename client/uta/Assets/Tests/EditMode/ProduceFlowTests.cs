@@ -187,6 +187,68 @@ namespace Uta.Client.Tests
         });
 
         [UnityTest]
+        public IEnumerator ShowCurrent_Finished_PushesProduceResultPage() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(TestProduce.StateResult(ProducePhase.Finished));
+            var flow = CreateFlow(2, 0);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PopPage:1", "PushPage:ProduceResultPresenter" }, log.Entries);
+        });
+
+        private static ProduceStateResult WithExamResult(ProducePhase phase)
+        {
+            return LessonTestData.State(phase, examResult: new ProduceExamResult(ExamKind.Final, 0, 100, 6, new[] { 900 }, false));
+        }
+
+        [UnityTest]
+        public IEnumerator ShowCurrent_ExamResultNotShown_PushesExamResultFirst() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(WithExamResult(ProducePhase.Finished));
+            var flow = CreateFlow(2, 0);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PopPage:1", "PushPage:ExamResultPresenter" }, log.Entries);
+        });
+
+        [UnityTest]
+        public IEnumerator ShowCurrent_ExamResultShown_PushesPhaseScreen() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(WithExamResult(ProducePhase.Finished));
+            session.ExamResultShown = true;
+            var flow = CreateFlow(2, 0);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PopPage:1", "PushPage:ProduceResultPresenter" }, log.Entries);
+        });
+
+        [UnityTest]
+        public IEnumerator ShowCurrent_PhaseExamResultShown_PushesExamResult() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(WithExamResult(ProducePhase.ExamResult));
+            session.ExamResultShown = true;
+            var flow = CreateFlow(2, 0);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PopPage:1", "PushPage:ExamResultPresenter" }, log.Entries);
+        });
+
+        [UnityTest]
+        public IEnumerator ShowCurrent_PhaseExamResultWithoutResult_ShowsInfoAndGoesHome() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(LessonTestData.State(ProducePhase.ExamResult));
+            var flow = CreateFlow(2, 0);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PopPage:1", "Info:試験の結果を取得できませんでした。ホームから再開してください。", "GoToHome" }, log.Entries);
+        });
+
+        [UnityTest]
         public IEnumerator ShowCurrent_CardOfferOnBackdrop_PushesModalOnly() => UniTask.ToCoroutine(async () =>
         {
             session.Set(TestProduce.StateResult(ProducePhase.CardOffer));

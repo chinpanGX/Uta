@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿using System;
 using Cysharp.Threading.Tasks;
 using UnityScreenNavigator;
 using ISceneNavigator = Uta.Client.Application.Navigation.ISceneNavigator;
@@ -74,6 +74,14 @@ namespace Uta.Client.Presentation.Produce
         /// <summary>局面ごとの画面を積む（底の背景のページの上に）。画面がまだ無い局面は、知らせてホームへ戻る（セッションはサーバーに残る）。</summary>
         protected virtual async UniTask PushForPhaseAsync(ProducePhase phase)
         {
+            // 局面が何であっても、見せていない試験結果を先に出す（再挑戦が残らず ExamResult の局面を飛ばした応答を含む）
+            var state = produceSessionState.Current;
+            if (state != null && state.ExamResult != null && !produceSessionState.ExamResultShown)
+            {
+                await screenNavigator.PushPageAsync<ExamResultPresenter>(playAnimation: false);
+                return;
+            }
+
             switch (phase)
             {
                 case ProducePhase.WeekSelect:
@@ -85,6 +93,20 @@ namespace Uta.Client.Presentation.Produce
                 case ProducePhase.Lesson:
                 case ProducePhase.Exam:
                     await screenNavigator.PushPageAsync<LessonPresenter>(playAnimation: false);
+                    return;
+                case ProducePhase.ExamResult:
+                    if (state != null && state.ExamResult != null)
+                    {
+                        await screenNavigator.PushPageAsync<ExamResultPresenter>(playAnimation: false);
+                        return;
+                    }
+
+                    // 結果が無い（通常は起きない）。セッションはサーバーに残り、ホームの「再開」で試験結果が出る
+                    await dialogOpener.ShowInfoAsync("試験の結果を取得できませんでした。ホームから再開してください。");
+                    await ExitToHomeAsync();
+                    return;
+                case ProducePhase.Finished:
+                    await screenNavigator.PushPageAsync<ProduceResultPresenter>(playAnimation: false);
                     return;
                 default:
                     await dialogOpener.ShowInfoAsync("この局面の画面は準備中です: " + phase);

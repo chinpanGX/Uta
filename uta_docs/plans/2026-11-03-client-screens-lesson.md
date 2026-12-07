@@ -947,4 +947,5 @@ PlayMode（タスク 5）: `ProduceShortestScenarioTests.ShortestScenario_SkipOn
 | 1 | 118f77b | なし。Unity 7000.0.0a12 で EditMode 554 件すべて通過（DisplayTextLessonTests 8・LessonCardDtoFactoryTests 4）。コンパイルのエラー 0、警告はタスク 1 のファイルに無い（既存の警告は残る） |
 | 2 | 6f8cd6e | なし。EditMode 554 件すべて通過（PrefabContractTests・ProducePrefabTests を含む）。recompile のエラー 0・警告 0 |
 | 3 | e204ef4 | なし。EditMode 585 件すべて通過（LessonDtoFactoryTests 19・DeckListDtoFactoryTests 2・ExamResultDtoFactoryTests 7・ProduceResultDtoFactoryTests 3） |
-| 4a | （このコミット） | なし。EditMode 610 件すべて通過（DeckListPresenterTests 3・LessonPresenterTests 20・ProduceFlowTests +2）。recompile の警告は既存のテストのものだけ（GachaPresenterTests の CS0067 3 件、CardCatalogFactoryTests・ProducePrefabTests の UAL0013 5 件）で、計画の「警告 0」はタスク 1 の前から満たしていない |
+| 4a | 4217393 | なし。EditMode 610 件すべて通過（DeckListPresenterTests 3・LessonPresenterTests 20・ProduceFlowTests +2）。recompile の警告は既存のテストのものだけ（GachaPresenterTests の CS0067 3 件、CardCatalogFactoryTests・ProducePrefabTests の UAL0013 5 件）で、計画の「警告 0」はタスク 1 の前から満たしていない |
+| 4b | （このコミット） | `ProduceResultPresenter` は `disposed` を持たない（1 章の 7 は全 Presenter に持たせるが、`GoHomeAsync` は `await` のあとに何にも触らず、使わないフィールドは警告になるため）。EditMode 629 件すべて通過（ExamResultPresenterTests 11・ProduceResultPresenterTests 3・ProduceFlowTests +5） |
