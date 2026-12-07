@@ -165,6 +165,28 @@ namespace Uta.Client.Tests
         });
 
         [UnityTest]
+        public IEnumerator ShowCurrent_Lesson_PushesLessonPage() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(TestProduce.StateResult(ProducePhase.Lesson));
+            var flow = CreateFlow(2, 0);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PopPage:1", "PushPage:LessonPresenter" }, log.Entries);
+        });
+
+        [UnityTest]
+        public IEnumerator ShowCurrent_Exam_PushesLessonPage() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(TestProduce.StateResult(ProducePhase.Exam));
+            var flow = CreateFlow(2, 0);
+
+            await flow.ShowCurrentAsync();
+
+            CollectionAssert.AreEqual(new[] { "PopPage:1", "PushPage:LessonPresenter" }, log.Entries);
+        });
+
+        [UnityTest]
         public IEnumerator ShowCurrent_CardOfferOnBackdrop_PushesModalOnly() => UniTask.ToCoroutine(async () =>
         {
             session.Set(TestProduce.StateResult(ProducePhase.CardOffer));
