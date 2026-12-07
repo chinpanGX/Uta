@@ -177,6 +177,11 @@ namespace Uta.Client.Bootstrap
             builder.Register<WeekDtoFactory>(Lifetime.Singleton);
             builder.Register<ClassDtoFactory>(Lifetime.Singleton);
             builder.Register<CardOfferDtoFactory>(Lifetime.Singleton);
+            builder.Register<LessonCardDtoFactory>(Lifetime.Singleton);
+            builder.Register<LessonDtoFactory>(Lifetime.Singleton);
+            builder.Register<DeckListDtoFactory>(Lifetime.Singleton);
+            builder.Register<ExamResultDtoFactory>(Lifetime.Singleton);
+            builder.Register<ProduceResultDtoFactory>(Lifetime.Singleton);
         }
     }
 }
