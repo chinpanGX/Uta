@@ -1,7 +1,7 @@
 ---
 title: 実装計画: client/ の画面 6/6 レッスン・試験・試験結果・プロデュース結果
-status: ready
-updated: 2026-12-05
+status: in-progress
+updated: 2026-12-08
 spec: ../wiki/systems/produce.md
 ---
 
