@@ -944,3 +944,4 @@ PlayMode（タスク 5）: `ProduceShortestScenarioTests.ShortestScenario_SkipOn
 | タスク | コミット | ズレ・確認できていないこと |
 |---|---|---|
 | 計画 | d4a9f40・9393bf2 ほか | 本文を week のブランチのコードに合わせて書き直した（2026-12-05）。レビュー: 実装可能性 2 回目で「はい」、整合性 2 回目の Important 2 件（計画を `done` にする時期、索引の読み替えの節の記述）を直した（3 回目は出していない）。Minor のうち未対応: 3.7 の「バージョンが変わったため」のダイアログの分岐は実際には出ない見込み（残しても害が無い）、タスク 4a・4b の確かめ方は EditMode だけで、画面の流れはタスク 5 の PlayMode でまとめて確かめる、タスク 3・4a の大きさ |
+| 1 | （このコミット） | なし。Unity 7000.0.0a12 で EditMode 554 件すべて通過（DisplayTextLessonTests 8・LessonCardDtoFactoryTests 4）。コンパイルのエラー 0、警告はタスク 1 のファイルに無い（既存の警告は残る） |
