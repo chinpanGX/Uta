@@ -949,5 +949,6 @@ PlayMode（タスク 5）: `ProduceShortestScenarioTests.ShortestScenario_SkipOn
 | 3 | e204ef4 | なし。EditMode 585 件すべて通過（LessonDtoFactoryTests 19・DeckListDtoFactoryTests 2・ExamResultDtoFactoryTests 7・ProduceResultDtoFactoryTests 3） |
 | 4a | 4217393 | なし。EditMode 610 件すべて通過（DeckListPresenterTests 3・LessonPresenterTests 20・ProduceFlowTests +2）。recompile の警告は既存のテストのものだけ（GachaPresenterTests の CS0067 3 件、CardCatalogFactoryTests・ProducePrefabTests の UAL0013 5 件）で、計画の「警告 0」はタスク 1 の前から満たしていない |
 | 4b | 1e596c7 | `ProduceResultPresenter` は `disposed` を持たない（1 章の 7 は全 Presenter に持たせるが、`GoHomeAsync` は `await` のあとに何にも触らず、使わないフィールドは警告になるため）。EditMode 629 件すべて通過（ExamResultPresenterTests 11・ProduceResultPresenterTests 3・ProduceFlowTests +5） |
-| 5 | ff93e27・(この後のコミット) | `TryClick` に「いずれかのコンテナーが `IsInTransition` なら押さない」を足した（3.7 に追記。テストがプロデュース結果のページの Push の途中で「ホームへ」を押し、破棄済みの `PageContainer` で落ちたため。プロダクトのコードは変えていない。実際の操作は遷移中に入力を受けない）。ローカルのサーバーを上げ、PlayMode 4 件すべて通過。recompile のエラー 0・警告 0 |
-| 6 | (この後のコミット) | なし。lint のエラー 0・警告 0 |
+| 5 | ff93e27・61074f0 | `TryClick` に「いずれかのコンテナーが `IsInTransition` なら押さない」を足した（3.7 に追記。テストがプロデュース結果のページの Push の途中で「ホームへ」を押し、破棄済みの `PageContainer` で落ちたため。プロダクトのコードは変えていない。実際の操作は遷移中に入力を受けない）。ローカルのサーバーを上げ、PlayMode 4 件すべて通過。recompile のエラー 0・警告 0 |
+| 6 | 61074f0 | なし。lint のエラー 0・警告 0 |
+| 7（5.3 の 1） | (この行のコミット) | 2026-12-08。ローカルのサーバーを上げて回した。recompile のエラー 0・警告 0、EditMode 629 件すべて通過、PlayMode 4 件すべて通過。console の error はテストがわざと出すもの（`FakeProduceUseCase` の no start/state result 7 件、`boom` 1 件）だけ。**5.3 の 2（Editor の手動）・3（Windows の IL2CPP の通し A・B）は未確認**（ユーザーに依頼中）。コードレビュー・順 7 の完了の記録・`done` はその後 |
