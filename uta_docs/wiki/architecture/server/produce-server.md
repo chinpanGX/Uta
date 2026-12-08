@@ -1,7 +1,7 @@
 ---
 title: プロデュースのサーバー処理
 status: draft
-updated: 2026-11-16
+updated: 2026-12-08
 ---
 
 # プロデュースのサーバー処理
@@ -182,11 +182,11 @@ Response:
 | `DeckCardDto` | `InstanceId`、`CardMasterId`、`Enhanced`(`bool`)。`Deck` は `InstanceId` の昇順 |
 | `WeekActionDto` | `SlotIndex`、`Kind`(`WeekChoiceKind`)、`Selectable`(`bool`)。`GetWeekChoices` の結果をそのまま |
 | `ClassOptionDto` | `Index`、`HpCost`、`Param`(`ParamKind`)、`ParamGain`、`GivesCard`(`bool`)、`Selectable`(`bool`)。`GetClassOptions` の結果をそのまま |
-| `LessonDto` | `Kind`(`LessonKind`)、`TargetParam`(`ParamKind`)、`MaxTurns`、`ClearTarget`、`PerfectTarget`、`ExamTurns`(`ExamTurnDto[]`。試験のときだけ)、`Turn`、`Shield`、`UsesLeft`、`ParamGained`(試験ではスコア)、`Hand`(`int[]`。手札の並びのまま)、`UsableHand`(`bool[]`。`Hand` と同じ長さ・同じ順。`LessonEngine.CanUse` が Ok のとき true。レッスン・試験のとき。クライアントの手札のグレーアウトに使う。[screen-design.md](../screen-design.md) 6章。2026-11-03 追加。古いサーバーの応答(Key 19 が無い)では null になりうる。クライアントは null を空として扱う。**Key は末尾の 19**(既存のキーを動かさないため。表は意味の近さで `Hand` の次に置く))、`DrawPile` / `Discard` / `Exiled`(`int[]`。インスタンス ID の昇順。山札の並びは返さない)、`StatusValues`(`int[]`。`StatusKind` の数値が添字)、`ParamBonuses`(`ParamBonusDto[]`)、`Persistents`(`PersistentDto[]`)、`LessonEnhanced`(`int[]`)、`NpcScores`(`int[]`。試験のときだけ。`ProduceFormulas.NpcScores(週の RivalBaseScore)`)。体力は `ProduceStateResponse` の `Hp` / `MaxHp`(レッスン・試験の間は `LessonState` の値) |
+| `LessonDto` | `Kind`(`LessonKind`)、`TargetParam`(`ParamKind`)、`MaxTurns`、`ClearTarget`、`PerfectTarget`、`ExamTurns`(`ExamTurnDto[]`。試験のときだけ。今のターンは添字 `Turn - 1`)、`Turn`、`Shield`、`UsesLeft`、`ParamGained`(試験ではスコア)、`Hand`(`int[]`。手札の並びのまま)、`UsableHand`(`bool[]`。`Hand` と同じ長さ・同じ順。`LessonEngine.CanUse` が Ok のとき true。レッスン・試験のとき。クライアントの手札のグレーアウトに使う。[screen-design.md](../screen-design.md) 6章。2026-11-03 追加。古いサーバーの応答(Key 19 が無い)では null になりうる。クライアントは null を空として扱う。**Key は末尾の 19**(既存のキーを動かさないため。表は意味の近さで `Hand` の次に置く))、`DrawPile` / `Discard` / `Exiled`(`int[]`。インスタンス ID の昇順。山札の並びは返さない)、`StatusValues`(`int[]`。`StatusKind` の数値が添字)、`ParamBonuses`(`ParamBonusDto[]`)、`Persistents`(`PersistentDto[]`)、`LessonEnhanced`(`int[]`)、`NpcScores`(`int[]`。試験のときだけ。`ProduceFormulas.NpcScores(週の RivalBaseScore)`)。体力は `ProduceStateResponse` の `Hp` / `MaxHp`(レッスン・試験の間は `LessonState` の値) |
 | `ExamTurnDto` | `Param`(`ParamKind`)、`ScoreBonusPercent` |
 | `ParamBonusDto` | `Percent`、`RemainingTurns` |
 | `PersistentDto` | `Trigger`(`PersistentTrigger`)、`RemainingTurns`、`RemainingCount`(無制限は -1) |
-| `ExamResultDto` | `Kind`(`ExamKind`)、`Attempt`、`Score`、`Rank`、`NpcScores`(`int[]`)、`Passed`(`bool`) |
+| `ExamResultDto` | `Kind`(`ExamKind`)、`Attempt`(挑戦回数。0 始まり)、`Score`、`Rank`、`NpcScores`(`int[]`)、`Passed`(`bool`) |
 | `ProduceResultResponse` | `Ending`(`ProduceEnding`)、`ExamResultKind`、`EvaluationValue`、`Rank`(`ProduceRank`)、`FinalScore`、`FinalRank`、`GachaCurrency`、`Gold`、`SupportPoints`、`Exp`(以上は付与した量・結果)、`PlayerExp`(付与したあとのプレイヤーの経験値の累計。2026-11-09 に `PlayerLevel` を消した。4.1) |
 
 - `Phase` が `Nothing` のレスポンスは、数値は 0、配列は空、オブジェクトは `null`

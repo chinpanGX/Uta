@@ -5,6 +5,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityScreenNavigator.Runtime.Core.Modal;
+using UnityScreenNavigator.Runtime.Core.Page;
 using Uta.Client.Application.Produce;
 using Uta.Client.Presentation.Common.Parts;
 using Uta.Client.Presentation.Formation;
@@ -262,7 +264,7 @@ namespace Uta.Client.Tests
                 return;
             }
 
-            if (!view.Button.interactable || !view.gameObject.activeInHierarchy)
+            if (!view.Button.interactable || !view.gameObject.activeInHierarchy || InTransition())
             {
                 return;
             }
@@ -270,6 +272,28 @@ namespace Uta.Client.Tests
             p.LastKey = key;
             Debug.Log("[ProduceTest] " + key);
             view.Button.onClick.Invoke();
+        }
+
+        /// <summary>Push・Pop の途中のとき true。途中でホームへ戻ると、積んでいる最中のコンテナーが破棄される。</summary>
+        private static bool InTransition()
+        {
+            foreach (var c in PageContainer.Instances)
+            {
+                if (c.IsInTransition)
+                {
+                    return true;
+                }
+            }
+
+            foreach (var c in ModalContainer.Instances)
+            {
+                if (c.IsInTransition)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static IObjectResolver RootResolver()

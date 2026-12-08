@@ -1,7 +1,7 @@
 ---
 title: 画面・遷移・クライアントの層（実装設計書 画面設計編）
 status: draft
-updated: 2026-12-05
+updated: 2026-12-08
 ---
 
 # 画面・遷移・クライアントの層（実装設計書 画面設計編）
@@ -68,7 +68,7 @@ updated: 2026-12-05
 | 試験結果 | ページ | PRD-06 | DecideExamRetry（再挑戦が残るときだけ。残らないときは結果を出して「次へ」。試験が終わった操作のレスポンスの `ExamResult` を出す） | 試験の設定 |
 
 - MVP で作る画面は [game-spec.md](../overview/game-spec.md) の「画面」が正。「次点」「後回し」の機能（PRD-09〜12、PRD-14〜17、IDL-02、SUP-04〜06、GAC-05〜07）の画面は、その機能を実装するときに足す
-- 山札・捨札の確認（PRD-08）は、レッスン中に開くモーダルとして持つ案
+- 山札・捨札・除外の確認（PRD-08）は、レッスンのページのボタンから開くモーダル（`DeckListModal`）
 
 ## 3. 画面遷移 [Uta案]
 
@@ -109,7 +109,7 @@ Addressables に移ったあとの、更新確認のタイミングは未決。
 
 ## 6. レッスン・試験画面とドメインの関係 [決定]
 
-- レッスン・試験の画面は、`Uta.Shared.Domain` の効果エンジンで**使用可否の判定と予測値の表示**をする（PRD-04、PRD-08）。確定はサーバーの結果（[ADR 0008](../decisions/0008-shared-domain-and-onion.md)）
+- レッスン・試験の画面は、`Uta.Shared.Domain` の効果エンジンで**使用可否の判定と予測値の表示**をする（MVP は下の項目のとおり、使用可否はサーバーの `UsableHand`、予測値は出さない）（PRD-04、PRD-08）。確定はサーバーの結果（[ADR 0008](../decisions/0008-shared-domain-and-onion.md)）
 - クライアントはシードを持たないので、ドローなど乱数が絡む結果は予測しない。操作後は、サーバーのレスポンスで画面を確定させる
 - 画面（Presenter）は `Uta.Shared.Domain` を直接呼ばず、`Application` の UseCase の IF（`I<機能>UseCase`。[ADR 0022](../decisions/0022-client-external-concretes-in-infrastructure.md)）越しに判定・予測の結果を受け取る。表示の値を作る DtoFactory が、Shared.Domain の状態を持たない式（試験中の見込みの順位 `ProduceFormulas.ExamRank` など）や `ICardCatalog` を読むのはこれに当たらない（効果エンジンの判定・予測ではないため。[lesson の計画](../../plans/2026-11-03-client-screens-lesson.md) 3.2.3。2026-12-05）
 - **MVP のカードの使用可否はサーバーが判定して返す** [決定。2026-11-03。ユーザーの判断]: `LessonDto` に `UsableHand`（`bool[]`。`Hand` と同じ長さ・同じ順。`LessonEngine.CanUse` が Ok のとき true）を足す（[server/produce-server.md](server/produce-server.md) 6章）。`LessonDto` から `LessonState` を復元するには持続効果の定義（`EffectDef`）などが足りず、クライアントだけでは判定できないため。ADR 0008 の「クライアントが判定」からは外れるが、確定はサーバー、表示のための判定もサーバーの値を使う、という向きは同じ。クライアントの予測（効果の見込み）は MVP では出さない（[lesson-domain-types.md](lesson-domain-types.md)）
@@ -190,8 +190,11 @@ UseCase の具象を Infrastructure に置くと、手順のテストが MagicOn
 - `PRODUCE_STALE_OPERATION`・`PRODUCE_UNEXPECTED_PHASE` を受けたら `GetStateAsync` で取り直して同じ流れに戻す。`PRODUCE_SESSION_DISCARDED`・`PRODUCE_NOT_IN_PROGRESS` を受けたら、セッションを消して所持データを取り直し、`Home` シーンへ戻る
 - 授業・休むの結果（上がった値）は、操作の前後の `ProduceStateResult` の差でクライアントが出し、次の局面へ移る前にダイアログで見せる（サーバーは差を返さない）。MVP の支給は値が変わらないので結果を出さない。ターン終了時の効果の 1 件ずつの表示は MVP から外す（応答に効果の記録が無い）
 - `CardOffer` はスキルカード獲得（モーダル。背景のページの上に出す。授業・支給のページは局面が移るときに閉じる）
+- レッスン・試験の間は、操作のあとも局面が `Lesson`・`Exam` のままで試験結果が無ければ、同じページをその場で描き直す（仕上げレッスンから試験に入るときも同じ）。レッスンが終わるたびに「レッスン終了」とレッスン全体の差のダイアログを出す
+- 試験結果の画面は、まだ見せていない `ExamResult` があれば局面によらず先に出す（印は `IProduceUseCase.MarkExamResultShown()`。新しい応答で消える）
+- プロデュース結果の「ホームへ」は `IProduceUseCase.ClearSession()` のあと `Home` シーンへ
 
-#### 叩き台との差（週・授業・支給・カードの選択肢）
+#### 叩き台との差（週・授業・支給・カードの選択肢・レッスン・試験・結果）
 
 [screen-wireframes.md](../overview/screen-wireframes.md) の叩き台と、実装で決めたことの差:
 
@@ -200,6 +203,7 @@ UseCase の具象を Infrastructure に置くと、手順のテストが MagicOn
 - 獲得は「タップ → 確認」で、「獲得する」ボタンは無い
 - 支給は「受け取る」だけで、結果を出さない（MVP の支給は値が変わらない）
 - カードの選択肢は未強化で出す（応答がカード ID だけで、サーバーは未強化で足すため）
+- 試験結果に報酬の欄を出さない（`ExamResultDto` に報酬が無い）、最終評価の内訳を出さない（合計だけ）、ターン終了時の効果の 1 件ずつの表示の代わりに操作の前後の差を出す、順位表のライバルの名前は仮の「ライバル 1・2…」、山札などの一覧は [≡] ではなくページのボタンから開く、ステータスの説明は出さない
 
 ### 7.7 ウィンドウ・確かめ方 [Uta案]
 
@@ -246,6 +250,13 @@ Unity のシーン（`.unity`）は機能の単位で 4 つに分ける。画面
 （2026-11-01 に解決: 基準解像度・セーフエリア・Windows のウィンドウ、スキルカード獲得・授業・支給・試験結果の画面の種類 → [screen-wireframes.md](../overview/screen-wireframes.md)「共通の方針」・2章の表）
 
 ## 実装メモ
+
+### 画面 6/6（レッスン・試験・試験結果・プロデュース結果。2026-12-08。[計画](../../plans/2026-11-03-client-screens-lesson.md)）
+
+- **DtoFactory**: `LessonDtoFactory`・`LessonCardDtoFactory`・`DeckListDtoFactory`・`ExamResultDtoFactory`・`ProduceResultDtoFactory`。画面 5/6 と同じく Presentation で `MemoryDatabase` を直接読み、ルートのスコープにシングルトンで登録する。Presenter は登録しない
+- **View の IF**: P3 3.2 の表と違い、`Set(<画面>ViewDto)` にまとめた
+- **確かめた範囲**: EditMode のテスト（629 件）。PlayMode のテスト 4 件（`ProduceShortestScenarioTests`（`Server`。最短のプロデュースを結果からホームまで通す）を含む。ローカルのサーバーで実行）。Windows の IL2CPP での通しは未確認
+- **計画とのズレ**: `ProduceResultPresenter` は `disposed` を持たない（`GoHomeAsync` が `await` のあとに何にも触らないため）。PlayMode のテストの `TryClick` は、いずれかのコンテナーが遷移中なら押さない（Push の途中のページで「ホームへ」を押すと、破棄済みの `PageContainer` に Push の続きが触って落ちたため）。ほかは無し
 
 ### 画面 5/6（週の行動選択・授業・支給・スキルカードの選択肢。2026-12-05。[計画](../../plans/2026-11-03-client-screens-week.md)）
 
