@@ -90,6 +90,7 @@ updated: 2026-12-08
 
 - **ルールセット（`main`）**: PR を必須（承認 0 件）、必須のチェック `build-test`・`gate`、force push の禁止、ブランチの削除の禁止。バイパスはリポジトリの管理者（オーナー）だけで、PR のマージのときだけ（直接の push はできない）
 - **リポジトリの設定**: 自動マージを許可、マージ後にブランチを消す、squash マージ。squash のコミットメッセージは **Pull request title and description**（Settings → General → Pull Requests の「Default commit message」）
+- **Actions のポリシー**: 公開リポジトリでは、GitHub が `pull_request_target` で動くワークフローを既定で止める（2026-12-02 から。止められると `gate` は `startup_failure` になり、ジョブが作られない）。`gate.yml` だけを対象に `pull_request_target` を許可するポリシー `allow-gate-pull-request-target`（Enforcement: active、対象: `.github/workflows/gate.yml`、Restrict events: `pull_request_target`）を置く（2026-12-08）。確かめるコマンド: `gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/chinpanGX/Uta/actions/policies`（クラウドのセッションからは読めない）
 - **変更の記録**: squash ではブランチのコミットが `main` に残らないので、[ADR 0018](../decisions/0018-change-log-from-git.md) の記録は PR のタイトルと本文が担う。PR 本文の「概要」に、何を変えたかと、決めたこと・理由を書く
 - **エージェント**: PR を作ったら、自動マージを予約する。`gh pr merge <番号> --auto --squash`（クラウドでは `gh api -X PUT repos/chinpanGX/Uta/pulls/<番号>/ccr/auto_merge -f merge_method=squash`）。`--admin` は使わない
 - 予約の後に CI が落ちたら、原因を直して push する（予約はそのまま残る）。テストを緩めて通さない
