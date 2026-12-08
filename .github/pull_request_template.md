@@ -4,8 +4,9 @@
 
 <!-- 何を変えたか、決めたこと・理由 -->
 
-計画: uta_docs/plans/YYYY-MM-DD-<件名>.md
-<!-- 計画がない小さな変更は、上の行を消し、代わりに 4 項目（```gate-accept・```gate-scope・```gate-stop・```gate-wiki）をこの本文に書く。書き方は uta_docs/plans/0000-template.md の 0章 -->
+<!-- 実装の PR は、次の行の先頭の「<!-- 」と末尾の「 -->」を消し、計画のパスを書く: -->
+<!-- 計画: uta_docs/plans/YYYY-MM-DD-件名.md -->
+<!-- 計画の PR と計画がない小さな変更は、計画の行を書かず、代わりに 4 項目（```gate-accept・```gate-scope・```gate-stop・```gate-wiki）をこの本文に書く。書き方は uta_docs/plans/0000-template.md の 0章 -->
 
 ## 動作検証（実行した結果）
 

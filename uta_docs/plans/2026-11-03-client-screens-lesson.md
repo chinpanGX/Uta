@@ -42,28 +42,63 @@ spec: ../wiki/systems/produce.md
 
 ### 0.1 受け入れ条件
 
-5.3 の 1 と同じ。どれも Unity の Editor が要るので `local:`（CI では回さない。結果を PR 本文の「ローカル検証」に書く）。5.3 の 2・3（手で遊ぶ・Windows の IL2CPP の通し）はユーザーに頼むもので、ゲートの条件に入れない（PR 本文の「未検証」に書く）。
+5.3 の 1 と同じ。Unity の Editor が要るものは `local:`（CI では回さない）。回し方は 5.1（EditMode・PlayMode は unity7-evaluation.md 4章の `eval`）。結果は PR 本文の「ローカル検証」に、`local:` の後の文字をそのまま写した行で書く（例: `- unity recompile --format json: エラー 0・警告 0`、`- EditMode のテスト（全件）: 629 件・失敗 0`）。5.3 の 2・3（手で遊ぶ・Windows の IL2CPP の通し）はユーザーに頼むもので、ゲートの条件に入れない（PR 本文の「未検証」に書く）。
 
 ```gate-accept
 local: unity recompile --format json
-local: EditMode の全件（unity7-evaluation.md 4章の eval。失敗 0）
-local: PlayMode の全件（Smoke と Server。unity7-evaluation.md 4章の eval。failed="0"）
+local: EditMode のテスト（全件）
+local: PlayMode のテスト（全件）
 python3 -I .claude/skills/linting-wiki/lint_wiki.py
 ```
 
 ### 0.2 変更してよい範囲
 
-2章の表のとおり（`.meta` を含む）。タスク 7 の条件つきの記録も入れる。
+2章の表のファイル（`.meta` を含む）を 1 つずつ挙げた。2章の「触らないもの」（`ProduceLifetimeScope.cs`・`ProduceEntry.cs`・`ProduceMenu.cs`・Prefab など）は入らない。タスク 7 の条件つきの記録も入れる。
 
 ```gate-scope
+# `X.cs*` は X.cs と X.cs.meta
 client/uta/Assets/Scripts/Presentation/Common/DisplayText.cs
-client/uta/Assets/Scripts/Presentation/Produce/**
 client/uta/Assets/Scripts/Bootstrap/BootstrapEntry.cs
-client/uta/Assets/Tests/EditMode/Support/LessonTestData.cs*
+client/uta/Assets/Scripts/Presentation/Produce/LessonHandRowViewDto.cs*
+client/uta/Assets/Scripts/Presentation/Produce/LessonViewDto.cs*
+client/uta/Assets/Scripts/Presentation/Produce/DeckSectionHeaderRowViewDto.cs*
+client/uta/Assets/Scripts/Presentation/Produce/DeckListViewDto.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ExamRankingRowViewDto.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ExamResultViewDto.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ProduceResultViewDto.cs*
+client/uta/Assets/Scripts/Presentation/Produce/LessonCardDtoFactory.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ILessonView.cs*
+client/uta/Assets/Scripts/Presentation/Produce/IDeckListView.cs*
+client/uta/Assets/Scripts/Presentation/Produce/IExamResultView.cs*
+client/uta/Assets/Scripts/Presentation/Produce/IProduceResultView.cs*
+client/uta/Assets/Scripts/Presentation/Produce/LessonPage.cs*
+client/uta/Assets/Scripts/Presentation/Produce/DeckListModal.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ExamResultPage.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ProduceResultPage.cs*
+client/uta/Assets/Scripts/Presentation/Produce/DeckSectionHeaderRowView.cs*
+client/uta/Assets/Scripts/Presentation/Produce/DeckCardRowView.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ExamRankingRowView.cs*
+client/uta/Assets/Scripts/Presentation/Produce/LessonDtoFactory.cs*
+client/uta/Assets/Scripts/Presentation/Produce/DeckListDtoFactory.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ExamResultDtoFactory.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ProduceResultDtoFactory.cs*
+client/uta/Assets/Scripts/Presentation/Produce/DeckListPresenter.cs*
+client/uta/Assets/Scripts/Presentation/Produce/LessonPresenter.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ExamResultPresenter.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ProduceResultPresenter.cs*
+client/uta/Assets/Scripts/Presentation/Produce/ProduceFlow.cs*
 client/uta/Assets/Tests/EditMode/DisplayTextLessonTests.cs*
-client/uta/Assets/Tests/EditMode/*DtoFactoryTests.cs*
-client/uta/Assets/Tests/EditMode/*PresenterTests.cs*
-client/uta/Assets/Tests/EditMode/ProduceFlowTests.cs
+client/uta/Assets/Tests/EditMode/LessonCardDtoFactoryTests.cs*
+client/uta/Assets/Tests/EditMode/LessonDtoFactoryTests.cs*
+client/uta/Assets/Tests/EditMode/DeckListDtoFactoryTests.cs*
+client/uta/Assets/Tests/EditMode/ExamResultDtoFactoryTests.cs*
+client/uta/Assets/Tests/EditMode/ProduceResultDtoFactoryTests.cs*
+client/uta/Assets/Tests/EditMode/DeckListPresenterTests.cs*
+client/uta/Assets/Tests/EditMode/LessonPresenterTests.cs*
+client/uta/Assets/Tests/EditMode/ExamResultPresenterTests.cs*
+client/uta/Assets/Tests/EditMode/ProduceResultPresenterTests.cs*
+client/uta/Assets/Tests/EditMode/ProduceFlowTests.cs*
+client/uta/Assets/Tests/EditMode/Support/LessonTestData.cs*
 client/uta/Assets/Tests/PlayMode/ProduceShortestScenarioTests.cs*
 client/uta/Assets/Tests/PlayMode/Uta.Client.Tests.PlayMode.asmdef
 uta_docs/plans/2026-11-07-client-screens-index.md
@@ -71,7 +106,7 @@ uta_docs/wiki/architecture/unity7-evaluation.md
 uta_docs/wiki/overview/game-spec.md
 ```
 
-`game-spec.md`（タスク 7 の 2）は仕様のページなので、これを変えた PR はゲートが needs-human を付けて人に返す。タスク 7 の記録は、実装の PR と分けてもよい。
+`game-spec.md`（タスク 7 の 2）は仕様のページなので、これを変えた PR はゲートが needs-human を付けて人に返す。タスク 7 の記録は、実装と同じ PR に入れる（分けると、その PR に 0.4 のページの差分がなくゲートが落とす）。
 
 ### 0.3 止まる条件
 

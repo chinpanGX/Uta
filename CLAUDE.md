@@ -99,7 +99,7 @@ uta/
 計画・実装・検証・wiki の更新・マージはエージェントが行い、**完了したかは GitHub Actions のゲート（`build-test`・`gate`）が判定する**。人が関わるのは「何を作るか」（仕様・ADR）だけ。詳しくは [dev-workflow.md](uta_docs/wiki/architecture/dev-workflow.md)（[ADR 0025](uta_docs/wiki/decisions/0025-agent-automerge-gate.md)）。
 
 - **計画書なしで実装しない。** 実装の PR は、`main` に入った計画を本文の `計画: uta_docs/plans/<件名>.md` で指す。計画の 0章の 4 項目（受け入れ条件・変更してよい範囲・止まる条件・wiki・ADR の更新対象）は必須（[0000-template.md](uta_docs/plans/0000-template.md)）。計画が要らない小さな変更は、4 項目を PR 本文に書く
-- **受け入れ条件のコマンドを実行し、通ってから完了とする。** 結果（コマンドと件数）を PR 本文の「動作検証」に書く。実行していないもの、ローカルでしか回せずゲートが確かめないもの（Unity）は「未検証」と書き、確かめたとは書かない
+- **受け入れ条件のコマンドを実行し、通ってから完了とする。** 結果（コマンドと件数）を PR 本文の「動作検証」に書く。`local:` の受け入れ条件（Unity）は、ローカルで回して「ローカル検証」に結果を書く（ゲートは書いてあるかだけを見る）。実行していないもの（手動の確認を頼んだもの、回せる環境がないもの）は「未検証」と書き、確かめたとは書かない
 - PR を作ったら、自動マージを予約する（`gh pr merge <番号> --auto --squash`。クラウドでは `gh api -X PUT repos/chinpanGX/Uta/pulls/<番号>/ccr/auto_merge -f merge_method=squash`）。**予約で終わらず、`.claude/skills/uta-ci-loop/SKILL.md` でゲートの結果を受け取り、落ちたら直して push し、マージされるか人に返すまで回す**（同じ原因で 2 回直して通らなければ人に返す）
 - **止まる条件に当たったら、マージせず人に返す**: PR にラベル `needs-human` を付けて理由をコメントし、自動マージを予約しない（dev-workflow.md 4章）。仕様・ADR・開発ルール・ゲートを変える PR は、ゲートが `needs-human` を付ける
 - 判定を通すために、テストを消す・緩める・スキップする、許容値を緩める、ゲート・ワークフロー・ルールセットを弱めることはしない。`needs-human` を外さない。`main` に直接 push しない、force push しない、`--admin` でマージしない

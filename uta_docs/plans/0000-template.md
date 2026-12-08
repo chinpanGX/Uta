@@ -26,7 +26,7 @@ spec: <仕様ページへの相対パス（複数なら並べる）>
 
 ### 0.1 受け入れ条件
 
-実行すれば合否が出るコマンド。CI で回せるのは `dotnet build`・`dotnet test`・wiki の Lint。Unity などローカルでしか回せないものは `local:` を付け、PR 本文の「ローカル検証」に結果を書く。シェルの記号（`;`・`|`・`&&` など）は使えない。
+実行すれば合否が出るコマンド。CI で回せるのは `dotnet build`・`dotnet test`・wiki の Lint。Unity などローカルでしか回せないものは `local:` を付け、PR 本文の「## ローカル検証」の節に、**`local:` の後の文字を一字違わず写した行**で結果を書く（ゲートは写しがあるかだけを見る）。`local:` の後は短く書く（例: `local: EditMode のテスト（全件）`）。シェルの記号（`;`・`|`・`&&` など）は使えない。
 
 ```gate-accept
 dotnet test --project shared/Uta.Shared.Domain.Tests
