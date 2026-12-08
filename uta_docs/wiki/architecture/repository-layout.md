@@ -270,14 +270,14 @@ Shared.Domain と固有の知識が混ざるときの作法:
 
 ## 7. ビルド・CI
 
-**今あるもの**: `Uta.Shared.Domain` のビルドと単体テスト、wiki の点検。コマンドは [CLAUDE.md](../../../CLAUDE.md) の「ビルド・テスト・実行」。手で回すビルドと実機での確かめ方は [build-ci.md](build-ci.md)（Windows の IL2CPP は今ある。Android はサーバーのクラウド化の後に回す（[build-ci.md](build-ci.md) 4章））。
+**今あるもの**: `Uta.Shared.Domain` のビルドと単体テスト、サーバーのテスト（アーキテクチャテスト・結合テスト）、wiki の点検。コマンドは [CLAUDE.md](../../../CLAUDE.md) の「ビルド・テスト・実行」。手で回すビルドと実機での確かめ方は [build-ci.md](build-ci.md)（Windows の IL2CPP は今ある。Android はサーバーのクラウド化の後に回す（[build-ci.md](build-ci.md) 4章））。
 
-**これから作るもの**（CI は未実装。作ったら CLAUDE.md にも追記する）。CI で回すもの（GitHub Actions）と、手で回すものに分ける。実機ビルドは Unity のライセンスと macOS のランナーが要るので、当面は手で回す:
+**CI（GitHub Actions）**: サーバーと shared/ のビルド・テスト、wiki の Lint、計画の受け入れ条件と自動マージのゲートは [dev-workflow.md](dev-workflow.md)（[ADR 0025](../decisions/0025-agent-automerge-gate.md)）。
+
+**これから作るもの**（上の CI にないもの）。CI で回すもの（GitHub Actions）と、手で回すものに分ける。実機ビルドは Unity のライセンスと macOS のランナーが要るので、当面は手で回す:
 
 - `master-gen --check`（CSV の検証と、生成ソースが古くないかの検出。バイナリの古さの検出は、アドオンの改善待ち。[ADR 0013](../decisions/0013-commit-masterdata-binary.md)）
 - マスタのバイナリを `MemoryDatabase` で読めること（クライアント用・サーバー用の両方）
-- `Uta.Shared.Domain` の単体テスト（同じシードと操作列で同じ結果になること）と、サーバーの結合テスト（10.4）
-- サーバーの依存方向のアーキテクチャテスト
 - `git clone` だけで揃う。共通基盤は `packages/` と UPM の git URL から取る
 - クライアントの asmdef の参照が、4章の依存ルールに沿っているか（`Application` が UnityEngine を使わないことは asmdef では強制しない。3章）
 - （手で回す）Windows / Android / iOS の実機ビルド（早期・継続的に）。ほかの項目は CI で回す
@@ -402,7 +402,7 @@ Shared.Domain と固有の知識が混ざるときの作法:
 5. **確かめる**: ヘルスチェックと、実機から「ログイン → ガチャを1回引く」までのスモークテスト
 6. **問題があれば前に進めて直す**: dev 環境ではロールバックしない。DbUp はマイグレーションを戻せず、手順 3 でスキーマは進んでいるため、古い API に戻すと新しいスキーマと合わない。直したイメージを作って手順 2 からやり直す [決定。2026-10-31]。本番環境は持たない（11.1）ので、これで足りる
 
-**CI は、最初は上の工程を手動で流し、手順が固まったら GitHub Actions で自動化する**（2026-10-28 決定）。手動の間に、コマンドと順番を `architecture/build-ci.md`（7章の実体）に書き留め、それを Actions のワークフローに移す。どこまで自動化するか（テストだけか、デプロイまでか）は、移すときに決める。
+**CI は、最初は上の工程を手動で流し、手順が固まったら GitHub Actions で自動化する**（2026-10-28 決定。テストと自動マージは [ADR 0025](../decisions/0025-agent-automerge-gate.md) で GitHub Actions に移した。手順 2〜5 のデプロイは手動のまま）。デプロイの手順は `architecture/build-ci.md`（7章の実体）に書き留め、Actions に移すかは移すときに決める。
 
 ### 11.3 費用を抑える
 
@@ -459,7 +459,7 @@ Shared.Domain と固有の知識が混ざるときの作法:
 
 ## 未決事項
 
-- ビルド・CI の実体（`architecture/build-ci.md` として起こす予定。手動の手順を書き留めてから GitHub Actions に移す。11.2）
+- デプロイ（11.2 の手順 2〜5）を GitHub Actions に移すか（テストと自動マージは [dev-workflow.md](dev-workflow.md)）
 - UPM の具体の版（Unity 側。1b の実装計画で決める）。NuGet の版は `Directory.Packages.props` が正（2026-11-01 に 1a で決めた。VolTech-MagicOnion と共通のものは VolTech-MagicOnion に合わせる）
 
 （2026-10-31 に解決: ソリューションと版の管理（2.1）、共通基盤の固定と扱い（3.1）、サーバーのテストの置き場（10.4）、PostgreSQL の版・ポート・DB 名（11.4））

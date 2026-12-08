@@ -82,3 +82,6 @@ out/
 
 # 設計書レビューの Goldfish の報告（作業用。requesting-design-review）
 uta_docs/reviews/.raw/
+
+# Python（tools/gate のテスト）
+__pycache__/

@@ -84,6 +84,7 @@ git diff --stat $BASE_SHA..$HEAD_SHA
 - 「判断しなかったこと」の一覧は、報告のファイルの該当の節を読んで 1 行ずつ扱いを決める。黙って捨てない
 - 直したら、触ったレイヤーの動作検証を回し直す
 - 直したら、仕様ページの更新が必要か確かめる（CLAUDE.md の「実装前のルール」）
+- 「仕様・ADR と食い違う」指摘で、直すべきが仕様（`systems/`・`overview/`）か ADR の側なら、自分で直さない。止まる条件として、PR に `needs-human` を付けて人に返す（[dev-workflow.md](../../../uta_docs/wiki/architecture/dev-workflow.md) 4章、[uta-ci-loop](../uta-ci-loop/SKILL.md) の 5）
 
 ## 例
 
