@@ -130,9 +130,21 @@ updated: 2026-12-08
 
 | hook | いつ | すること |
 |---|---|---|
-| [guard-bash.py](../../../.claude/hooks/guard-bash.py) | Bash の前（PreToolUse） | deny が拾えない形を止める: `main` の上での `git push`、シェル経由で `.github/workflows`・`tools/gate`・`.claude/settings.json` を書き換える操作、`--no-verify`。`git push` のときは、手元の差分を `tools/gate/gatelib.py` で判定し、直せば通る不合格（範囲の外・4 項目の不足・wiki の差分の不足など）があれば止める。PR がまだなければ、テストの緩めだけを見る |
+| [guard-bash.py](../../../.claude/hooks/guard-bash.py) | Bash の前（PreToolUse） | deny が拾えない形を止める: `main` の上での `git push`、シェル経由で `.github/workflows`・`tools/gate`・`.claude/settings.json` を書き換える操作、`--no-verify`。書き換えの判定は、コマンドを字句に分け、**書き込み先**が守るパスのときだけ止める（下の「書き換えの判定」）。`git push` のときは、手元の差分を `tools/gate/gatelib.py` で判定し、直せば通る不合格（範囲の外・4 項目の不足・wiki の差分の不足など）があれば止める。PR がまだなければ、テストの緩めだけを見る |
 | [pr-status.sh](../../../.claude/hooks/pr-status.sh) | セッションの開始（SessionStart） | 開いている PR のうち、CI が落ちた・`needs-human`・CI の途中・自動マージが未予約のものを一覧で出す（[uta-ci-loop](../../../.claude/skills/uta-ci-loop/SKILL.md) で扱う） |
 | [ci-loop-stop.sh](../../../.claude/hooks/ci-loop-stop.sh) | 止まる前（Stop） | `uta-ci-loop` の frontmatter に登録。5.1 |
+
+**書き換えの判定**（`guard-bash.py` の `protected_writes`。テストは [test_guard_bash.py](../../../.claude/hooks/test_guard_bash.py)）: 守るパスの文字がコマンドのどこかにあるだけでは止めない。次の書き込み先が守るパス（`cd`・`git -C` の移動先からの相対を含む。グロブ・`{a,b}` は展開して照らす）のときに止める。
+
+- リダイレクトの先（`>`・`>>`・`>|`・`&>`）、`tee` の引数、`dd of=`、`curl -o`・`wget -O`
+- インプレースの編集（`sed -i`・`perl -i`・`awk -i inplace`）の対象のファイル、`sed` の `w`
+- `rm`・`rmdir`・`truncate`・`chmod`・`ln`・`touch`・`mkdir` などの引数、`mv` の元と先、`cp`・`install`・`rsync` のコピー先（先のディレクトリ＋元の名前も見る）。`rm`・`mv`・`chmod` は守るパスの親（`.github`・`tools`・`.claude`・リポジトリのルート）も止める
+- `git checkout`・`git restore`・`git rm`・`git mv` のパス、`git apply`・`git am`・`patch` のパッチの中のパス（パッチはファイルか標準入力から読む）
+- `find` の `-delete`・`-exec`（読むだけのコマンドを除く）で、引数に守るパスがあるもの
+- インラインのコード（`python -c`・`node -e`・`ruby -e`・`perl -e`・`awk` のプログラム、`python - <<EOF` などヒアドキュメントで渡したスクリプト）: 守るパスが**パスだけの文字列リテラル**（`'.github/workflows/ci.yml'`）として現れ、書き込みの呼び出し（`open(..., 'w')`・`write_text`・`unlink`・`rmtree` など）があるもの。シェルを呼ぶコード（`subprocess`・`os.system` など）は、守るパスの文字があれば止める
+- `bash -c`・`sh -c`・`eval`・`bash <<EOF` の中身、コマンド置換（`$(...)`・`` `...` ``。引用していないヒアドキュメントの中も）は、同じ判定を中に当てる
+
+ヒアドキュメントの本文は書き込む中身として扱い、書き込み先として見ない（守るパスの文字を含む文を別のファイルに書くのは通す）。書き込み先が分からないもの（変数を含む書き込み先、分からない `cd` の先からの相対、パイプから読むスクリプトやパッチ、`xargs` の引数、字句に分けられないもの）は、従来の判定（ヒアドキュメントの本文を除いたコマンドに、守るパスの文字と書き込みの記号がそろえば止める）に倒す。シェルの外で走るスクリプトのファイル（`python tools/x.py`）の中は読まない。
 
 **登録**: `guard-bash.py` と `pr-status.sh` は、`.claude/settings.json` の `hooks` に人が足す（エージェントは `settings.json` を編集できない）。既にある `SessionStart`（`cloud-setup.sh`）の配列に `pr-status.sh` の 1 件を足し、`PreToolUse` を新しく足す。`python` が無い環境（`python3` だけ）では `python3` に読み替える。
 
