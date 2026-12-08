@@ -1,7 +1,7 @@
 ---
 title: 実装計画: client/ の画面 6/6 レッスン・試験・試験結果・プロデュース結果
 status: ready
-updated: 2026-12-05
+updated: 2026-12-08
 spec: ../wiki/systems/produce.md
 ---
 
@@ -35,6 +35,62 @@ spec: ../wiki/systems/produce.md
 ## ユーザーの確認が要ること
 
 なし（15〜17 は 2026-11-07 に了承済み。13 の PlayMode のテストは plans/README の決まりに沿うもので、新しい判断を含まない）。
+
+## 0. ゲート（自動マージの判定）
+
+2026-12-08 に足した（[ADR 0025](../wiki/decisions/0025-agent-automerge-gate.md)。判定は [dev-workflow.md](../wiki/architecture/dev-workflow.md)）。本文の 2章・4章・5章の中身は変えていない。
+
+### 0.1 受け入れ条件
+
+5.3 の 1 と同じ。どれも Unity の Editor が要るので `local:`（CI では回さない。結果を PR 本文の「ローカル検証」に書く）。5.3 の 2・3（手で遊ぶ・Windows の IL2CPP の通し）はユーザーに頼むもので、ゲートの条件に入れない（PR 本文の「未検証」に書く）。
+
+```gate-accept
+local: unity recompile --format json
+local: EditMode の全件（unity7-evaluation.md 4章の eval。失敗 0）
+local: PlayMode の全件（Smoke と Server。unity7-evaluation.md 4章の eval。failed="0"）
+python3 -I .claude/skills/linting-wiki/lint_wiki.py
+```
+
+### 0.2 変更してよい範囲
+
+2章の表のとおり（`.meta` を含む）。タスク 7 の条件つきの記録も入れる。
+
+```gate-scope
+client/uta/Assets/Scripts/Presentation/Common/DisplayText.cs
+client/uta/Assets/Scripts/Presentation/Produce/**
+client/uta/Assets/Scripts/Bootstrap/BootstrapEntry.cs
+client/uta/Assets/Tests/EditMode/Support/LessonTestData.cs*
+client/uta/Assets/Tests/EditMode/DisplayTextLessonTests.cs*
+client/uta/Assets/Tests/EditMode/*DtoFactoryTests.cs*
+client/uta/Assets/Tests/EditMode/*PresenterTests.cs*
+client/uta/Assets/Tests/EditMode/ProduceFlowTests.cs
+client/uta/Assets/Tests/PlayMode/ProduceShortestScenarioTests.cs*
+client/uta/Assets/Tests/PlayMode/Uta.Client.Tests.PlayMode.asmdef
+uta_docs/plans/2026-11-07-client-screens-index.md
+uta_docs/wiki/architecture/unity7-evaluation.md
+uta_docs/wiki/overview/game-spec.md
+```
+
+`game-spec.md`（タスク 7 の 2）は仕様のページなので、これを変えた PR はゲートが needs-human を付けて人に返す。タスク 7 の記録は、実装の PR と分けてもよい。
+
+### 0.3 止まる条件
+
+```gate-stop
+- 仕様・ADR・P3 の Prefab の契約と食い違った、仕様に書いていない挙動を決める必要が出た
+- テストを消す・緩める・スキップする、5.1 の件数より少ないテストで通したくなった
+- 変更してよい範囲（0.2）の外（Prefab・シーン・IProduceUseCase とその具象・FakeProduceUseCase など、2章の「触らないもの」）を変える必要が出た
+- 受け入れ条件（0.1）が、直しても通らない
+- 5.3 の 2・3 の手動の確認で不具合が報告された
+```
+
+### 0.4 wiki・ADR の更新対象
+
+タスク 6 の 1・2。
+
+```gate-wiki
+uta_docs/wiki/architecture/screen-design.md
+uta_docs/wiki/architecture/server/produce-server.md
+```
 
 ## 1. 目的と前提
 

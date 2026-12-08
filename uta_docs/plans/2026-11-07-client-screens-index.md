@@ -1,7 +1,7 @@
 ---
 title: 実装計画: client/ の画面 索引
 status: ready
-updated: 2026-12-05
+updated: 2026-12-08
 spec: ../wiki/overview/game-spec.md
 ---
 
@@ -27,6 +27,27 @@ spec: ../wiki/overview/game-spec.md
 - 6 章（Unity Editor が要るタスク）は変わらない
 
 [game-spec.md](../wiki/overview/game-spec.md)「実装計画の単位と順」の順 7（client/ の画面）は、10 本の計画に分けて実装する。このページは、10 本の順番と関係、各計画の「決めたこと」と「ユーザーの確認」（全件が 2026-11-07 にユーザーの推奨どおりの了承で解決した。5章）の要約、実装の前提と流れをまとめる。細部の正は各計画（要約と食い違ったら各計画が正）。方針の正は [screen-design.md](../wiki/architecture/screen-design.md) 7章（Prefab・Addressables・TextMeshPro）と 8章（シーン構成）、計画の進め方は [README](README.md)「計画のブランチと PR（流れ）」。
+
+## 0. ゲート（自動マージの判定）
+
+2026-12-08 に足した（[ADR 0025](../wiki/decisions/0025-agent-automerge-gate.md)）。この計画は索引で、これ自体を実装しない。各計画の実装の PR が、この索引の状態の列を直す（その範囲は各計画の 0.2 に入れる）。下の 4 項目は、この索引だけを直す PR のためのもの。
+
+```gate-accept
+python3 -I .claude/skills/linting-wiki/lint_wiki.py
+```
+
+```gate-scope
+uta_docs/plans/2026-11-07-client-screens-index.md
+```
+
+```gate-stop
+- 各計画の順番・前提を変える必要が出た（索引の 1章）
+- ユーザーの確認（5章）にない判断が要る
+```
+
+```gate-wiki
+none
+```
 
 ## 1. 順番と関係
 
