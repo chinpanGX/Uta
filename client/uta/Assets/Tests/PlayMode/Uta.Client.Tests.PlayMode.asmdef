@@ -8,7 +8,9 @@
         "UniTask",
         "VContainer",
         "UnityEngine.UI",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "Uta.Client.Application",
+        "Uta.Shared.Domain"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
