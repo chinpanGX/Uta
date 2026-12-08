@@ -100,7 +100,8 @@ Unity や実機でしか確かめられないものは、確認できていな�
 1. 計画を `status: done` にし、`updated` を更新する。索引があれば状態を直す
 2. 全体のビルドとテストの結果を確かめる。未確認のものはそう書く
 3. push して PR を作り、自動マージを予約する。確認を取らずに必ず行う。本文に `計画: uta_docs/plans/<件名>.md` の行、動作検証の結果、ローカル検証（計画の受け入れ条件に `local:` があるとき）、未検証のこと、前提の PR を書く（[.github/pull_request_template.md](../../../.github/pull_request_template.md)）。実装の PR は計画ごとに分ける。マージはゲート（`build-test`・`gate`）が通ったときに行われる（[dev-workflow.md](../../../uta_docs/wiki/architecture/dev-workflow.md)）。止まる条件に当たっていたら、予約せず `needs-human` を付けて人に返す
-4. ここが区切り。次の計画は新しいセッションで始めるよう提案する（`start_session`）
+4. [uta-ci-loop](../uta-ci-loop/SKILL.md) で、ゲートの結果を受け取り、落ちたら実装担当に直させ、マージされるか人に返すまで回す
+5. ここが区切り。次の計画は新しいセッションで始めるよう提案する（`start_session`）
 
 ## してはいけないこと
 
