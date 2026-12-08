@@ -6,7 +6,7 @@ updated: 2026-12-08
 
 # 開発の流れと自動マージのゲート
 
-計画 → 実装 → 検証 → wiki の更新 → マージを、エージェントが人の承認なしで進めるためのルール。**「完了したか」はエージェントが判断せず、GitHub Actions のゲートが機械で判定する**（[ADR 0025](../decisions/0025-agent-automerge-gate.md)。proposed。accepted になるまでは、このページの決まりは案）。
+計画 → 実装 → 検証 → wiki の更新 → マージを、エージェントが人の承認なしで進めるためのルール。**「完了したか」はエージェントが判断せず、GitHub Actions のゲートが機械で判定する**（[ADR 0025](../decisions/0025-agent-automerge-gate.md)）。
 
 人が関わるのは「何を作るか」だけ: ゲームの仕様（`overview/`・`systems/`）と ADR は人が書くか承認する。計画・実装・検証・wiki の更新・マージはエージェントが行う。
 
@@ -48,7 +48,7 @@ updated: 2026-12-08
 
 - 両方がルールセットの必須のチェック。両方が成功したら、エージェントが予約した自動マージ（squash）で `main` に入る（5章）
 - `gate` は `pull_request_target` なので、ワークフローとスクリプトは常に `main` の版が動く。PR のコードは checkout も実行もしない。`build-test` は PR のコードを実行するので、シークレットを使わず、権限は読み取りだけ
-- Unity（`client/`）は CI で回さない（ライセンス）。ローカルで `unity recompile` が通ることを、`local:` の受け入れ条件として書く（[ADR 0008](../decisions/0008-shared-domain-and-onion.md)・[build-ci.md](build-ci.md)）
+- Unity（`client/`）は CI で回さない（ライセンス）。`unity recompile`・EditMode のテスト・PlayMode のテスト（[ADR 0024](../decisions/0024-verification-first-reviews.md)）を、`local:` の受け入れ条件として書き、ローカルで回す（[ADR 0008](../decisions/0008-shared-domain-and-onion.md) は CI で毎回回さないという意味のまま。[build-ci.md](build-ci.md)）
 
 ### 3.1 人に返す変更（needs-human）
 
@@ -89,7 +89,8 @@ updated: 2026-12-08
 リポジトリは公開なので、GitHub の自動マージとルールセットを使う（2026-12-08 に確認。非公開の無料プランでは使えないので、そのときはワークフローの最後のジョブで `gh pr merge` する形に変える）。
 
 - **ルールセット（`main`）**: PR を必須（承認 0 件）、必須のチェック `build-test`・`gate`、force push の禁止、ブランチの削除の禁止。バイパスはリポジトリの管理者（オーナー）だけで、PR のマージのときだけ（直接の push はできない）
-- **リポジトリの設定**: 自動マージを許可、マージ後にブランチを消す、squash マージ
+- **リポジトリの設定**: 自動マージを許可、マージ後にブランチを消す、squash マージ。squash のコミットメッセージは **Pull request title and description**（Settings → General → Pull Requests の「Default commit message」）
+- **変更の記録**: squash ではブランチのコミットが `main` に残らないので、[ADR 0018](../decisions/0018-change-log-from-git.md) の記録は PR のタイトルと本文が担う。PR 本文の「概要」に、何を変えたかと、決めたこと・理由を書く
 - **エージェント**: PR を作ったら、自動マージを予約する。`gh pr merge <番号> --auto --squash`（クラウドでは `gh api -X PUT repos/chinpanGX/Uta/pulls/<番号>/ccr/auto_merge -f merge_method=squash`）。`--admin` は使わない
 - 予約の後に CI が落ちたら、原因を直して push する（予約はそのまま残る）。テストを緩めて通さない
 
@@ -123,6 +124,35 @@ updated: 2026-12-08
 - `gh pr merge --admin`（バイパスでのマージ）、ルールセット・ブランチの保護・リポジトリの設定を変える API
 - `needs-human` のラベルを外す操作
 - `.github/workflows/**`・`tools/gate/**`・`.claude/settings.json` の編集（変えるときは人が行う）
+
+### 7.1 hook
+
+| hook | いつ | すること |
+|---|---|---|
+| [guard-bash.py](../../../.claude/hooks/guard-bash.py) | Bash の前（PreToolUse） | deny が拾えない形を止める: `main` の上での `git push`、シェル経由で `.github/workflows`・`tools/gate`・`.claude/settings.json` を書き換える操作、`--no-verify`。`git push` のときは、手元の差分を `tools/gate/gatelib.py` で判定し、直せば通る不合格（範囲の外・4 項目の不足・wiki の差分の不足など）があれば止める。PR がまだなければ、テストの緩めだけを見る |
+| [pr-status.sh](../../../.claude/hooks/pr-status.sh) | セッションの開始（SessionStart） | 開いている PR のうち、CI が落ちた・`needs-human`・CI の途中・自動マージが未予約のものを一覧で出す（[uta-ci-loop](../../../.claude/skills/uta-ci-loop/SKILL.md) で扱う） |
+| [ci-loop-stop.sh](../../../.claude/hooks/ci-loop-stop.sh) | 止まる前（Stop） | `uta-ci-loop` の frontmatter に登録。5.1 |
+
+**登録**: `guard-bash.py` と `pr-status.sh` は、`.claude/settings.json` の `hooks` に人が足す（エージェントは `settings.json` を編集できない）。既にある `SessionStart`（`cloud-setup.sh`）の配列に `pr-status.sh` の 1 件を足し、`PreToolUse` を新しく足す。`python` が無い環境（`python3` だけ）では `python3` に読み替える。
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      { "matcher": "startup|resume", "hooks": [
+        { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pr-status.sh\"", "timeout": 60 }
+      ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [
+        { "type": "command", "command": "python -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.py\"", "timeout": 90 }
+      ] }
+    ]
+  }
+}
+```
+
+判定できないとき（`gh` がない、API の失敗）は、どちらの hook も止めない・何も出さない。
 
 ## 未決事項
 

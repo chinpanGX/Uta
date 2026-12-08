@@ -1,12 +1,12 @@
 ---
 title: ADR 0025 エージェントがマージまで進め、完了の判定は GitHub Actions のゲートに任せる
-status: proposed
+status: accepted
 updated: 2026-12-08
 ---
 
 # ADR 0025: エージェントがマージまで進め、完了の判定は GitHub Actions のゲートに任せる
 
-[ADR 0011](0011-deploy-google-cloud.md) の影響・リスクの「CI は、最初は手動で流し…」と、[repository-layout.md](../architecture/repository-layout.md) 11.2 の同じ決定（2026-10-28）を、テストと自動マージについて置き換える。デプロイは対象外。accepted にするとき、ADR 0011 の該当の行の後に「（テストと自動マージは ADR 0025 で置き換え）」と注記を足す（ADR 0011 の本文は変えない）。
+[ADR 0011](0011-deploy-google-cloud.md) の影響・リスクの「CI は、最初は手動で流し…」と、[repository-layout.md](../architecture/repository-layout.md) 11.2 の同じ決定（2026-10-28）を、テストと自動マージについて置き換える。デプロイは対象外。ADR 0011 の該当の行の後に「（テストと自動マージは ADR 0025 で置き換え）」と注記を足した（2026-12-08。ADR 0011 の本文は変えない）。
 
 ## 状況
 
@@ -17,10 +17,10 @@ CI は「最初は手動、手順が固まったら GitHub Actions に移す」�
 ## 決定
 
 1. **ゲートは GitHub Actions で動かす。** PR を出すと判定が走り、すべて成功したら自動マージする。必須のチェックは `build-test`（ビルド・Shared.Domain の単体テスト・サーバーのテスト（結合テストは Testcontainers）・wiki の Lint・ゲートのスクリプトのテスト・計画の受け入れ条件）と `gate`（4 項目・範囲・wiki の差分・人に返す変更）。「CI は最初は手動」（repository-layout.md 11.2、[ADR 0011](0011-deploy-google-cloud.md) の影響・リスクの「CI は、最初は手動で流し…」）を、テストと自動マージについて置き換える。デプロイ（Cloud Run）の手順は手動のまま
-2. Unity 7 のビルドは、ライセンスの都合で当面 CI の対象にしない。Unity 側はローカルで `unity recompile` が通ることの確認にとどめ、計画の受け入れ条件に `local:` として書き、PR 本文に結果を書く
+2. Unity 7 のビルドは、ライセンスの都合で当面 CI の対象にしない。Unity 側の確認はローカルで回す: [ADR 0024](0024-verification-first-reviews.md) のとおり `unity recompile`・EditMode のテスト・PlayMode のテスト（画面・遷移・通信を触るとき）を、計画の受け入れ条件に `local:` として書き、結果を PR 本文の「ローカル検証」に書く。ゲートは書いてあるかだけを見る。[ADR 0008](0008-shared-domain-and-onion.md) の「Unity 側のテストは必須にしない」は、[repository-layout.md](../architecture/repository-layout.md) 6章の読み方（CI で毎回回すテストにしない）のまま引き継ぐ（2026-12-08。ユーザーの判断）
 3. **人が関わるのは「何を作るか」だけ。** ゲームの仕様（`overview/`・`systems/`）と ADR は人が書くか承認する。計画・実装・検証・wiki の更新・マージはエージェントが行う。仕様・ADR・開発ルール・ゲートを変える PR は自動マージせず、ゲートがラベル `needs-human` を付けて人に返す
 4. **実装計画に 4 項目を必須にする**: 受け入れ条件（合否が出るコマンド）、変更してよい範囲（glob。外を変えたら自動マージしない）、止まる条件（当たったら人に返す）、wiki・ADR の更新対象（マージ前に差分を確かめる）。ゲートが機械で読める形（決まった名前のコードブロック）で書く
-5. リポジトリは公開なので、GitHub のルールセット（`main` への直接の push の禁止、必須のチェック）と自動マージ（`gh pr merge --auto --squash`）を使う。エージェントの `main` への push・force push・ゲートを弱める変更は、Claude Code の設定（`.claude/settings.json`）でも禁止する
+5. リポジトリは公開なので、GitHub のルールセット（`main` への直接の push の禁止、必須のチェック）と自動マージ（`gh pr merge --auto --squash`）を使う。squash のコミットメッセージは「PR のタイトルと本文」にする（リポジトリの設定）。squash ではブランチのコミットが `main` に残らないので、[ADR 0018](0018-change-log-from-git.md) の変更の記録は **PR のタイトルと本文**が担う。PR 本文に、何を変えたかと、決めたこと・理由を書く（2026-12-08。ユーザーの判断）。エージェントの `main` への push・force push・ゲートを弱める変更は、Claude Code の設定（`.claude/settings.json`）でも禁止する
 
 詳細と手順は [dev-workflow.md](../architecture/dev-workflow.md)。
 

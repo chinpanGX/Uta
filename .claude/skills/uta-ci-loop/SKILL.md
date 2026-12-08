@@ -21,6 +21,7 @@ PR を出して自動マージを予約した後、**マージされるか、人
 
 ### 1. 出す
 
+- **実装の PR は、出す前にコードレビューを回す**: 受け入れが通ってから [requesting-code-review](../requesting-code-review/SKILL.md) を回す（`uta-implement` の 6 で回していれば足りる）。依頼文の `[PLAN_OR_REQUIREMENTS]` に、計画の `spec` のページと関係する ADR を必ず入れる。レビューが「仕様・ADR と食い違う」と挙げ、実装ではなく仕様の側を直す必要があるなら、止まる条件なので 5 へ（仕様は人が直す）
 - コミットを全部 push してから、PR を作り、自動マージを予約する（CLAUDE.md「自動マージのゲート」）。予約はローカルなら `gh pr merge <番号> --auto --squash`、クラウドなら `gh api -X PUT repos/chinpanGX/Uta/pulls/<番号>/ccr/auto_merge -f merge_method=squash`
 - PR 本文に、計画の行（または 4 項目）・動作検証・ローカル検証・未検証を書く（[.github/pull_request_template.md](../../../.github/pull_request_template.md)）
 - 止まる条件に当たっているなら、予約せずに 5 へ
