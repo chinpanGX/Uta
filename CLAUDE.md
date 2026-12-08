@@ -25,6 +25,7 @@
 | 用語を使う・追加する | `uta_docs/wiki/glossary.md` |
 | Unity のコマンド（コンパイル・EditMode / PlayMode のテスト・Prefab の生成・IL2CPP のビルド） | `.claude/skills/running-unity/SKILL.md` |
 | コードの変更をレビューに出す（マージ前など） | `.claude/skills/requesting-code-review/SKILL.md`（レイヤーごとのチェックリストは `layers/`、レビュー担当は `.claude/agents/uta-code-reviewer.md`） |
+| 計画→実装→検証→マージの流れ、自動マージのゲート、人に返す方法 | `uta_docs/wiki/architecture/dev-workflow.md`（[ADR 0025](uta_docs/wiki/decisions/0025-agent-automerge-gate.md)） |
 | 実装計画を書く | `.claude/skills/uta-plan/SKILL.md`（ready・PR まで）と `uta_docs/plans/README.md`（計画の書式。[ADR 0024](uta_docs/wiki/decisions/0024-verification-first-reviews.md)） |
 | 計画を実装する、実装を Sonnet に任せる | `.claude/skills/uta-implement/SKILL.md`（タスクの受け渡し・確かめ・ズレの反映・done まで。実装担当は `.claude/agents/uta-implementer.md`） |
 | 設計書（wiki の仕様ページ・実装計画・raw の設計・ADR の案）をレビューに出す | `.claude/skills/requesting-design-review/SKILL.md`（観点ごとのチェックリストは `lenses/`、レビュー担当の Goldfish は `.claude/agents/uta-goldfish-*.md`） |
@@ -92,6 +93,16 @@ uta/
 2. **Query**: 設計・実装の根拠は wiki から引く。wiki に無いことは推測で実装せず、先に wiki へ起こす。
 3. **Lint**: 定期的に、矛盾・古い記述・孤立ページ・目次に未登録のページを点検して修正する。機械的に調べられるもの（リンク切れ・目次（README）への登録・frontmatter・ADR の番号）は `linting-wiki` のスクリプトで、矛盾・古い記述は `requesting-design-review` の整合性の観点で見る。
 
+## 自動マージのゲート（エージェントが従う手順）
+
+計画・実装・検証・wiki の更新・マージはエージェントが行い、**完了したかは GitHub Actions のゲート（`build-test`・`gate`）が判定する**。人が関わるのは「何を作るか」（仕様・ADR）だけ。詳しくは [dev-workflow.md](uta_docs/wiki/architecture/dev-workflow.md)（[ADR 0025](uta_docs/wiki/decisions/0025-agent-automerge-gate.md)）。
+
+- **計画書なしで実装しない。** 実装の PR は、`main` に入った計画を本文の `計画: uta_docs/plans/<件名>.md` で指す。計画の 0章の 4 項目（受け入れ条件・変更してよい範囲・止まる条件・wiki・ADR の更新対象）は必須（[0000-template.md](uta_docs/plans/0000-template.md)）。計画が要らない小さな変更は、4 項目を PR 本文に書く
+- **受け入れ条件のコマンドを実行し、通ってから完了とする。** 結果（コマンドと件数）を PR 本文の「動作検証」に書く。実行していないもの、ローカルでしか回せずゲートが確かめないもの（Unity）は「未検証」と書き、確かめたとは書かない
+- PR を作ったら、自動マージを予約する（`gh pr merge <番号> --auto --squash`。クラウドでは `gh api -X PUT repos/chinpanGX/Uta/pulls/<番号>/ccr/auto_merge -f merge_method=squash`）。CI が落ちたら直して push する
+- **止まる条件に当たったら、マージせず人に返す**: PR にラベル `needs-human` を付けて理由をコメントし、自動マージを予約しない（dev-workflow.md 4章）。仕様・ADR・開発ルール・ゲートを変える PR は、ゲートが `needs-human` を付ける
+- 判定を通すために、テストを消す・緩める・スキップする、許容値を緩める、ゲート・ワークフロー・ルールセットを弱めることはしない。`needs-human` を外さない。`main` に直接 push しない、force push しない、`--admin` でマージしない
+
 ## 実装前のルール（ドキュメント駆動）
 
 **設計は厚く書き、実装は Sonnet のサブエージェントに任せる。設計書は 3 段に分け、詳細は実装設計書の段階で決める。品質は、実装計画で決めた動作検証で担保する**（[ADR 0024](uta_docs/wiki/decisions/0024-verification-first-reviews.md)。ADR 0017 を置き換え）。判断は設計書と実装計画に寄せ、実装担当に設計判断を残さない。設計の批評のレビューはしない。
@@ -134,8 +145,8 @@ uta/
 - 改行は LF 固定（`.gitattributes`）。`.bat` / `.cmd` のみ CRLF。Unity の `.meta` などは `.claude/rules/client.md`
 - **GitHub の操作（PR・Issue・API）は `gh` コマンドを使う**（2026-11-01 に確定）。GitHub の MCP は使わない
 - **作業を始める前に main を最新にする**: `main` のチェックアウトなら `git switch main` → `git pull --ff-only origin main` のあとにブランチを切る。未コミットの変更があって切り替えられないときは、変更を消さず、ユーザーに確認する
-- **作業が完了したら、必ず PR を作るところまで行う**: コミット → push → PR の作成まで、ユーザーに確認を取らずに行う。PR の本文に、確認できていないことを書く。マージはユーザーが行う
-- **前提のタスク（未マージの PR）がある作業は、積み PR にする**: 前提のブランチから新しいブランチを切り（`git switch -c <新ブランチ> <前提ブランチ>`）、PR の base も前提のブランチにする（`gh pr create --base <前提ブランチ>`）。PR の本文に前提の PR を書く。前提の PR を先に main へマージしていき、後続の PR は base を main にリターゲットする（`gh pr edit --base main`）。リターゲットとマージはユーザーが進める。前提がない作業は main（または指定の base）に向ける
+- **作業が完了したら、必ず PR を作り、自動マージを予約するところまで行う**: コミット → push → PR の作成 → 自動マージの予約まで、ユーザーに確認を取らずに行う。PR の本文に、確認できていないことを書く。マージはゲートが通ったときに GitHub が行う（上の「自動マージのゲート」）。`needs-human` の PR はユーザーがマージする
+- **前提のタスク（未マージの PR）がある作業は、積み PR にする**: 前提のブランチから新しいブランチを切り（`git switch -c <新ブランチ> <前提ブランチ>`）、PR の base も前提のブランチにする（`gh pr create --base <前提ブランチ>`）。PR の本文に前提の PR を書く。前提の PR を先に main へマージしていき、後続の PR は base を main にリターゲットする（`gh pr edit --base main`）。前提の PR がマージされてブランチが消えると、GitHub が後続の PR の base を main に付け替える（付け替わらなければ `gh api -X PATCH repos/chinpanGX/Uta/pulls/<番号> -f base=main`）。ゲートは main 向けの PR だけで動くので、自動マージは付け替えの後に予約する。前提がない作業は main（または指定の base）に向ける
 - コミットメッセージは日本語。変更の記録を兼ねるので、1 行目に何を変えたか、本文に決めたこと・理由を書く（[ADR 0018](uta_docs/wiki/decisions/0018-change-log-from-git.md)）。
 - 履歴は `git log -- uta_docs/wiki` などで引く
 - 共通基盤（`VolTech-MagicOnion`・`MasterMemoryAddons`・`Supplement`・`UnityScreenNavigator`）は別リポジトリのまま、サーバーは `packages/` の NuGet パッケージ、Unity は git URL で参照する（[ADR 0019](uta_docs/wiki/decisions/0019-foundation-packages.md)）。サブモジュールは使わない。開発は別の clone で行う

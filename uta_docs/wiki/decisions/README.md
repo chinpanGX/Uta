@@ -41,3 +41,4 @@ updated: 2026-11-16
 - [0022-client-external-concretes-in-infrastructure.md](0022-client-external-concretes-in-infrastructure.md) — クライアントは外部に触れる具象を Infrastructure に置き、Application には機能ごとの UseCase の IF を置く。ADR 0008 の一部を置き換え（accepted）
 - [0023-client-linq-with-zlinq.md](0023-client-linq-with-zlinq.md) — クライアントの LINQ 形式の実装は ZLinq を使う（DropInGenerator の Everything。client だけ）（accepted）
 - [0024-verification-first-reviews.md](0024-verification-first-reviews.md) — 動作検証を実装計画で決め、品質の担保を動作検証に寄せる。設計の批評のレビューをやめ、コードレビューは動作検証の後に effort を下げて行う。ADR 0017 を置き換え（accepted）
+- [0025-agent-automerge-gate.md](0025-agent-automerge-gate.md) — エージェントがマージまで進め、完了の判定は GitHub Actions のゲートに任せる。仕様・ADR の変更は needs-human で人に返す。「CI は最初は手動」を置き換え（proposed）

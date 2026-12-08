@@ -99,7 +99,7 @@ description: Uta の実装計画（uta_docs/plans）を書き、レビューを�
 ### 9. ready にして PR に出す
 
 1. `status: ready` にし、`updated` を更新する。索引があれば状態を直す
-2. コミットして push し、`main` 向けの PR を作る（`gh pr create`。docs だけ）。確認を取らずに必ず行う。マージはユーザーが行う
+2. コミットして push し、`main` 向けの PR を作り、自動マージを予約する（docs だけ）。確認を取らずに必ず行う。PR 本文に 4 項目（範囲は計画のファイル、wiki の更新対象は `none` でよい）を書く。計画は 0章の 4 項目が必須（[0000-template.md](../../../uta_docs/plans/0000-template.md)）。「ユーザーの確認が要ること」が残っている計画は、`needs-human` を付けて人に返す
 3. ここが区切り。続けず、実装は新しいセッションで [uta-implement](../uta-implement/SKILL.md) を使うよう提案する（`start_session`。ブリーフには計画のパスを書く）
 
 ## してはいけないこと

@@ -6,7 +6,7 @@ updated: 2026-11-17
 
 # ビルドと実機の確かめ方
 
-[repository-layout.md](repository-layout.md) 7章（ビルド・CI）の実体。いまは手で回すビルドと、実機での確かめ方だけを書く。CI は未実装（7章の「これから作るもの」）。確かめた結果は [unity7-evaluation.md](unity7-evaluation.md) に書き、このページには手順と決めごとを書く。
+[repository-layout.md](repository-layout.md) 7章（ビルド・CI）の実体。いまは手で回すビルドと、実機での確かめ方だけを書く。サーバーと shared/ の CI と自動マージのゲートは [dev-workflow.md](dev-workflow.md)。Unity は CI で回さない。確かめた結果は [unity7-evaluation.md](unity7-evaluation.md) に書き、このページには手順と決めごとを書く。
 
 MVP の完了条件 7（[game-spec.md](../overview/game-spec.md)「完了条件」）の確かめ方はこのページが正。実装計画は [plans/2026-11-11-android-smoke.md](../../plans/2026-11-11-android-smoke.md)。
 

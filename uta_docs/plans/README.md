@@ -2,7 +2,7 @@
 
 実装計画の置き場。仕様（`uta_docs/wiki/`）が「何を作るか」を決め、実装計画は「どのファイルに何を書くか」を決める。実装は、この計画をもとに Sonnet のサブエージェントが行う（[ADR 0024](../wiki/decisions/0024-verification-first-reviews.md)。3 段の設計書は ADR 0017 から引き継ぐ）。品質は、この計画で決めた**動作検証**で担保する。
 
-このページは書式の正。進め方は、計画を書くのが [uta-plan](../../.claude/skills/uta-plan/SKILL.md)、実装するのが [uta-implement](../../.claude/skills/uta-implement/SKILL.md)。
+このページは書式の正。写して使うテンプレートは [0000-template.md](0000-template.md)。**0章（ゲート）の 4 項目は必須**で、GitHub Actions のゲートが読み、自動マージの可否を判定する（[dev-workflow.md](../wiki/architecture/dev-workflow.md)・[ADR 0025](../wiki/decisions/0025-agent-automerge-gate.md)）。進め方は、計画を書くのが [uta-plan](../../.claude/skills/uta-plan/SKILL.md)、実装するのが [uta-implement](../../.claude/skills/uta-implement/SKILL.md)。
 
 ## 計画を書くとき
 
@@ -33,7 +33,7 @@ spec: <仕様ページへの相対パス（複数なら並べる）>
 ```
 
 - `draft`: 書いている途中、またはレビューで直している
-- `ready`: 設計書のレビュー（`requesting-design-review`）を通った。実装に渡してよい
+- `ready`: 設計書のレビュー（`requesting-design-review`）を通った。実装に渡してよい。0章の 4 項目がないと、ゲートが通さない
 - `in-progress`: 実装している
 - `done`: 実装が終わり、仕様とのズレを wiki に反映した
 
@@ -44,13 +44,24 @@ spec: <仕様ページへの相対パス（複数なら並べる）>
 1. **`main` を最新にしてから、計画用のブランチを 1 つ切る**（`main` のチェックアウトで `git pull --ff-only origin main` → `git switch -c claude/plan-<件名> main`）。1 つの変更（例: 順 7）の計画は、複数本でも同じブランチに書く
 2. 計画を `status: draft` で書く。先頭に「この計画で決めたこと」と「ユーザーの確認が要ること」を置き、ユーザーはそこだけ読めば判断できるようにする。複数本なら、全体の順番と関係を 1 ページ（索引の計画）にまとめる
 3. 設計書のレビューを回し、ユーザーの確認が取れたら `status: ready` にする
-4. **`ready` にしたら、必ず `main` 向けに PR を作る**（docs だけの PR）。マージはユーザーが行う
-5. マージされたら、各計画をメインのチェックアウトで 1 本ずつ実装する（`git switch -c <新ブランチ>`）。実装の PR は計画ごとに分ける。実装が終わったら `status: done`
+4. **`ready` にしたら、必ず `main` 向けに PR を作り、自動マージを予約する**（docs だけの PR。PR 本文に 4 項目を書く: 範囲は計画のファイル、wiki の更新対象は `none` でよい）。ゲートと CI が通ればマージされる（[dev-workflow.md](../wiki/architecture/dev-workflow.md)）
+5. マージされたら、各計画をメインのチェックアウトで 1 本ずつ実装する（`git switch -c <新ブランチ>`）。実装の PR は計画ごとに分け、本文に `計画: uta_docs/plans/<件名>.md` の行を書く。実装が終わったら `status: done`
 
 ## 書くこと
 
 基準は **Zero-Decision Rule**: この計画と、リンクした仕様・ADR だけを読んだ実装担当（Sonnet）が、**設計判断を一つもせずに**実装できること。DB の形、API のシグネチャ、依存の追加、新しい境界の扱いを、実装担当に選ばせない。
 （egm の Implementation Readiness Standard による。[google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model)、Apache-2.0）
+
+### 0. ゲート（必須）
+
+自動マージの判定に使う 4 項目。決まった名前のコードブロックで書く（書き方は [0000-template.md](0000-template.md) の 0章、判定は [dev-workflow.md](../wiki/architecture/dev-workflow.md) 2章）。
+
+- **受け入れ条件**（` ```gate-accept `）: 実行すれば合否が出るコマンド。5.3 の受け入れと同じもの
+- **変更してよい範囲**（` ```gate-scope `）: フォルダやファイルの glob。2章の触るファイルが全部入ること
+- **止まる条件**（` ```gate-stop `）: 当てはまったらマージせず人に返す条件
+- **wiki・ADR の更新対象**（` ```gate-wiki `）: マージ前に差分があるべきページ
+
+計画を `main` に入れた後は、4 項目を実装の PR の中で変えない（変えるとゲートが人に返す）。変えるなら、計画の PR を別に出す。
 
 ### 1. 目的と前提
 

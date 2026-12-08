@@ -1,0 +1,56 @@
+# ビルドとテスト（必須のチェック: build-test）。PR のコードを実行するので、シークレットを使わず、権限は読み取りだけ。
+# 判定の正は uta_docs/wiki/architecture/dev-workflow.md。ここを変える PR は、ゲートが needs-human を付ける。
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # いまサブモジュールはない（ADR 0019。共通基盤は packages/ の .nupkg）。足したときのために recursive にしておく。
+          # 非公開のサブモジュールを足すときは dev-workflow.md 6章（読み取り専用のトークン）に従う。
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: ビルド（警告 0）
+        run: dotnet build Uta.slnx -warnaserror
+
+      - name: Shared.Domain の単体テスト
+        run: dotnet test --project shared/Uta.Shared.Domain.Tests --no-build
+
+      - name: サーバーのテスト（アーキテクチャ・結合。Testcontainers が Docker で PostgreSQL を上げる）
+        run: dotnet test --project server/Uta.Server.Tests --no-build
+
+      - name: wiki の Lint
+        run: python3 -I .claude/skills/linting-wiki/lint_wiki.py
+
+      - name: ゲートのスクリプトのテスト
+        run: python3 -I -m unittest discover -s tools/gate -p 'test_*.py'
+
+      - name: 計画の受け入れ条件（CI で回せるもの）
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 -I tools/gate/run_acceptance.py

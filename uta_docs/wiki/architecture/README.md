@@ -25,6 +25,7 @@ updated: 2026-11-16
 | マスタのテーブル・列・区分・検証、全テーブルの索引 | [master/](master/README.md) のシステムごとのページ（`*-tables.md`）。索引は master/README.md |
 | RPC の一覧、DTO、エラーの reason、プレイヤーデータのテーブル、ゲームルールの置き場（Shared.Domain / サーバー）、中断・放棄・破棄の流れ | [api-design.md](api-design.md) |
 | 画面一覧・遷移、起動フロー、クライアントの Presentation 層 | [screen-design.md](screen-design.md) |
+| 開発の流れ（計画→実装→検証→マージ）、自動マージのゲート、止まる条件と人に返す方法 | [dev-workflow.md](dev-workflow.md) |
 | 型の名前の付け方（役割ごとの接尾辞・接頭辞）。書式は CLAUDE.md と `.editorconfig` | [naming.md](naming.md) |
 | レッスンの Shared.Domain の型と責務 | [lesson-domain-types.md](lesson-domain-types.md) |
 | レッスンの enum の名前・数値と、効果の列の対応 | [lesson-enums.md](lesson-enums.md) |
@@ -64,4 +65,5 @@ Shared.Domain（`shared/Uta.Shared.Domain`）の機能ごとの実装設計:
 
 ビルド:
 
+- [dev-workflow.md](dev-workflow.md) — 開発の流れと自動マージのゲート：計画の 4 項目、GitHub Actions の `build-test`・`gate`、needs-human で人に返す変更、ルールセットと自動マージ（ADR 0025）
 - [build-ci.md](build-ci.md) — ビルドと実機の確かめ方（repository-layout.md 7章の実体）：Windows・Android の IL2CPP のビルド、実機からローカルのサーバーへの接続（`adb reverse`）、完了条件 7 のスモークと IL2CPP の計算の一致

@@ -1,0 +1,35 @@
+# 自動マージの判定（必須のチェック: gate）。判定の正は uta_docs/wiki/architecture/dev-workflow.md。
+#
+# pull_request_target なので、このファイルとスクリプトは常に main の版が動く（PR がゲートを書き換えて自分を通すことはできない）。
+# PR のコードは checkout も実行もしない。PR の本文・ラベル・変更ファイル・計画は REST API で読む。
+name: gate
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled, ready_for_review]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write # needs-human のラベルとコメント
+  issues: write
+
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: tools/gate
+
+      - name: 判定
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/gate/gate.py
