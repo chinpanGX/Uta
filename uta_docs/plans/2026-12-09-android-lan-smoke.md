@@ -78,7 +78,7 @@ uta_docs/wiki/overview/game-spec.md
 
 - 目的: 完了条件 7 を Android の実機で満たす。スモーク（起動 → ログイン → ガチャ 1 回、もう一度起動してサインイン）と、IL2CPP の計算の一致（レッスンの再生）
 - 前提（実装に入る前に確かめる。無ければ止まって報告する）:
-  - PR chinpanGX/Uta#92（LAN 内のサーバーに変える決定）が `main` に入っている。この計画は #92 のブランチ `claude/device-server-lan` に書いた
+  - PR chinpanGX/Uta#92（LAN 内のサーバーに変える決定）が `main` に入っている。この計画は、計画用のブランチ（`claude/plan-<件名>`）ではなく #92 のブランチ `claude/device-server-lan` に書いた（2026-12-09。ユーザーの指示。決定と、それを前提にした計画を 1 本の PR で通すため。どちらもゲームの仕様を変えるので、マージはユーザーが行う）
   - `BuildCommands.BuildAndroidIl2Cpp`（`client/uta/Assets/Scripts/Editor/BuildCommands.cs`）と、`Assets/Tests/SharedDomainReplay/`（android-smoke の計画で作った。Windows では通った）がある
   - Unity 7（`7000.0.0a12`）の Editor に Android のモジュールが入っている（[build-ci.md](../wiki/architecture/build-ci.md) 3章の「SDK・NDK・JDK」）
   - ユーザーの手元に Android の端末と、サブ PC（Windows）がある
@@ -162,7 +162,7 @@ public static class ServerEndpoint
    4. `dotnet user-secrets set "ConnectionStrings:Default" "<接続文字列>" --project server/Uta.Server`（値は手元の PC と同じ形。リポジトリに入れない）
    5. `dotnet run --project server/Uta.Server -- migrate`
    6. ファイアウォールの規則を足す（管理者の PowerShell。1 回だけ）: `New-NetFirewallRule -DisplayName "Uta server (LAN)" -Direction Inbound -Protocol TCP -LocalPort 5000 -Profile Private -RemoteAddress LocalSubnet -Action Allow`。`Get-NetConnectionProfile` の `NetworkCategory` が `Private` であることを確かめる（`Public` なら、Windows の設定でネットワークを「プライベート」にする）
-   7. `dotnet run --project server/Uta.Server --urls http://0.0.0.0:5000` で起動し、ログに `Now listening on: http://0.0.0.0:5000` が出ることを確かめる
+   7. `dotnet run --project server/Uta.Server --urls http://0.0.0.0:5000` で起動し、ログに `Now listening on: http://0.0.0.0:5000` を含む行が出ることを確かめる（ログは JSON の形なので、行の中の値に出る）。初回の起動で Windows のファイアウォールのダイアログが出たら、「プライベート ネットワーク」だけを許可する（「パブリック」は許可しない）
    8. 手元の PC（同じ LAN）から `Test-NetConnection <サブ PC の IP> -Port 5000` の `TcpTestSucceeded` が `True` になることを確かめる
 2. 手順 1 の結果を見て、[build-ci.md](../wiki/architecture/build-ci.md) を直す:
    - 冒頭: 「実装計画は [plans/2026-11-11-android-smoke.md](…)」の後に「と plans/2026-12-09-android-lan-smoke.md へのリンク（LAN 内のサーバーにつなぐ）」を足す
@@ -217,12 +217,12 @@ android-smoke の計画で後へ回したタスク 5 の下書きを、この計
 
 ### タスク 5: 結果を wiki に記録する（進行役）
 
-1. [unity7-evaluation.md](../wiki/architecture/unity7-evaluation.md) 2章の表の末尾に 2 行足す（日付は実施日）:
+1. [unity7-evaluation.md](../wiki/architecture/unity7-evaluation.md)（`updated` を実施日に）。3.3 の「**Android / iOS** の実機ビルド（Android は、LAN 内のサーバーにつないで確かめる。…）」と、5章の「Android / iOS の実機ビルド（3.3）。…Android は LAN 内のサーバーにつないで確かめる…」を、Android は確かめた（<実施日>。2章）として iOS だけを残す形に直す。3.3 の「Managed Stripping を上げたとき・iOS / Android での VContainer」の項目は、既定の Stripping の Android で通ったなら「（既定の Stripping の Windows・Android の IL2CPP では通った）」に直す。2章の表の末尾に 2 行足す（日付は実施日）:
    - 項目「Android の実機（IL2CPP・arm64）のスモーク。LAN 内のサブ PC のサーバーに h2c でつなぎ、起動 → サインアップ → ガチャ単発 → 再起動 → サインイン」、結果（端末の機種名・Android の版と、5.1 の「通ったとみなすもの」の結果）、方法「手動（build-ci.md 5.1 へのリンク）」
    - 項目「Test Runner の Android のプレイヤー実行と、IL2CPP の計算の一致（`SharedDomainReplay`）」、結果（`<test-run>` の件数と `platform=`）、方法「バッチモードの `-runTests -testPlatform Android`（build-ci.md 5.2 へのリンク）」
 2. [build-ci.md](../wiki/architecture/build-ci.md): 冒頭の「このページの状態」と 3章の「確かめていないもの」を、確かめた結果に直す（確かめたものは「確かめたもの」の箇条に移し、日付を付ける）。5.3 の最後の段落の「計算の一致は 5.2 の Windows の結果で代えた」の後に「。<実施日> に Android の実機で確かめた」を足す。`updated` を実施日に
 2a. [repository-layout.md](../wiki/architecture/repository-layout.md)（`updated` を実施日に）: 7章の「Android は LAN 内のサーバーにつないで確かめる」を「Android は <実施日> に LAN 内のサーバーにつないで確かめた」に直す。8章の表の 2 行（`shared/` の `file:` 取り込みの行と、MasterMemoryAddons のバイナリの行）の「未確認: Android・iOS」「Android・iOS は未確認」を、Android で確かめた結果（タスク 3 のスモークで通ったなら「Android（IL2CPP）でも通った（<実施日>）。iOS は未確認」）に直す。11.1 の「接続先の渡し方は LAN 内のサーバーにつなぐ計画で決める」を「Android の接続先は `ServerEndpoint.LanServerUrl`（build-ci.md 4章へのリンク）」に直す
-3. [game-spec.md](../wiki/overview/game-spec.md)（`updated` を実施日に）: 完了条件 7 の確かめ方の列の「Android の実機（スモークと一致）は、LAN 内のサブ PC のサーバーにつないで確かめる（…）」を、「Android の実機（スモークと一致）は、<実施日> に LAN 内のサブ PC のサーバーにつないで確かめた（build-ci.md 5章へのリンク）」に直す。「実装計画の単位と順」の順 8 の行の「（2026-11-17。Android の実機はクラウド化の後に回した）」の後に「。<実施日> に Android の実機で確かめた（この計画へのリンク）」を足す
+3. [game-spec.md](../wiki/overview/game-spec.md)（`updated` を実施日に）: 完了条件の表の下の dev 環境の項の「Android の実機の確かめ（条件 7 の残り）は、デプロイを待たず、LAN 内のサブ PC のサーバーにつないで行う」を「…つないで行った（<実施日>）」に直す。完了条件 7 の確かめ方の列の「Android の実機（スモークと一致）は、LAN 内のサブ PC のサーバーにつないで確かめる（…）」を、「Android の実機（スモークと一致）は、<実施日> に LAN 内のサブ PC のサーバーにつないで確かめた（build-ci.md 5章へのリンク）」に直す。「実装計画の単位と順」の順 8 の行の「（2026-11-17。Android の実機はクラウド化の後に回した）」の後に「。<実施日> に Android の実機で確かめた（この計画へのリンク）」を足す
 4. この計画を `status: done` にし、`updated` を実施日にする
 5. `python3 -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0（リンクは、書き込むページからの相対パスで書く）
 
@@ -264,7 +264,7 @@ android-smoke の計画で後へ回したタスク 5 の下書きを、この計
 
 ## 6. 未決事項
 
-なし。
+なし。サブ PC の LAN の IP は、設計の判断ではなく入力の値なので、未決事項にしない（タスク 1 の前提。もらえなければタスク 1 を始めない: 0.3）。
 
 ## 7. 実装メモ
 
