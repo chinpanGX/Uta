@@ -152,9 +152,10 @@ class Git(Base):
     def test_block_patch_file(self):
         with tempfile.NamedTemporaryFile("w", suffix=".diff", delete=False) as f:
             f.write("--- a/tools/gate/gatelib.py\n+++ b/tools/gate/gatelib.py\n@@ -1 +1 @@\n-a\n+b\n")
+        name = f.name.replace("\\", "/")  # Windows の \ はシェルの字句でエスケープになる
         try:
-            self.blocked(f"git apply {f.name}")
-            self.blocked(f"patch -p1 < {f.name}")
+            self.blocked(f"git apply {name}")
+            self.blocked(f"patch -p1 < {name}")
         finally:
             os.unlink(f.name)
 
@@ -223,7 +224,7 @@ class Hook(unittest.TestCase):
     def run_hook(self, cmd: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, "-I", str(HERE / "guard-bash.py")],
                               input=json.dumps({"tool_input": {"command": cmd}}),
-                              capture_output=True, text=True, timeout=60)
+                              capture_output=True, text=True, encoding="utf-8", timeout=60)
 
     def test_exit_codes(self):
         r = self.run_hook("rm -rf .github/workflows")
