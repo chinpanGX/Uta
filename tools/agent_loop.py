@@ -1,7 +1,9 @@
 """計画を 1 本ずつ、新しい Claude Code のセッション（claude -p）で実装し続ける（dev-workflow.md 5.2）。
 
 使い方: python -I tools/agent_loop.py [--max-runs N] [--budget-usd X] [--dry-run]
+       python -I tools/agent_loop.py enqueue <件名> < 依頼文   （区切りで、次のセッションの依頼文をキューに入れる）
 
+- 先にキュー（.claude/agent-queue/。git に入れない）の依頼文を、古い順に 1 つずつ新しいセッションで回す
 - 選ぶ計画: origin/main の uta_docs/plans/ のうち、frontmatter が `auto: true` で、`status` が ready か
   in-progress、`after:` の計画がすべて done、その計画を指す開いた PR がないもの。名前（日付）の順で最初の 1 本
 - 1 本ごとに `claude -p "/uta-implement <計画>"` を自動モードで起動し、終わるのを待つ。PR の作成・CI・マージまで
@@ -23,13 +25,16 @@ ROOT = Path(__file__).resolve().parent.parent
 PLANS = "uta_docs/plans"
 REPO = "chinpanGX/Uta"
 UTF8 = {"encoding": "utf-8", "errors": "replace"}  # Windows の既定（cp932）で日本語の出力を読み損ねない
+QUEUE = ROOT / ".claude" / "agent-queue"
 
-PROMPT = """/uta-implement {plan}
+UNATTENDED = """このセッションは tools/agent_loop.py が起動した無人のもの（dev-workflow.md 5.2）。
+- ユーザーには質問できない（AskUserQuestion は使わない）。止まる条件・計画にない設計判断・ユーザーの確認が要ることに当たったら、作業をコミットして push し、PR を作って needs-human を付け、理由をコメントして終える（uta-ci-loop の 5）
+- 区切り（CLAUDE.md「セッションの区切り」）に来たら、続きの依頼文を `python -I tools/agent_loop.py enqueue <件名>` でキューに入れて終える。次のセッションはこのスクリプトが起動する
+"""
 
-この計画を実装し、PR の作成・自動マージの予約・uta-ci-loop まで進める。このセッションは tools/agent_loop.py が起動した無人のもの（dev-workflow.md 5.2）。
-- ユーザーには質問できない。止まる条件に当たった、計画にない設計判断が要るときは、作業をコミットして push し、PR を作って needs-human を付け、理由をコメントして終える（uta-ci-loop の 5）
-- 途中で区切るとき（タスクを 4〜5 個終えた、文脈が 20 万トークンを超えた）は、実装メモを更新し、コミットしてブランチを push して終える。次のセッションが実装メモとブランチから再開する
-- 再開のときは、実装メモにあるブランチを使う
+PLAN_PROMPT = """/uta-implement {plan}
+
+この計画を実装し、PR の作成・自動マージの予約・uta-ci-loop まで進める。途中で区切るときは、実装メモを更新し、コミットしてブランチを push して終える（キューには入れない。続きはこのスクリプトが計画から拾い、実装メモにあるブランチから再開する）。
 """
 
 
@@ -100,51 +105,80 @@ def open_pr_refs() -> set[str]:
     return set(re.findall(rf"{PLANS}/(\d{{4}}-\d{{2}}-\d{{2}}-[a-z0-9-]+\.md)", bodies))
 
 
-def run_session(plan: str, budget: float | None, log_dir: Path) -> None:
+def enqueue(queue: Path, name: str, brief: str) -> Path:
+    if not re.fullmatch(r"[a-z0-9-]+", name) or not brief.strip():
+        raise ValueError("件名は英小文字・数字・ハイフン、依頼文は空でないこと")
+    queue.mkdir(parents=True, exist_ok=True)
+    path = queue / f"{datetime.datetime.now():%Y%m%d-%H%M%S}-{name}.md"
+    path.write_text(brief, encoding="utf-8")
+    return path
+
+
+def next_brief(queue: Path) -> Path | None:
+    briefs = sorted(queue.glob("*.md")) if queue.exists() else []
+    return briefs[0] if briefs else None
+
+
+def run_session(label: str, prompt: str, budget: float | None, log_dir: Path) -> None:
     claude = shutil.which("claude")
     if not claude:
         raise RuntimeError("claude コマンドが見つからない")
-    cmd = [claude, "-p", PROMPT.format(plan=f"{PLANS}/{plan}"), "--permission-mode", "auto", "--output-format", "json"]
+    cmd = [claude, "-p", prompt + "\n" + UNATTENDED, "--permission-mode", "auto", "--output-format", "json"]
     if budget is not None:
         cmd += ["--max-budget-usd", str(budget)]
     log_dir.mkdir(parents=True, exist_ok=True)
-    log = log_dir / f"{datetime.datetime.now():%Y%m%d-%H%M%S}-{plan}.json"
-    print(f"[agent-loop] 開始: {plan}（ログ: {log}）", flush=True)
+    log = log_dir / f"{datetime.datetime.now():%Y%m%d-%H%M%S}-{label}.json"
+    print(f"[agent-loop] 開始: {label}（ログ: {log}）", flush=True)
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **UTF8)
     log.write_text(r.stdout + ("\n--- stderr ---\n" + r.stderr if r.stderr else ""), encoding="utf-8")
     try:
         out = json.loads(r.stdout)
-        print(f"[agent-loop] 終了: {plan} cost=${out.get('total_cost_usd', '?')}\n{out.get('result', '')}", flush=True)
+        print(f"[agent-loop] 終了: {label} cost=${out.get('total_cost_usd', '?')}\n{out.get('result', '')}", flush=True)
     except ValueError:
-        print(f"[agent-loop] 終了: {plan}（終了コード {r.returncode}。結果を読めなかった。ログを見る）", flush=True)
+        print(f"[agent-loop] 終了: {label}（終了コード {r.returncode}。結果を読めなかった。ログを見る）", flush=True)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("command", nargs="?", choices=["run", "enqueue"], default="run")
+    ap.add_argument("name", nargs="?", help="enqueue の件名（英小文字・数字・ハイフン）。依頼文は標準入力から")
     ap.add_argument("--max-runs", type=int, default=3, help="起動するセッションの上限（既定 3）")
     ap.add_argument("--max-attempts", type=int, default=2, help="同じ計画を回す上限（既定 2）")
     ap.add_argument("--budget-usd", type=float, help="1 セッションの上限（claude -p --max-budget-usd）")
     ap.add_argument("--dry-run", action="store_true", help="選ぶ計画を表示するだけ")
     args = ap.parse_args()
-    for stream in (sys.stdout, sys.stderr):
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
+    if args.command == "enqueue":
+        print(f"[agent-loop] キューに入れた: {enqueue(QUEUE, args.name or '', sys.stdin.read())}")
+        return 0
 
     tried: dict[str, int] = {}
     for run in range(args.max_runs):
         if git("status", "--porcelain", "--untracked-files=no").strip():
             print("[agent-loop] 止まる: コミットしていない変更がある（消さずに人が確かめる）")
             return 1
+        brief = next_brief(QUEUE)
+        if brief is not None:
+            if args.dry_run:
+                print(f"[agent-loop] 次に回す: キューの {brief.name}")
+                return 0
+            text = brief.read_text(encoding="utf-8")
+            (QUEUE / "done").mkdir(exist_ok=True)
+            brief.replace(QUEUE / "done" / brief.name)  # 起動の前に移す（落ちても同じ依頼を繰り返さない）
+            run_session(brief.stem, text, args.budget_usd, ROOT / ".claude" / "agent-loop-logs")
+            continue
         plan, skipped = pick(main_plans(), open_pr_refs(), tried, args.max_attempts)
         for name, why in skipped.items():
             print(f"[agent-loop] 選ばない: {name}（{why}）")
         if plan is None:
-            print("[agent-loop] 止まる: 回せる計画がない（auto: true の ready の計画がない、または前提・PR 待ち）")
+            print("[agent-loop] 止まる: キューが空で、回せる計画がない（auto: true の ready の計画がない、または前提・PR 待ち）")
             return 0
         if args.dry_run:
             print(f"[agent-loop] 次に回す: {plan}")
             return 0
         tried[plan] = tried.get(plan, 0) + 1
-        run_session(plan, args.budget_usd, ROOT / ".claude" / "agent-loop-logs")
+        run_session(plan, PLAN_PROMPT.format(plan=f"{PLANS}/{plan}"), args.budget_usd, ROOT / ".claude" / "agent-loop-logs")
     print(f"[agent-loop] 止まる: --max-runs（{args.max_runs}）に達した")
     return 0
 
