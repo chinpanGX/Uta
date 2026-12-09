@@ -1,7 +1,7 @@
 ---
 title: リポジトリ構成・レイヤー・共通の規約（実装設計書 共通・基盤編）
 status: draft
-updated: 2026-11-19
+updated: 2026-12-09
 ---
 
 # リポジトリ構成・レイヤー・共通の規約（実装設計書 共通・基盤編）
@@ -270,7 +270,7 @@ Shared.Domain と固有の知識が混ざるときの作法:
 
 ## 7. ビルド・CI
 
-**今あるもの**: `Uta.Shared.Domain` のビルドと単体テスト、サーバーのテスト（アーキテクチャテスト・結合テスト）、wiki の点検。コマンドは [CLAUDE.md](../../../CLAUDE.md) の「ビルド・テスト・実行」。手で回すビルドと実機での確かめ方は [build-ci.md](build-ci.md)（Windows の IL2CPP は今ある。Android はサーバーのクラウド化の後に回す（[build-ci.md](build-ci.md) 4章））。
+**今あるもの**: `Uta.Shared.Domain` のビルドと単体テスト、サーバーのテスト（アーキテクチャテスト・結合テスト）、wiki の点検。コマンドは [CLAUDE.md](../../../CLAUDE.md) の「ビルド・テスト・実行」。手で回すビルドと実機での確かめ方は [build-ci.md](build-ci.md)（Windows の IL2CPP は今ある。Android は LAN 内のサーバーにつないで確かめる（[build-ci.md](build-ci.md) 4章））。
 
 **CI（GitHub Actions）**: サーバーと shared/ のビルド・テスト、wiki の Lint、計画の受け入れ条件と自動マージのゲートは [dev-workflow.md](dev-workflow.md)（[ADR 0025](../decisions/0025-agent-automerge-gate.md)）。
 
@@ -386,12 +386,13 @@ Shared.Domain と固有の知識が混ざるときの作法:
 | 環境 | API | DB | 用途 |
 |---|---|---|---|
 | ローカル（開発） | `dotnet run` / IDE で直接起動 | PostgreSQL を Docker Compose で起動 | 実装・デバッグ。Unity エディターと実機から接続 |
+| LAN 内のサブ PC | `dotnet run`（ローカル（開発）と同じ手順） | PostgreSQL を Docker Compose で起動 | 実機からの確認。同じ Wi-Fi から LAN の IP でつなぐ。インターネットには公開しない [決定。2026-12-09] |
 | ローカル（確認。任意） | コンテナ | Docker Compose | デプロイ前に、イメージがそのまま動くかを確かめる。dev にすぐ出せるなら省いてよい |
-| dev（Google Cloud） | Cloud Run | Cloud SQL for PostgreSQL | デプロイ後の確認。実機から接続 |
+| dev（Google Cloud） | Cloud Run | Cloud SQL for PostgreSQL | ほかの人に触ってもらうときの環境。そのときに作る [2026-12-09] |
 
 - 本番環境は分けない（商用公開は非目標）
 - 結合テストは Testcontainers がテストのたびに DB を立ち上げるので、上の DB とは別（10.4）
-- 実機は、サーバーをクラウド（dev 環境）に置いてからつなぐ [決定。2026-11-17。ユーザーの判断。2026-11-16 には `adb reverse tcp:5000 tcp:5000` でローカルのサーバーにつなぐと決めていた。それより前は「PC の LAN の IP を使い、ポートを公開する」]。接続先の渡し方はクラウド化の後の計画で決める（[build-ci.md](build-ci.md) 4章）
+- 実機は、LAN 内のサブ PC のサーバーに、同じ Wi-Fi から LAN の IP でつなぐ。インターネットには公開しない [決定。2026-12-09。ユーザーの判断。2026-11-17 には「サーバーをクラウド（dev 環境）に置いてからつなぐ」、2026-11-16 には `adb reverse tcp:5000 tcp:5000` でローカルのサーバーにつなぐと決めていた]。dev 環境は、ほかの人に触ってもらうときに作る。接続先の渡し方は LAN 内のサーバーにつなぐ計画で決める（[build-ci.md](build-ci.md) 4章）
 
 ### 11.2 工程
 
