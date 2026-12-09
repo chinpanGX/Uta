@@ -1,7 +1,7 @@
 ---
 title: 開発の流れと自動マージのゲート
 status: draft
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 # 開発の流れと自動マージのゲート
@@ -147,6 +147,8 @@ updated: 2026-12-08
 ヒアドキュメントの本文は書き込む中身として扱い、書き込み先として見ない（守るパスの文字を含む文を別のファイルに書くのは通す）。書き込み先が分からないもの（変数を含む書き込み先、分からない `cd` の先からの相対、パイプから読むスクリプトやパッチ、`xargs` の引数、字句に分けられないもの）は、従来の判定（ヒアドキュメントの本文を除いたコマンドに、守るパスの文字と書き込みの記号がそろえば止める）に倒す。シェルの外で走るスクリプトのファイル（`python tools/x.py`）の中は読まない。
 
 **登録**: `guard-bash.py` と `pr-status.sh` は、`.claude/settings.json` の `hooks` に人が足す（エージェントは `settings.json` を編集できない）。既にある `SessionStart`（`cloud-setup.sh`）の配列に `pr-status.sh` の 1 件を足し、`PreToolUse` を新しく足す。`python` が無い環境（`python3` だけ）では `python3` に読み替える。
+
+**Windows（ローカル）**: Python の標準入出力と `subprocess` の既定は cp932 なので、`guard-bash.py` は標準入出力と `git`・`gh` の出力を UTF-8 で読み書きする（cp932 のままだと、日本語を含む差分の読み取りに失敗して push の前のゲートの判定が飛び、止める理由が文字化けする）。`python3` が Microsoft Store の入口（実体がない）のことがあるので、`ci-loop-stop.sh` は `python3` が動かなければ `python` を使う。
 
 ```json
 {

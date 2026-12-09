@@ -821,8 +821,12 @@ def protected_writes(cmd: str) -> list[str]:
     return scan.hits
 
 
+# Windows の既定（cp932）で読むと、日本語を含む差分の読み取りに失敗してゲートの判定が飛ぶ。
+UTF8 = {"encoding": "utf-8", "errors": "replace"}
+
+
 def run(*args: str) -> str:
-    return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=60).stdout.strip()
+    return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=60, **UTF8).stdout.strip()
 
 
 def deny(message: str) -> None:
@@ -860,7 +864,7 @@ def changed_files(gatelib):
 
 
 def show(ref: str, path: str):
-    r = subprocess.run(["git", "show", f"{ref}:{path}"], cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run(["git", "show", f"{ref}:{path}"], cwd=ROOT, capture_output=True, text=True, **UTF8)
     return r.stdout if r.returncode == 0 else None
 
 
@@ -877,7 +881,7 @@ def check_gate(cmd: str) -> None:
     try:
         raw = subprocess.run(
             ["gh", "api", f"repos/{REPO}/pulls?state=open&head={REPO.split('/')[0]}:{branch}"],
-            cwd=ROOT, capture_output=True, text=True, timeout=30)
+            cwd=ROOT, capture_output=True, text=True, timeout=30, **UTF8)
         prs = json.loads(raw.stdout) if raw.returncode == 0 else None
     except (OSError, ValueError, subprocess.TimeoutExpired):
         prs = None
@@ -898,6 +902,8 @@ def check_gate(cmd: str) -> None:
 
 
 def main() -> None:
+    for stream in (sys.stdin, sys.stdout, sys.stderr):  # Claude Code は UTF-8 で読み書きする
+        stream.reconfigure(encoding="utf-8", errors="replace")
     try:
         data = json.load(sys.stdin)
     except ValueError:

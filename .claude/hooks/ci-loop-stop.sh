@@ -25,8 +25,10 @@ pr="$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$branch" \
 IFS=$'\t' read -r number head_sha needs_human <<<"$pr"
 [ "$needs_human" = "true" ] && exit 0
 
+# Windows の python3 は Microsoft Store の入口（実体がなく、終了コード 49）のことがあるので、動くものを選ぶ
+py=python3; "$py" -c '' 2>/dev/null || py=python
 block() {
-  printf '{"decision":"block","reason":%s}\n' "$(printf '%s' "$1" | python3 -I -c 'import json,sys; print(json.dumps(sys.stdin.read(), ensure_ascii=False))')"
+  printf '{"decision":"block","reason":%s}\n' "$(printf '%s' "$1" | "$py" -I -c 'import json,sys; sys.stdin.reconfigure(encoding="utf-8"); print(json.dumps(sys.stdin.read()))')"
   exit 0
 }
 
