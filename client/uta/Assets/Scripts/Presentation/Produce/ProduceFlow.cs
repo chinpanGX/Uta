@@ -1,4 +1,4 @@
-﻿﻿using System;
+﻿using System;
 using Cysharp.Threading.Tasks;
 using UnityScreenNavigator;
 using ISceneNavigator = Uta.Client.Application.Navigation.ISceneNavigator;

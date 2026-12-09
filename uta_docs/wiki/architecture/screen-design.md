@@ -253,7 +253,7 @@ Unity のシーン（`.unity`）は機能の単位で 4 つに分ける。画面
 
 ### 画面 6/6（レッスン・試験・試験結果・プロデュース結果。2026-12-08。[計画](../../plans/2026-11-03-client-screens-lesson.md)）
 
-- **DtoFactory**: `LessonDtoFactory`・`LessonCardDtoFactory`・`DeckListDtoFactory`・`ExamResultDtoFactory`・`ProduceResultDtoFactory`。画面 5/6 と同じく Presentation で `MemoryDatabase` を直接読み、ルートのスコープにシングルトンで登録する。Presenter は登録しない
+- **DtoFactory**: `LessonDtoFactory`・`LessonCardDtoFactory`・`DeckListDtoFactory`・`ExamResultDtoFactory`・`ProduceResultDtoFactory`。`MemoryDatabase` は直接読まず、カードの表示は `SkillCardRowDtoFactory`（画面 5/6）を `LessonCardDtoFactory` 経由で使い、プレイヤーLv は `PlayerLevelCatalog` から求める。ルートのスコープにシングルトンで登録する。Presenter は登録しない
 - **View の IF**: P3 3.2 の表と違い、`Set(<画面>ViewDto)` にまとめた
 - **確かめた範囲**: EditMode のテスト（629 件）。PlayMode のテスト 4 件（`ProduceShortestScenarioTests`（`Server`。最短のプロデュースを結果からホームまで通す）を含む。ローカルのサーバーで実行）。Windows の IL2CPP での通しは未確認
 - **計画とのズレ**: `ProduceResultPresenter` は `disposed` を持たない（`GoHomeAsync` が `await` のあとに何にも触らないため）。PlayMode のテストの `TryClick` は、いずれかのコンテナーが遷移中なら押さない（Push の途中のページで「ホームへ」を押すと、破棄済みの `PageContainer` に Push の続きが触って落ちたため）。ほかは無し
