@@ -32,11 +32,11 @@ namespace Uta.Shared.Contracts.Player
         [Key(3)]
         public int GachaCurrency { get; }
 
-        /// <summary>プロデュース未実装の間は常に false。</summary>
+        /// <summary>進行中のプロデュースがあるか。このサインインで古いプロデュースを破棄したときは、破棄した後の値（false）。</summary>
         [Key(4)]
         public bool HasActiveProduce { get; }
 
-        /// <summary>プロデュース未実装の間は常に false。</summary>
+        /// <summary>このサインインで、版（アプリ・状態・ルール）が今と違う進行中のプロデュースを破棄したか。</summary>
         [Key(5)]
         public bool DiscardedProduce { get; }
 
