@@ -1035,3 +1035,5 @@ PlayMode（タスク 5）: `ProduceShortestScenarioTests.ShortestScenario_SkipOn
 | タスク | コミット | ズレ・確認できていないこと |
 |---|---|---|
 | 計画 | d4a9f40・9393bf2 ほか | 本文を week のブランチのコードに合わせて書き直した（2026-12-05）。レビュー: 実装可能性 2 回目で「はい」、整合性 2 回目の Important 2 件（計画を `done` にする時期、索引の読み替えの節の記述）を直した（3 回目は出していない）。Minor のうち未対応: 3.7 の「バージョンが変わったため」のダイアログの分岐は実際には出ない見込み（残しても害が無い）、タスク 4a・4b の確かめ方は EditMode だけで、画面の流れはタスク 5 の PlayMode でまとめて確かめる、タスク 3・4a の大きさ |
+| 1 | db4bd45 | ズレなし。**クラウド（Unity なし）で実装。`unity recompile`・EditMode の全件は未実行**。代わりに、Unity に依存しないクライアントのコードを .NET 10 の仮のプロジェクトで組み、`DisplayTextLessonTests` 8 件・`LessonCardDtoFactoryTests` 4 件を NUnit で回して 12 件とも通った（2026-12-09）。コミットメッセージの「型チェックでエラー 0」は、仮のプロジェクトの誤り（ファイルが組み込まれていなかった）で、実際には確かめていなかった。上の 12 件の実行で置き換える。`.meta` はクラウドで作った（GUID は乱数） |
+| 2 | （このコミット） | ズレなし。P3 の骨格のフィールド名は 3.6 のコメントと同じ。**View（`LessonPage` など）は UnityEngine に依存するので、クラウドでは組めない。`unity recompile`・`PrefabContractTests`・`ProducePrefabTests` は未実行**。View の IF 4 つは .NET の仮のプロジェクトで組めた |
