@@ -28,6 +28,7 @@
 | 計画→実装→検証→マージの流れ、自動マージのゲート、人に返す方法 | `uta_docs/wiki/architecture/dev-workflow.md`（[ADR 0025](uta_docs/wiki/decisions/0025-agent-automerge-gate.md)） |
 | PR を出した後、CI（ゲート）の結果を受け取って直す・人に返す | `.claude/skills/uta-ci-loop/SKILL.md`（Stop hook `.claude/hooks/ci-loop-stop.sh` が、CI の失敗が残ったまま止まるのを防ぐ）。Bash の前の `guard-bash.py`（禁止の操作と push の前のゲート）・開始時の `pr-status.sh` は dev-workflow.md 7.1 |
 | 実装計画を書く | `.claude/skills/uta-plan/SKILL.md`（ready・PR まで）と `uta_docs/plans/README.md`（計画の書式。[ADR 0024](uta_docs/wiki/decisions/0024-verification-first-reviews.md)） |
+| ready の計画を続けて自動で実装する（1 本ずつ新しいセッション） | `python -I tools/agent_loop.py`（選ぶ計画・向き先・止まる条件は dev-workflow.md 5.2。任せる計画に `auto: true` を付ける） |
 | 計画を実装する、実装を Sonnet に任せる | `.claude/skills/uta-implement/SKILL.md`（タスクの受け渡し・確かめ・ズレの反映・done まで。実装担当は `.claude/agents/uta-implementer.md`） |
 | 設計書（wiki の仕様ページ・実装計画・raw の設計・ADR の案）をレビューに出す | `.claude/skills/requesting-design-review/SKILL.md`（観点ごとのチェックリストは `lenses/`、レビュー担当の Goldfish は `.claude/agents/uta-goldfish-*.md`） |
 | wiki を点検する（Lint）、ページや ADR を足した・消した、マージした後 | `.claude/skills/linting-wiki/SKILL.md`（リンク切れ・目次（README）への登録・frontmatter・ADR の番号をスクリプトで点検） |
