@@ -48,6 +48,7 @@ client/uta/Assets/Scripts/Bootstrap/ServerEndpoint.cs
 client/uta/Assets/Tests/EditMode/ServerEndpointTests.cs*
 uta_docs/wiki/architecture/build-ci.md
 uta_docs/wiki/architecture/repository-layout.md
+uta_docs/wiki/architecture/master/masterdata-pipeline.md
 uta_docs/wiki/architecture/unity7-evaluation.md
 uta_docs/wiki/overview/game-spec.md
 ```
@@ -68,6 +69,7 @@ uta_docs/wiki/overview/game-spec.md
 ```gate-wiki
 uta_docs/wiki/architecture/build-ci.md
 uta_docs/wiki/architecture/repository-layout.md
+uta_docs/wiki/architecture/master/masterdata-pipeline.md
 uta_docs/wiki/architecture/unity7-evaluation.md
 uta_docs/wiki/overview/game-spec.md
 ```
@@ -95,6 +97,7 @@ uta_docs/wiki/overview/game-spec.md
 | 作成 | `Assets/Tests/EditMode/ServerEndpointTests.cs`（`.meta` は Unity が作る） | 5.2 | 1 |
 | 変更 | `uta_docs/wiki/architecture/build-ci.md` | 冒頭・4章・5.1・5.3・6章を LAN に合わせる（タスク 2）、冒頭と 3章を結果に直す（タスク 5） | 2・5 |
 | 変更 | `uta_docs/wiki/architecture/repository-layout.md` | 7章・8章の表・11.1 を結果に合わせる | 5 |
+| 変更 | `uta_docs/wiki/architecture/master/masterdata-pipeline.md` | 8章の表の Android の状態 | 5 |
 | 変更 | `uta_docs/wiki/architecture/unity7-evaluation.md` | 2章の表に Android の結果を足す | 5 |
 | 変更 | `uta_docs/wiki/overview/game-spec.md` | 完了条件 7 の記述と、順 8 の行 | 5 |
 
@@ -166,8 +169,8 @@ public static class ServerEndpoint
    8. 手元の PC（同じ LAN）から `Test-NetConnection <サブ PC の IP> -Port 5000` の `TcpTestSucceeded` が `True` になることを確かめる
 2. 手順 1 の結果を見て、[build-ci.md](../wiki/architecture/build-ci.md) を直す:
    - 冒頭: 「実装計画は [plans/2026-11-11-android-smoke.md](…)」の後に「と plans/2026-12-09-android-lan-smoke.md へのリンク（LAN 内のサーバーにつなぐ）」を足す
-   - 4章: 「接続先（サブ PC の LAN の IP）の渡し方、…計画で決める（6章）」の箇条を、決めたこと 4（Android は `ServerEndpoint.LanServerUrl` の定数。IP が変わったら書き換えて APK を作り直す）に直す。「（2026-11-16 の案。使わない）」の `adb reverse` の箇条は消す。`-uta-server-url` の箇条の「（…LAN の IP の渡し方は上の計画で決める）」を「（Android の接続先は `LanServerUrl`）」に直す。h2c の箇条の「計画のタスク 4 で確かめる」を「LAN 内のサーバーにつなぐ計画のタスク 3 で確かめる」に直す。アカウントのファイルの箇条の `account-http___localhost_5000.dat` を、決めたこと 5 のファイル名に直す。サブ PC の起動の手順（上の 1 の 2〜8。ファイアウォールの規則とプロファイルを含む）を「### 4.1 サブ PC でのサーバーの起動」として 4章の末尾に足す
-   - 5.1: 手順 1 を「サブ PC でサーバーを起動する（4.1 の手順 3・7）」に、手順 2 を `adb install -r <APK>`・`adb shell pm clear com.chinpangx.uta` だけに（`adb reverse` を消す）直す。冒頭の注記（「下の手順 1・2 のサーバーの起動と接続（`adb reverse`）は 2026-11-16 の案のもので、…書き直す」）を消す
+   - 4章: 「接続先（サブ PC の LAN の IP）の渡し方、…計画で決める（6章）」の箇条を、決めたこと 4（Android は `ServerEndpoint.LanServerUrl` の定数。IP が変わったら書き換えて APK を作り直す）に直す。「（2026-11-16 の案。使わない）」の `adb reverse` の箇条は消す。`-uta-server-url` の箇条の「（…LAN の IP の渡し方は上の計画で決める）」を「（Android の接続先は `LanServerUrl`）」に直す。h2c の箇条の「計画のタスク 4 で確かめる」を「LAN 内のサーバーにつなぐ計画のタスク 3 で確かめる」に直す。アカウントのファイルの箇条の `account-http___localhost_5000.dat` を、決めたこと 5 のファイル名に直す。サブ PC の起動の手順（上の 1 の 2〜8。ファイアウォールの規則とプロファイルを含む）を「### 4.1 サブ PC でのサーバーの起動」として 4章の末尾に足す。4.1 の番号は 1 から振り直す（上の 1 の 2 → 4.1 の 1、…、8 → 7。PostgreSQL の起動 `docker compose … up` が 4.1 の手順 2、サーバーの起動 `dotnet run … --urls …` が 4.1 の手順 6）
+   - 5.1: 手順 1 を「サブ PC でサーバーを起動する（4.1 の手順 2・6）」に、手順 2 を `adb install -r <APK>`・`adb shell pm clear com.chinpangx.uta` だけに（`adb reverse` を消す）直す。冒頭の注記（「下の手順 1・2 のサーバーの起動と接続（`adb reverse`）は 2026-11-16 の案のもので、…書き直す」）を消す
    - 6章: 「実機に LAN 内のサーバーの接続先を渡す方法（…）」の行を消す（決まったため）
    - `python3 -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0
 
@@ -184,7 +187,7 @@ android-smoke の計画で後へ回したタスク 4 の下書きを、この計
 4. ビルドする（`run_in_background`。初回は Library の作成と Android のインポートで長い）:
    `<Unity> -batchmode -nographics -projectPath C:/Work/Uta-wt/build-android/client/uta -buildTarget Android -executeMethod Uta.Client.Editor.BuildCommands.BuildAndroidIl2Cpp -logFile <スクラッチパッド>/android-build.log`
    終了コード 0 と `C:/Work/Uta-wt/build-android/client/uta/Build/Android/Uta.apk` ができたことを確かめる。ビルドのあと `git -C C:/Work/Uta-wt/build-android status --short` に出たファイルは、消さずに実装メモに書く（ビルド用の worktree のものはコミットしない）
-5. ユーザーに、サブ PC でサーバーを起動してもらう（[build-ci.md](../wiki/architecture/build-ci.md) 4.1 の手順 3・7。タスク 2 で書いたもの）。端末とサブ PC が同じ Wi-Fi にいることも確かめてもらう
+5. ユーザーに、サブ PC でサーバーを起動してもらう（[build-ci.md](../wiki/architecture/build-ci.md) 4.1 の手順 2・6。タスク 2 で書いたもの）。端末とサブ PC が同じ Wi-Fi にいることも確かめてもらう
 6. `"$ADB" install -r C:/Work/Uta-wt/build-android/client/uta/Build/Android/Uta.apk`、`"$ADB" shell pm clear com.chinpangx.uta`、`"$ADB" logcat -c`。logcat を絞らずに `"$ADB" logcat > <スクラッチパッド>/android-logcat.txt` で背面で取り始める（クラッシュの行は `Unity` のタグに出ないため）。`adb reverse` は実行しない
 7. ユーザーに、[build-ci.md](../wiki/architecture/build-ci.md) 5.1 の手順 4 を頼む。終わったら知らせてもらい、進行役が `"$ADB" shell am force-stop com.chinpangx.uta`（手順 5）を実行してから、手順 6 を頼む。終わったら、`AskUserQuestion` で 2 つ聞く: 「手順 4・6 でエラーのダイアログが出ましたか」（出なかった／出た）、「手順 4 でガチャの結果が表示されましたか」（表示された／されなかった）
 8. logcat を止め、5.1 の「通ったとみなすもの」を確かめる。接続先が `LanServerUrl` だと分かる行が logcat にあれば実装メモに写す（無ければ「ログに無い」と書く。ログを足すコードは書かない）
@@ -217,11 +220,12 @@ android-smoke の計画で後へ回したタスク 5 の下書きを、この計
 
 ### タスク 5: 結果を wiki に記録する（進行役）
 
-1. [unity7-evaluation.md](../wiki/architecture/unity7-evaluation.md)（`updated` を実施日に）。3.3 の「**Android / iOS** の実機ビルド（Android は、LAN 内のサーバーにつないで確かめる。…）」と、5章の「Android / iOS の実機ビルド（3.3）。…Android は LAN 内のサーバーにつないで確かめる…」を、Android は確かめた（<実施日>。2章）として iOS だけを残す形に直す。3.3 の「Managed Stripping を上げたとき・iOS / Android での VContainer」の項目は、既定の Stripping の Android で通ったなら「（既定の Stripping の Windows・Android の IL2CPP では通った）」に直す。2章の表の末尾に 2 行足す（日付は実施日）:
+1. [unity7-evaluation.md](../wiki/architecture/unity7-evaluation.md)（`updated` を実施日に）。3.3 の「**Android / iOS** の実機ビルド（Android は、LAN 内のサーバーにつないで確かめる。…）」と、5章の「Android / iOS の実機ビルド（3.3）。…Android は LAN 内のサーバーにつないで確かめる…」を、Android は確かめた（<実施日>。2章）として iOS だけを残す形に直す。3.3 の「Managed Stripping を上げたとき・iOS / Android での VContainer」の項目は、既定の Stripping の Android で通ったなら「（既定の Stripping の Windows・Android の IL2CPP では通った）」に直す。2章の表の末尾に 2 行足す（列は表の既存の列に合わせる。日付は実施日）:
    - 項目「Android の実機（IL2CPP・arm64）のスモーク。LAN 内のサブ PC のサーバーに h2c でつなぎ、起動 → サインアップ → ガチャ単発 → 再起動 → サインイン」、結果（端末の機種名・Android の版と、5.1 の「通ったとみなすもの」の結果）、方法「手動（build-ci.md 5.1 へのリンク）」
    - 項目「Test Runner の Android のプレイヤー実行と、IL2CPP の計算の一致（`SharedDomainReplay`）」、結果（`<test-run>` の件数と `platform=`）、方法「バッチモードの `-runTests -testPlatform Android`（build-ci.md 5.2 へのリンク）」
 2. [build-ci.md](../wiki/architecture/build-ci.md): 冒頭の「このページの状態」と 3章の「確かめていないもの」を、確かめた結果に直す（確かめたものは「確かめたもの」の箇条に移し、日付を付ける）。5.3 の最後の段落の「計算の一致は 5.2 の Windows の結果で代えた」の後に「。<実施日> に Android の実機で確かめた」を足す。`updated` を実施日に
-2a. [repository-layout.md](../wiki/architecture/repository-layout.md)（`updated` を実施日に）: 7章の「Android は LAN 内のサーバーにつないで確かめる」を「Android は <実施日> に LAN 内のサーバーにつないで確かめた」に直す。8章の表の 2 行（`shared/` の `file:` 取り込みの行と、MasterMemoryAddons のバイナリの行）の「未確認: Android・iOS」「Android・iOS は未確認」を、Android で確かめた結果（タスク 3 のスモークで通ったなら「Android（IL2CPP）でも通った（<実施日>）。iOS は未確認」）に直す。11.1 の「接続先の渡し方は LAN 内のサーバーにつなぐ計画で決める」を「Android の接続先は `ServerEndpoint.LanServerUrl`（build-ci.md 4章へのリンク）」に直す
+2b. [masterdata-pipeline.md](../wiki/architecture/master/masterdata-pipeline.md)（`updated` を実施日に）: 8章（アドオンの改善バックログ）の表の「Unity での読み込みの確認」の行の状態の列の「Android・iOS は未確認」を、タスク 3 のスモークで通ったなら「Android の IL2CPP のプレイヤーでも確認済み（<実施日>）。iOS は未確認」に直す
+2a. [repository-layout.md](../wiki/architecture/repository-layout.md)（`updated` を実施日に）: 7章の「Android は LAN 内のサーバーにつないで確かめる」を「Android は <実施日> に LAN 内のサーバーにつないで確かめた」に直す。8章の表の 2 行（`shared/` の `file:` 取り込みの行と、MasterMemoryAddons のバイナリの行）の「**未確認**: Android・iOS」「Android・iOS は未確認」を、Android で確かめた結果（タスク 3 のスモークで通ったなら「Android（IL2CPP）でも通った（<実施日>）。iOS は未確認」）に直す。11.1 の「接続先の渡し方は LAN 内のサーバーにつなぐ計画で決める」を「Android の接続先は `ServerEndpoint.LanServerUrl`（build-ci.md 4章へのリンク）」に直す
 3. [game-spec.md](../wiki/overview/game-spec.md)（`updated` を実施日に）: 完了条件の表の下の dev 環境の項の「Android の実機の確かめ（条件 7 の残り）は、デプロイを待たず、LAN 内のサブ PC のサーバーにつないで行う」を「…つないで行った（<実施日>）」に直す。完了条件 7 の確かめ方の列の「Android の実機（スモークと一致）は、LAN 内のサブ PC のサーバーにつないで確かめる（…）」を、「Android の実機（スモークと一致）は、<実施日> に LAN 内のサブ PC のサーバーにつないで確かめた（build-ci.md 5章へのリンク）」に直す。「実装計画の単位と順」の順 8 の行の「（2026-11-17。Android の実機はクラウド化の後に回した）」の後に「。<実施日> に Android の実機で確かめた（この計画へのリンク）」を足す
 4. この計画を `status: done` にし、`updated` を実施日にする
 5. `python3 -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0（リンクは、書き込むページからの相対パスで書く）
