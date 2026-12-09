@@ -29,6 +29,8 @@ title: 実装計画: <件名>
 status: draft | ready | in-progress | done
 updated: YYYY-MM-DD
 spec: <仕様ページへの相対パス（複数なら並べる）>
+auto: true                 # 任意。連続実行（tools/agent_loop.py）に任せてよい
+after: <前提の計画のファイル名>, ...  # 任意。auto のとき、先に done になる計画
 ---
 ```
 
@@ -36,6 +38,8 @@ spec: <仕様ページへの相対パス（複数なら並べる）>
 - `ready`: 設計書のレビュー（`requesting-design-review`）を通った。実装に渡してよい。0章の 4 項目がないと、ゲートが通さない
 - `in-progress`: 実装している
 - `done`: 実装が終わり、仕様とのズレを wiki に反映した
+- `auto: true`: 人が付ける。人の作業（実機・手で遊ぶ確認・仕様の判断）が要らず、無人のセッションで最後まで進められる計画だけに付ける。付いた計画は `ready` になると連続実行が拾う（[dev-workflow.md](../wiki/architecture/dev-workflow.md) 5.2）
+- `after:` は `auto` のときに読む。前提の計画のファイル名をカンマで並べる。前提がすべて `done` になるまで選ばない
 
 ## 計画のブランチと PR（流れ）
 
