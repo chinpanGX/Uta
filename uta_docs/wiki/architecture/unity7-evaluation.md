@@ -1,7 +1,7 @@
 ---
 title: Unity 7 の検証結果
 status: draft
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Unity 7 の検証結果
@@ -72,7 +72,7 @@ ILLink: error IL1040: Type 'System.IAsyncDisposable' reference could not be reso
 - **`ErrorDialogView`（いまのシーンの `DialogOpener`。`-uta-quit-after-check` では自動で閉じる）が自動で閉じる経路**: `ApiCore` を通る呼び出しが失敗する場面を作れず（サーバーを止めると端末の認証が先に失敗する）、通っていない
 - ~~`PlayerGateway` が `ApiResult` の失敗を `Failure` に直す経路~~ → 2026-11-08 に、`PlayerUseCase`（`PlayerGateway` の後継）が `ApiResult` の失敗を `InvalidOperationException` に直す経路と、`PLAYER_NOT_CREATED` を受けてサインアップし直す経路を、偽の `IPlayerService`（`Tests/EditMode/Fakes/FakePlayerService.cs`。失敗は基盤の `FakeRpcErrors.ApiFailureResult<T>`）を使う EditMode のテスト（`PlayerUseCaseTests`）で確かめられるようになった（EditMode の全体 102 件が成功）。偽物は `ApiCore` を通らないので、`WithHandledCodes` のコードを `ApiCore` が共通ハンドラーに回さないことは、このテストでは確かめない
 - **エラー詳細のトレーラー**（`ErrorInfo`・`grpc-status-details-bin`）が YetAnotherHttpHandler・IL2CPP で届くか。この計画の RPC は `ErrorInfo` を付けない
-- **Android / iOS** の実機ビルド（Android は、サーバーのクラウド化の後に回した。2026-11-17。ユーザーの判断。[build-ci.md](build-ci.md) 4章）
+- **Android / iOS** の実機ビルド（Android は、LAN 内のサーバーにつないで確かめる。2026-12-09。ユーザーの判断。[build-ci.md](build-ci.md) 4章）
 - **Managed Stripping を上げたとき・iOS / Android での VContainer のコンストラクター注入**（リフレクション。既定の Stripping の Windows IL2CPP では通った）。`[Preserve]`・`link.xml`・VContainer の Source Generator のどれかが要りうる
 - **MasterMemory・MasterMemoryAddons**（2026-11-01 に[別の計画](../../plans/2026-11-01-masterdata-unity.md)で入れた。Windows の Editor で読み込みを確認。IL2CPP・実機は未確認）
 - UnityScreenNavigator は基盤の `Runtime/ChinpanGX`（`ScreenNavigator`）を画面に使った（上の表。2026-11-08）。Supplement は使っていない
@@ -189,6 +189,6 @@ Unity Hub に `a12` が無く、`a23` で開いてプロジェクトが上がっ
 
 ## 5. 次にやること
 
-- Android / iOS の実機ビルド（3.3）。Android の手順と決めごとは [build-ci.md](build-ci.md)、Android はサーバーのクラウド化の後に回す（[build-ci.md](build-ci.md) 4章）
+- Android / iOS の実機ビルド（3.3）。Android の手順と決めごとは [build-ci.md](build-ci.md)、Android は LAN 内のサーバーにつないで確かめる（[build-ci.md](build-ci.md) 4章）
 - 3.3 の `ApiCore` の再送・エラー詳細のトレーラーの IL2CPP の確認
 - `7000.0.0a23` 以降への版上げ（3.4）。MessagePack-CSharp の C# 14 の問題を片付けてから

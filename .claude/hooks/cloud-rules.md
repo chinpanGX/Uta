@@ -19,4 +19,5 @@
 - 固定の worktree（`tools/worktree-pool.sh`）は使わない
 - **PR は `gh pr create` で作れない**（GraphQL が拒否される）。Web の画面の Create PR を使うか、`gh api repos/chinpanGX/Uta/pulls -f title=... -f body=... -f head=<ブランチ> -f base=<base>` を使う。`gh pr` のほかのコマンドも同じなので、`gh api` の REST に読み替える。積み PR のルールは同じ
 - タグの push とブランチの削除はできない。リリース（`release` スキル）はローカルで行う
+- 自動マージの予約は `gh api -X PUT repos/chinpanGX/Uta/pulls/<番号>/ccr/auto_merge -f merge_method=squash`（[dev-workflow.md](../../uta_docs/wiki/architecture/dev-workflow.md) 5章）
 - 計画を `ready` にしたら、push して PR を出す。計画に、Unity でしか確かめられない手順をその旨書く（`uta_docs/plans/README.md`）

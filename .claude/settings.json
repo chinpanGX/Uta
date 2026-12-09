@@ -5,6 +5,46 @@
       "mcp__ccd_turn__wrap_up",
       "Bash(dotnet build *)",
       "Bash(dotnet test *)"
+    ],
+    "deny": [
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:main)",
+      "Bash(git push *:main *)",
+      "Bash(git push *HEAD:refs/heads/main*)",
+      "Bash(git push *:refs/heads/main*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push *--force-with-lease*)",
+      "Bash(git push * +*)",
+      "Bash(git push --mirror*)",
+      "Bash(git push * --mirror*)",
+      "Bash(gh pr merge *--admin*)",
+      "Bash(gh pr merge * --auto=false*)",
+      "Bash(gh ruleset *)",
+      "Bash(gh api *rulesets*)",
+      "Bash(gh api *branches/*/protection*)",
+      "Bash(gh api -X PATCH repos/chinpanGX/Uta)",
+      "Bash(gh api -X PATCH repos/chinpanGX/Uta *)",
+      "Bash(gh api --method PATCH repos/chinpanGX/Uta)",
+      "Bash(gh api --method PATCH repos/chinpanGX/Uta *)",
+      "Bash(gh api *actions/permissions*)",
+      "Bash(gh api *actions/workflows/*/disable*)",
+      "Bash(gh workflow disable*)",
+      "Bash(gh api *labels/needs-human*)",
+      "Bash(gh pr edit *--remove-label*needs-human*)",
+      "Bash(gh issue edit *--remove-label*needs-human*)",
+      "Bash(gh label delete*)",
+      "Bash(gh api -X DELETE *labels*)",
+      "Edit(**/.github/workflows/**)",
+      "Write(**/.github/workflows/**)",
+      "Edit(**/tools/gate/**)",
+      "Write(**/tools/gate/**)",
+      "Edit(**/.claude/settings.json)",
+      "Write(**/.claude/settings.json)"
     ]
   },
   "hooks": {
@@ -16,6 +56,28 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/cloud-setup.sh\"",
             "timeout": 600
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pr-status.sh\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.py\"",
+            "timeout": 90
           }
         ]
       }

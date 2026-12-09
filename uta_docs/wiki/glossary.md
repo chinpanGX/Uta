@@ -1,7 +1,7 @@
 ---
 title: 用語集
 status: draft
-updated: 2026-11-09
+updated: 2026-12-09
 ---
 
 # 用語集
@@ -136,7 +136,7 @@ updated: 2026-11-09
 | ULID | 時刻順に並ぶ一意な ID。サーバーが発行する ID に使う（マスタの ID は `int`） | [repository-layout](architecture/repository-layout.md) 10.1 |
 | 日付の更新 | 日ごとの区切り。12:00 JST | 同 10.2 |
 | Testcontainers | テストのときに Docker でコンテナ（PostgreSQL など）を立ち上げるライブラリ。サーバーの結合テストに使う | [repository-layout](architecture/repository-layout.md) 10.4 |
-| dev 環境 | Google Cloud にデプロイした確認用の環境（Cloud Run + Cloud SQL）。本番環境は分けない | [repository-layout](architecture/repository-layout.md) 11章 |
+| dev 環境 | Google Cloud にデプロイした確認用の環境（Cloud Run + Cloud SQL）。本番環境は分けない。ほかの人に触ってもらうときに作る（実機の確認は LAN 内のサーバーで行う。2026-12-09） | [repository-layout](architecture/repository-layout.md) 11章 |
 | マスタの日時 | `string` の `yyyy-MM-dd HH:mm:ss`（JST） | 同 10.2 |
 | `xoshiro256**` | Shared.Domain で使う決定的な疑似乱数（64 ビット。xorshift の後継） | 同 10.3 |
 | 万分率 / 千分率 / パーセント表記 | 小数を整数で持つための単位。確率は万分率、カードの効果の倍率はパーセント、0.1% 刻みが要る値（評価・スコアボーナスの係数、パラメータボーナス）は千分率（2026-10-31） | マスタは小数を扱わない |
@@ -145,6 +145,15 @@ updated: 2026-11-09
 | 入力待ち | プレイヤーの操作を待つ地点。サーバーは入力待ちから次の入力待ちまでを1回で処理して保存する | 同 2章 |
 | 操作番号 | セッションの操作の記録に付ける 0 からの連番。要求に「次の操作番号」を入れ、古い要求を拒否する | 同 5章 |
 | カードのインスタンス ID | セッションの中だけで使うカードの連番（`int`）。同じカードの2枚を区別する | 同 5章 |
+| ゲート | PR を自動マージしてよいかを機械で判定する GitHub Actions の必須のチェック。`build-test`（ビルド・テスト・受け入れ条件）と `gate`（4 項目・範囲・wiki の差分・人に返す変更）の 2 つ | [dev-workflow](architecture/dev-workflow.md) 3章。[ADR 0025](decisions/0025-agent-automerge-gate.md) |
+| 自動マージの予約 | PR を作ったエージェントが、ゲートが通ったら GitHub が squash でマージするよう予約すること（`gh pr merge --auto --squash`） | [dev-workflow](architecture/dev-workflow.md) 5章 |
+| 4 項目（ゲートの） | 実装計画の 0章に必須の、受け入れ条件・変更してよい範囲・止まる条件・wiki・ADR の更新対象。決まった名前のコードブロック（` ```gate-* `）で書く | [dev-workflow](architecture/dev-workflow.md) 2章。[テンプレート](../plans/0000-template.md) |
+| 受け入れ条件 | 実行すれば合否が出るコマンド（` ```gate-accept `）。CI で回せないものは `local:` を付ける | [dev-workflow](architecture/dev-workflow.md) 2章 |
+| 変更してよい範囲 | PR が変えてよいファイルの glob（` ```gate-scope `）。外を変えたら自動マージしない | 同 |
+| 止まる条件 | 当てはまったらマージせず人に返す条件（` ```gate-stop `） | 同 4章 |
+| needs-human | 人の判断が要る PR に付けるラベル。付いている間ゲートは通らず、外すのは人だけ | 同 3.1・4章 |
+| 人に返す | 止まる条件に当たった PR を、マージせず `needs-human` を付けて人の判断に回すこと | 同 4章 |
+| 自動マージ | ゲート（`build-test`・`gate`）が両方通った PR を、予約に従って GitHub が squash でマージすること。人の承認は要らない（ルールセットの承認は 0 件） | 同 5章 |
 
 ## 置き換え対象の仮称（ADR 0001）
 

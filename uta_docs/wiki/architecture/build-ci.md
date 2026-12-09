@@ -1,16 +1,16 @@
 ---
 title: ビルドと実機の確かめ方
 status: draft
-updated: 2026-11-17
+updated: 2026-12-09
 ---
 
 # ビルドと実機の確かめ方
 
-[repository-layout.md](repository-layout.md) 7章（ビルド・CI）の実体。いまは手で回すビルドと、実機での確かめ方だけを書く。CI は未実装（7章の「これから作るもの」）。確かめた結果は [unity7-evaluation.md](unity7-evaluation.md) に書き、このページには手順と決めごとを書く。
+[repository-layout.md](repository-layout.md) 7章（ビルド・CI）の実体。いまは手で回すビルドと、実機での確かめ方だけを書く。サーバーと shared/ の CI と自動マージのゲートは [dev-workflow.md](dev-workflow.md)。Unity は CI で回さない。確かめた結果は [unity7-evaluation.md](unity7-evaluation.md) に書き、このページには手順と決めごとを書く。
 
 MVP の完了条件 7（[game-spec.md](../overview/game-spec.md)「完了条件」）の確かめ方はこのページが正。実装計画は [plans/2026-11-11-android-smoke.md](../../plans/2026-11-11-android-smoke.md)。
 
-**このページの状態（2026-11-17）**: 2章の Windows の IL2CPP のビルドと、5.2 の Test Runner のプレイヤー実行（Windows）は今ある。3章の `BuildAndroidIl2Cpp` と `ProjectSettings.asset` の Android の設定は入れたが、Android のビルド・実機での確かめ（3〜5章の Android の部分）はまだ回していない。サーバーのクラウド化の後に回す（4章）
+**このページの状態（2026-11-17）**: 2章の Windows の IL2CPP のビルドと、5.2 の Test Runner のプレイヤー実行（Windows）は今ある。3章の `BuildAndroidIl2Cpp` と `ProjectSettings.asset` の Android の設定は入れたが、Android のビルド・実機での確かめ（3〜5章の Android の部分）はまだ回していない。LAN 内のサーバーにつなぐ計画で回す（4章）
 
 ## 1. 共通 [決定]
 
@@ -43,22 +43,23 @@ MVP の完了条件 7（[game-spec.md](../overview/game-spec.md)「完了条件�
 
 - `adb` は同梱の SDK の `platform-tools/adb.exe`（PATH には無い）。手順では `ADB="/c/Program Files/Unity/Hub/Editor/7000.0.0a12/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb.exe"` と置いて呼ぶ
 - 確かめたもの（2026-11-17。結果は [unity7-evaluation.md](unity7-evaluation.md) 2章）: Test Runner のプレイヤー実行（Windows の IL2CPP）
-- 確かめていないもの（サーバーのクラウド化の後の計画で確かめる）: Unity 7 Alpha の Android のビルド（Gradle・IL2CPP の arm64）、YetAnotherHttpHandler のネイティブ（`android-arm64` の `.so` はパッケージにある）、MasterMemory・VContainer・MessagePack の実機での動作、Managed Stripping の既定の値で落ちないか、**Test Runner の Android でのプレイヤー実行**（Test Framework 1.9.0 は、テスト用のプレイヤーを開発ビルドで作り、Android ではパッケージ名を `com.UnityTestRunner.UnityTestRunner` に変えて入れる。ソースを読んだだけ）
+- 確かめていないもの（LAN 内のサーバーにつなぐ計画で確かめる）: Unity 7 Alpha の Android のビルド（Gradle・IL2CPP の arm64）、YetAnotherHttpHandler のネイティブ（`android-arm64` の `.so` はパッケージにある）、MasterMemory・VContainer・MessagePack の実機での動作、Managed Stripping の既定の値で落ちないか、**Test Runner の Android でのプレイヤー実行**（Test Framework 1.9.0 は、テスト用のプレイヤーを開発ビルドで作り、Android ではパッケージ名を `com.UnityTestRunner.UnityTestRunner` に変えて入れる。ソースを読んだだけ）
 
-## 4. 実機からサーバーへの接続 [決定。2026-11-17。ユーザーの判断]
+## 4. 実機からサーバーへの接続 [決定。2026-12-09。ユーザーの判断]
 
-- Android の実機は、サーバーをクラウド（dev 環境。[repository-layout.md](repository-layout.md) 11章）に置いてからつなぐ。2026-11-16 に決めた `adb reverse` でローカルのサーバーにつなぐ方式（下の箇条）は使わない。接続先の渡し方は、クラウド化の後の計画で決める（6章）
+- Android の実機は、**LAN 内のサブ PC で動かすサーバーに、同じ Wi-Fi から LAN の IP でつなぐ**。インターネットには公開しない（ルーターのポートを開けない。サブ PC のファイアウォールで、サーバーのポートを LAN にだけ開ける）。dev 環境（Cloud Run。[repository-layout.md](repository-layout.md) 11章）は、ほかの人に触ってもらうときに作る。比べた案と理由は [raw/2026-12-09-device-server-lan.md](../../raw/2026-12-09-device-server-lan.md)
+- （2026-11-17 の決定。置き換えた）サーバーをクラウド（dev 環境）に置いてからつなぐ
+- 接続先（サブ PC の LAN の IP）の渡し方、サブ PC でのサーバーの起動のしかた、5.1 の手順の書き直しは、LAN 内のサーバーにつなぐ計画で決める（6章）
 - （2026-11-16 の案。使わない）- USB でつなぎ、`adb reverse tcp:5000 tcp:5000` で、端末の `localhost:5000` を PC の `localhost:5000` に流す。クライアントの接続先は既定の `http://localhost:5000`（`ServerEndpoint`）のままで、コードは変えない。サーバーはローカルの手順（[CLAUDE.md](../../../CLAUDE.md)「ビルド・テスト・実行」）のまま起動する（外に公開しない・ファイアウォールを開けない）
-- Android では `-uta-server-url` の起動引数を渡す手段を作らない。dev 環境（Cloud Run）につなぐ手段は、dev 環境を作るときに決める（[repository-layout.md](repository-layout.md) 11章）
+- Android では `-uta-server-url` の起動引数を渡す手段を作らない（2026-11-16 の決定。LAN の IP の渡し方は上の計画で決める）
 - 平文の HTTP/2（h2c）: YetAnotherHttpHandler は Android の通信の仕組みを使わず自前のネイティブで通信するので、Android の平文の通信の制限（Network Security Config）にかからないと見込む（推測。計画のタスク 4 で確かめる）
-- `adb reverse` は USB を抜く・端末を再起動すると消える。スモークの前に毎回実行する
 - アカウントのファイルは `persistentDataPath` の `account-http___localhost_5000.dat`。最初からやり直すときは、アプリのデータを消す（`adb shell pm clear com.chinpangx.uta`）
 
 ## 5. 完了条件 7 の確かめ方
 
 ### 5.1 スモーク（起動 → ログイン → ガチャ 1 回）
 
-手動。端末を手で操作する。
+手動。端末を手で操作する。下の手順 1・2 のサーバーの起動と接続（`adb reverse`）は 2026-11-16 の案のもので、LAN 内のサーバーにつなぐ計画で書き直す（4章）。
 
 1. ローカルのサーバーを起動する（PostgreSQL・`migrate`・`dotnet run`）
 2. `adb install -r <APK>`、`adb shell pm clear com.chinpangx.uta`、`adb reverse tcp:5000 tcp:5000`
@@ -99,11 +100,11 @@ MVP の完了条件 7（[game-spec.md](../overview/game-spec.md)「完了条件�
 - 計算の一致: 5.2 の Windows の結果で代える
 - スモーク: `BuildWindowsIl2Cpp` で作った `Uta.exe` を引数なしで起動し、5.1 の 4〜6 を手で行う（5 はウィンドウを閉じる）。ログは `Player.log`
 
-代えるかどうかは、計画のスパイクの「止まる条件」に当たったときに、ユーザーが決める。2026-11-17 に、Android の端末が手元に無く、実機はクラウド化の後に回すと決めた（ユーザーの判断）。計算の一致は 5.2 の Windows の結果で代えた。スモークは Windows では代えない（Windows のクライアントの通しは完了条件 6 が受け持つ）
+代えるかどうかは、計画のスパイクの「止まる条件」に当たったときに、ユーザーが決める。2026-11-17 に、Android の端末が手元に無く、実機はクラウド化の後に回すと決めた（ユーザーの判断）。2026-12-09 に、クラウドではなく LAN 内のサーバーにつなぐと変えた（4章）。計算の一致は 5.2 の Windows の結果で代えた。スモークは Windows では代えない（Windows のクライアントの通しは完了条件 6 が受け持つ）
 
 ## 6. 未決事項
 
 - iOS の実機ビルド（[ADR 0006](../decisions/0006-adopt-unity-7-early.md)。Unity 7 の対応状況しだいの別の項目）
 - CI（[repository-layout.md](repository-layout.md) 7章）
-- dev 環境（Cloud Run）に実機からつなぐときの接続先の渡し方（4章）
+- 実機に LAN 内のサーバーの接続先を渡す方法（4章。LAN 内のサーバーにつなぐ計画で決める）
 - プロデュースの再生の IL2CPP の一致（5.2。MVP の後）

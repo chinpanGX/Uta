@@ -1,7 +1,7 @@
 ---
 title: 実装計画: client/ の画面 索引
 status: ready
-updated: 2026-12-05
+updated: 2026-12-08
 spec: ../wiki/overview/game-spec.md
 ---
 
@@ -28,6 +28,27 @@ spec: ../wiki/overview/game-spec.md
 
 [game-spec.md](../wiki/overview/game-spec.md)「実装計画の単位と順」の順 7（client/ の画面）は、10 本の計画に分けて実装する。このページは、10 本の順番と関係、各計画の「決めたこと」と「ユーザーの確認」（全件が 2026-11-07 にユーザーの推奨どおりの了承で解決した。5章）の要約、実装の前提と流れをまとめる。細部の正は各計画（要約と食い違ったら各計画が正）。方針の正は [screen-design.md](../wiki/architecture/screen-design.md) 7章（Prefab・Addressables・TextMeshPro）と 8章（シーン構成）、計画の進め方は [README](README.md)「計画のブランチと PR（流れ）」。
 
+## 0. ゲート（自動マージの判定）
+
+2026-12-08 に足した（[ADR 0025](../wiki/decisions/0025-agent-automerge-gate.md)）。この計画は索引で、これ自体を実装しない。各計画の実装の PR が、この索引の状態の列を直す（その範囲は各計画の 0.2 に入れる）。下の 4 項目は、この索引だけを直す PR のためのもの。
+
+```gate-accept
+python3 -I .claude/skills/linting-wiki/lint_wiki.py
+```
+
+```gate-scope
+uta_docs/plans/2026-11-07-client-screens-index.md
+```
+
+```gate-stop
+- 各計画の順番・前提を変える必要が出た（索引の 1章）
+- ユーザーの確認（5章）にない判断が要る
+```
+
+```gate-wiki
+none
+```
+
 ## 1. 順番と関係
 
 Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[SerializeField]` のフィールドだけ）を Editor のスクリプトで生成する。C# の計画（foundation〜lesson）は、その骨格に `IXxxView` の実装と Presenter・ユースケースを足す。フィールド名と Prefab の子の対応は Prefab の計画の表が正。
@@ -51,7 +72,7 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 - **[プレイヤー Lv の計画](2026-11-09-player-level-from-exp.md)は、順 6（owned）の実装の PR の後、順 8（formation）の実装ブランチを切る前に `main` へ入れる**（2026-11-09。ユーザーの判断。`PlayerEntity`・`ProduceResultResponse` から Lv を消すため。formation・lesson の計画の先頭に読み替えの節を足した）。この表の 10 本には入れない。実装の PR は owned の実装ブランチに積み（base `claude/client-screens-owned`）、owned が `main` に入ったら base を `main` に付け替える（その計画の「決めたこと」3a）
 - **順 0（基盤移行）と共通レスポンスは、P1〜P3 の後に `main` へ入る**（P1〜P3 は先に done になり `main` にマージされた。当初の「順 0 は P1 より前に `main` へ入れる」は満たせなくなった）。**順 0 → 共通レスポンスの順に、どちらも順 4（foundation）の実装ブランチを切る前に `main` へ入れる**（foundation も `ApiClient.Create` を変え、順 0 と共通レスポンスの読み替えが実装済みであることを前提にするため）
 - **計画 0 と P1 は `main` 向け。計画 0 を先に main へマージしてから P1 を始める**（確認 1）。積み PR の連鎖 main → P1 → P2 → foundation に計画 0 の変更は入らないので、計画 0 が main に無いと foundation の前提 2（`Card.Name`・`CardFace.Description`）で止まる
-- 「積み PR の base」は実装の PR（4章）の base。前の計画の実装 PR が main に入ったら、後の PR の base を `main` に付け替える（CLAUDE.md「Git」。付け替えとマージはユーザーが行う）
+- 「積み PR の base」は実装の PR（4章）の base。前の計画の実装 PR が main に入ったら、後の PR の base を `main` に付け替える（CLAUDE.md「Git」。付け替えは GitHub が自動で行い、マージはゲートが通ったときに GitHub が行う。[dev-workflow.md](../wiki/architecture/dev-workflow.md)）
 - 状態は各計画の frontmatter の `status`。計画が `done` になったら、この表も `done` にする
 - **MVP の後の計画（順 7 の範囲外）**: ホームのキャラ表示を 3D モデルの待機モーションにする [ホームの 3D キャラ表示](2026-11-08-client-home-character-3d.md)（2026-11-08。`HomePage.CreateStage` だけを差し替える。この表の 10 本には入れない）
 
@@ -156,7 +177,7 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 [README](README.md)「計画のブランチと PR（流れ）」のとおり。
 
 1. 10 本の計画（とこの索引）は計画用のブランチ（`claude/client-screens-plan`）に `draft` で書き、レビューの指摘を直して 5章の確認が全件了承されたので、全計画を `ready` にした（2026-11-07）。CLAUDE.md の規則の名前は `claude/plan-<件名>` なので、**PR を出す前に `claude/plan-client-screens` に改名する**（進行役が行う）。設計書のレビュー（`requesting-design-review`）は回した
-2. ユーザーが承認したら、`main` 向けに docs だけの PR を作る。マージはユーザー
+2. ユーザーが承認したら、`main` 向けに docs だけの PR を作る。マージはゲートが通ったときに GitHub が行う（[dev-workflow.md](../wiki/architecture/dev-workflow.md)）
 3. マージされたら、1章の順に、計画ごとに固定の worktree（`tools/worktree-pool.sh start <番号> <新ブランチ> <base>`）で実装する。base は 1章の「積み PR の base」。実装は計画のタスクごとに Sonnet のサブエージェントに任せ、計画に無い設計判断に出会ったら止まって計画を直す
 4. **実装の PR は計画ごとに分ける**。前の計画の PR が未マージなら積み PR にし（`gh pr create --base <前の計画のブランチ>`）、本文に前の PR を書く
 5. コードレビュー（`requesting-code-review`）のあと、実装と設計書のズレを wiki に反映し、計画を `status: done` にする。この索引の 1章の状態も `done` にする。最後の lesson が done になったら、game-spec.md の順 7 の行を done にする（lesson のタスク 7）
