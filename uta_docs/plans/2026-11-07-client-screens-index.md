@@ -66,7 +66,7 @@ Prefab の計画（P1〜P3）は、画面の Prefab と View の骨格（`[Seria
 | 7 | [P3 編成・プロデュースの Prefab](2026-11-07-client-prefabs-screens-b.md) | 画面の Prefab 10 個・行の Prefab 5 個・View の骨格 | P1・P2（C# の型には依存しない） | owned の実装ブランチ | done |
 | 8 | [formation 編成・プロデュースの開始と再開](2026-11-03-client-screens-formation.md) | 編成のページ、`IProducePort`・`ProduceSession`・`ProduceFlow`・`ProduceMenu`、`Produce` シーンの作り直し（`UiRoot`）、`LessonDto.UsableHand`（server・shared） | owned・P3 | P3 の実装ブランチ | done |
 | 9 | [week 週の行動選択・授業・支給・スキルカードの選択肢](2026-11-03-client-screens-week.md) | 週・授業・支給のページ、カードの選択肢のモーダル、`ProduceFlow` の `WeekSelect`・`CardOffer`、`FakeProduceFlow` | formation | formation の実装ブランチ | done |
-| 10 | [lesson レッスン・試験・試験結果・プロデュース結果](2026-11-03-client-screens-lesson.md) | レッスンのページ・山札などの一覧・試験結果・プロデュース結果、`ProduceFlow` の残りの局面。完了条件 6 の通し | week | week の実装ブランチ | ready |
+| 10 | [lesson レッスン・試験・試験結果・プロデュース結果](2026-11-03-client-screens-lesson.md) | レッスンのページ・山札などの一覧・試験結果・プロデュース結果、`ProduceFlow` の残りの局面。完了条件 6 の通し | week | week の実装ブランチ | in-progress |
 
 - 並行しない。後の計画は前の計画の型・偽・Prefab を使う（各計画の 1章の前提）
 - **[プレイヤー Lv の計画](2026-11-09-player-level-from-exp.md)は、順 6（owned）の実装の PR の後、順 8（formation）の実装ブランチを切る前に `main` へ入れる**（2026-11-09。ユーザーの判断。`PlayerEntity`・`ProduceResultResponse` から Lv を消すため。formation・lesson の計画の先頭に読み替えの節を足した）。この表の 10 本には入れない。実装の PR は owned の実装ブランチに積み（base `claude/client-screens-owned`）、owned が `main` に入ったら base を `main` に付け替える（その計画の「決めたこと」3a）

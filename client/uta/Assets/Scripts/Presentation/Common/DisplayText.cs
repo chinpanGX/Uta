@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using Uta.Client.Application.Produce;
 using Uta.Shared.Domain.Lesson;
@@ -140,6 +141,95 @@ namespace Uta.Client.Presentation.Common
             AppendChange(builder, ParamName(ParamKind.Expression), change.Expression);
             AppendChange(builder, "体力", change.Hp);
             return builder.ToString();
+        }
+
+        public static string LessonKindName(LessonKind kind)
+        {
+            switch (kind)
+            {
+                case LessonKind.Normal: return "レッスン";
+                case LessonKind.Special: return "特別レッスン";
+                case LessonKind.Finishing: return "仕上げレッスン";
+                case LessonKind.MidExam: return "中間試験";
+                case LessonKind.FinalExam: return "最終試験";
+                case LessonKind.Nothing: return "-";
+                default: return kind.ToString();
+            }
+        }
+
+        public static string Status(StatusKind kind)
+        {
+            switch (kind)
+            {
+                case StatusKind.GoodCondition: return "好調";
+                case StatusKind.Excellent: return "絶好調";
+                case StatusKind.Focus: return "集中";
+                case StatusKind.FocusBoost: return "集中強化";
+                case StatusKind.Impression: return "好印象";
+                case StatusKind.ImpressionBoost: return "好印象強化";
+                case StatusKind.Motivation: return "やる気";
+                case StatusKind.CostHalf: return "消費体力減少";
+                case StatusKind.CostDouble: return "消費体力増加";
+                case StatusKind.CostReduce: return "消費体力削減";
+                case StatusKind.ShieldGainBlock: return "元気増加無効";
+                case StatusKind.DebuffGuard: return "低下状態無効";
+                case StatusKind.Nothing: return "-";
+                default: return kind.ToString();
+            }
+        }
+
+        public static string Rank(ProduceRank rank)
+        {
+            switch (rank)
+            {
+                case ProduceRank.F: return "F";
+                case ProduceRank.E: return "E";
+                case ProduceRank.D: return "D";
+                case ProduceRank.C: return "C";
+                case ProduceRank.CPlus: return "C+";
+                case ProduceRank.B: return "B";
+                case ProduceRank.BPlus: return "B+";
+                case ProduceRank.A: return "A";
+                case ProduceRank.APlus: return "A+";
+                case ProduceRank.S: return "S";
+                case ProduceRank.SPlus: return "S+";
+                case ProduceRank.SS: return "SS";
+                case ProduceRank.SSPlus: return "SS+";
+                case ProduceRank.Nothing: return "-";
+                default: return rank.ToString();
+            }
+        }
+
+        public static string ExamResultText(ExamResultKind kind)
+        {
+            switch (kind)
+            {
+                case ExamResultKind.MidFailed: return "中間試験で不合格";
+                case ExamResultKind.FinalFailed: return "最終試験で不合格";
+                case ExamResultKind.FinalPassed: return "最終試験に合格";
+                default: return "";
+            }
+        }
+
+        public static string ExamKindName(ExamKind kind)
+        {
+            switch (kind)
+            {
+                case ExamKind.Mid: return "中間試験";
+                case ExamKind.Final: return "最終試験";
+                default: return "試験";
+            }
+        }
+
+        public static string Thousands(int value)
+        {
+            return value.ToString("N0", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>0 以上は "+" を付ける。3 桁区切りはしない。</summary>
+        public static string Signed(int value)
+        {
+            return value >= 0 ? "+" + value : value.ToString(CultureInfo.InvariantCulture);
         }
 
         private static void AppendChange(StringBuilder builder, string name, int value)
