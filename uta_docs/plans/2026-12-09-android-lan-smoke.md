@@ -16,11 +16,11 @@ spec: ../wiki/overview/game-spec.md
 3. **サブ PC の IP を固定する**: ルーターの DHCP の予約（アドレスの固定）で、サブ PC の LAN の IP が変わらないようにする（ユーザーが行う。ルーターの機種で手順が違うので、計画には書かない）。IP が変わると、4 の値を書き換えて APK を作り直す
 4. **接続先は、Android のプレイヤーではコードに書いた LAN の URL を使う**（2026-12-09。ユーザーの判断。「接続先をコードに書いてビルドすればいい」）。`ServerEndpoint` に定数 `LanServerUrl`（`"http://<サブ PC の IP>:5000"`）を足し、`#if UNITY_ANDROID && !UNITY_EDITOR` のときの既定の URL にする。Editor と Windows のプレイヤーの既定は今の `http://localhost:5000` のまま、`-uta-server-url` の起動引数で上書きできるのも今のまま。Android で起動引数を渡す手段は作らない（2026-11-16 の決定のまま）
    - リポジトリは公開だが、LAN の IP（プライベート アドレス）はインターネットから届かないので、書いてよいとした。シークレットではない
-   - **IP の値はユーザーが調べてから入れる**（2026-12-09 の時点で未定）。計画には仮の値 `http://192.0.2.1:5000`（文書用の予約アドレス。どこにもつながらない）を書き、EditMode のテストで「仮の値のままでない」ことを確かめる（5.2）。タスク 1 は、ユーザーから IP をもらってから始める
-5. **アカウントのファイル**: `AccountFileName` は URL から名前を作るので、Android のアカウントは `account-http___<IP>_5000.dat` になる。IP を変えると別のアカウントになる（今の仕組みのまま。変えない）
+   - **IP の値はユーザーが調べてから入れる**（2026-12-09 の時点で未定）。計画の 3.1 には仮の値 `http://192.0.2.1:5000`（文書用の予約アドレス。どこにもつながらない）を書いておく。**タスク 1 を渡す前に、進行役がユーザーから IP をもらい、3.1 の `LanServerUrl` の行だけを本当の値に書き換えてコミットする**（5.2 のテストの仮の値は書き換えない）。5.2 のテストが「仮の値のままでない」ことを確かめるので、書き換え忘れはテストで落ちる
+5. **アカウントのファイル**: `AccountFileName` は URL から名前を作るので、Android のアカウントは `account-http___<IP の . を _ にしたもの>_5000.dat`（例: `192.168.1.20` なら `account-http___192_168_1_20_5000.dat`）になる。IP を変えると別のアカウントになる（今の仕組みのまま。変えない）
 6. **平文の HTTP/2（h2c）**: YetAnotherHttpHandler は自前のネイティブで通信するので、Android の平文の通信の制限（Network Security Config）にかからないと見込む（推測。[build-ci.md](../wiki/architecture/build-ci.md) 4章）。タスク 3 で確かめ、拒否されたら止まる（`AndroidManifest`・Network Security Config を足すかはユーザーが決める）
 7. **IL2CPP の計算の一致も、この計画に入れる**（2026-12-09。ユーザーの判断）。Test Runner の Android のプレイヤー実行で、[build-ci.md](../wiki/architecture/build-ci.md) 5.2 の `SharedDomainReplay` を回す。サーバーは使わない
-8. **ビルドは `build-android` のビルド用の worktree で行う**（[build-ci.md](../wiki/architecture/build-ci.md) 1章・3章。CLAUDE.md の worktree の例外）。手順は android-smoke の計画のタスク 4・5 のものを、この計画に写して直した（4章）
+8. **ビルドは `build-android` のビルド用の worktree で行う**（[build-ci.md](../wiki/architecture/build-ci.md) 1章・3章。CLAUDE.md の worktree の例外）。手順は、android-smoke の計画で後へ回したタスク 4・5 の下書き（「この計画では行わない」と書いた部分）を元に、この計画の 4章に書き直した。作業はメインのチェックアウト（`C:/Work/Uta`）で行い、ビルドだけを `build-android` で行う（CLAUDE.md「Git」）
 9. 端末: ユーザーの手元にある（2026-12-09。arm64・Android 8.0 以上・USB デバッグ）。機種名と Android の版はタスク 3 で実装メモに書く
 
 ## ユーザーの確認が要ること
@@ -46,6 +46,8 @@ local: Android の Test Runner のプレイヤー実行（build-ci.md 5.2）
 ```gate-scope
 client/uta/Assets/Scripts/Bootstrap/ServerEndpoint.cs
 client/uta/Assets/Tests/EditMode/ServerEndpointTests.cs*
+uta_docs/wiki/architecture/build-ci.md
+uta_docs/wiki/architecture/repository-layout.md
 uta_docs/wiki/architecture/unity7-evaluation.md
 uta_docs/wiki/overview/game-spec.md
 ```
@@ -65,6 +67,7 @@ uta_docs/wiki/overview/game-spec.md
 
 ```gate-wiki
 uta_docs/wiki/architecture/build-ci.md
+uta_docs/wiki/architecture/repository-layout.md
 uta_docs/wiki/architecture/unity7-evaluation.md
 uta_docs/wiki/overview/game-spec.md
 ```
@@ -90,7 +93,8 @@ uta_docs/wiki/overview/game-spec.md
 |---|---|---|---|
 | 変更 | `Assets/Scripts/Bootstrap/ServerEndpoint.cs` | 3.1 | 1 |
 | 作成 | `Assets/Tests/EditMode/ServerEndpointTests.cs`（`.meta` は Unity が作る） | 5.2 | 1 |
-| 変更 | `uta_docs/wiki/architecture/build-ci.md` | 4章・5.1 の手順を LAN に書き直す、3章の「確かめていないもの」を結果に直す（タスク 5） | 2・5 |
+| 変更 | `uta_docs/wiki/architecture/build-ci.md` | 冒頭・4章・5.1・5.3・6章を LAN に合わせる（タスク 2）、冒頭と 3章を結果に直す（タスク 5） | 2・5 |
+| 変更 | `uta_docs/wiki/architecture/repository-layout.md` | 7章・8章の表・11.1 を結果に合わせる | 5 |
 | 変更 | `uta_docs/wiki/architecture/unity7-evaluation.md` | 2章の表に Android の結果を足す | 5 |
 | 変更 | `uta_docs/wiki/overview/game-spec.md` | 完了条件 7 の記述と、順 8 の行 | 5 |
 
@@ -106,7 +110,7 @@ uta_docs/wiki/overview/game-spec.md
 public static class ServerEndpoint
 {
     // サブ PC の LAN の URL。Android のプレイヤーの既定（build-ci.md 4章）。IP はユーザーからもらった値にする
-    public const string LanServerUrl = "http://<サブ PC の IP>:5000";
+    public const string LanServerUrl = "http://192.0.2.1:5000"; // 仮の値。タスク 1 の前に進行役が本当の値に書き換える（決めたこと 4）
 
     // Editor・Windows の既定（今の値のまま）
     public const string LocalServerUrl = "http://localhost:5000";
@@ -136,15 +140,15 @@ public static class ServerEndpoint
 
 ### タスク 1: `ServerEndpoint` に LAN の URL を足す（実装担当）
 
-**始める前に**: 進行役が、ユーザーからサブ PC の LAN の IP をもらい、この計画の 3.1 の `<サブ PC の IP>` を書き換えてから渡す（決めたこと 4）。もらえなければ始めない。
+**始める前に（進行役）**: ユーザーからサブ PC の LAN の IP をもらい、3.1 の `LanServerUrl` の行の `192.0.2.1` を本当の値に書き換えてコミットしてから渡す（決めたこと 4）。もらえなければ始めない。EditMode の全件の今の件数を回して実装メモに書く（5.1 の期待する件数の元）。
 
 触る: 2章のタスク 1 の行。参照: 決めたこと 4・5、3.1、5.2。
 
-手順:
-1. 3.1 のとおり `ServerEndpoint.cs` を直す
-2. 5.2 の `ServerEndpointTests` を書く
+手順（実装担当）:
+1. 3.1 のとおり `ServerEndpoint.cs` を直す（`LanServerUrl` の値は 3.1 に書いてあるものをそのまま写す）
+2. 5.2 の `ServerEndpointTests` を書く。新しい `.cs` は BOM 付き UTF-8・LF（`.claude/rules/csharp.md`）。`.meta` は作らない（Unity が作る）
 
-確かめ方: 5.1 の表のタスク 1 の行。
+確かめ方: 5.1 の表のタスク 1 の行。実装担当は書くだけで、`unity recompile` と EditMode のテストは進行役が回す（Editor が要るため）。
 
 ### タスク 2: サブ PC でサーバーを起動し、手順を build-ci.md に書く（進行役とユーザー）
 
@@ -161,27 +165,53 @@ public static class ServerEndpoint
    7. `dotnet run --project server/Uta.Server --urls http://0.0.0.0:5000` で起動し、ログに `Now listening on: http://0.0.0.0:5000` が出ることを確かめる
    8. 手元の PC（同じ LAN）から `Test-NetConnection <サブ PC の IP> -Port 5000` の `TcpTestSucceeded` が `True` になることを確かめる
 2. 手順 1 の結果を見て、[build-ci.md](../wiki/architecture/build-ci.md) を直す:
-   - 4章: 「（2026-11-16 の案。使わない）」の `adb reverse` の箇条と、アカウントのファイルの行の `account-http___localhost_5000.dat` を、決めたこと 4・5 の内容（Android は `ServerEndpoint.LanServerUrl`、アカウントは `account-http___<IP>_5000.dat`）に直す。サブ PC の起動の手順（上の 1 の 2〜8）を 4.1 として足す
-   - 5.1: 手順 1 を「サブ PC でサーバーを起動する（4.1）」に、手順 2 を `adb install -r <APK>`・`adb shell pm clear com.chinpangx.uta` だけに（`adb reverse` を消す）直す。手順 1・2 の注記（「2026-11-16 の案のもの」）を消す
+   - 冒頭: 「実装計画は [plans/2026-11-11-android-smoke.md](…)」の後に「と plans/2026-12-09-android-lan-smoke.md へのリンク（LAN 内のサーバーにつなぐ）」を足す
+   - 4章: 「接続先（サブ PC の LAN の IP）の渡し方、…計画で決める（6章）」の箇条を、決めたこと 4（Android は `ServerEndpoint.LanServerUrl` の定数。IP が変わったら書き換えて APK を作り直す）に直す。「（2026-11-16 の案。使わない）」の `adb reverse` の箇条は消す。`-uta-server-url` の箇条の「（…LAN の IP の渡し方は上の計画で決める）」を「（Android の接続先は `LanServerUrl`）」に直す。h2c の箇条の「計画のタスク 4 で確かめる」を「LAN 内のサーバーにつなぐ計画のタスク 3 で確かめる」に直す。アカウントのファイルの箇条の `account-http___localhost_5000.dat` を、決めたこと 5 のファイル名に直す。サブ PC の起動の手順（上の 1 の 2〜8。ファイアウォールの規則とプロファイルを含む）を「### 4.1 サブ PC でのサーバーの起動」として 4章の末尾に足す
+   - 5.1: 手順 1 を「サブ PC でサーバーを起動する（4.1 の手順 3・7）」に、手順 2 を `adb install -r <APK>`・`adb shell pm clear com.chinpangx.uta` だけに（`adb reverse` を消す）直す。冒頭の注記（「下の手順 1・2 のサーバーの起動と接続（`adb reverse`）は 2026-11-16 の案のもので、…書き直す」）を消す
+   - 6章: 「実機に LAN 内のサーバーの接続先を渡す方法（…）」の行を消す（決まったため）
    - `python3 -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0
 
 止まる条件: 手順 1 の 8 が `False`（ファイアウォール・プロファイルを確かめても通らない）。
 
 ### タスク 3: Android のビルドとスモーク（進行役とユーザー。スパイク）
 
-[android-smoke の計画](2026-11-11-android-smoke.md) のタスク 4 の手順 1〜8 と同じ。違うところだけ書く:
+android-smoke の計画で後へ回したタスク 4 の下書きを、この計画に合わせて書き直したもの。タスク 1・2 の後。
 
-- 手順 3: ビルド用の worktree を、タスク 1 のコミットに合わせる
-- 手順 5: ローカルのサーバーではなく、サブ PC のサーバーを起動する（タスク 2 の手順 1 の 3・7）
-- 手順 6: `adb reverse` を実行しない。端末とサブ PC が同じ Wi-Fi にいることをユーザーに確かめてもらう
-- 手順 8: logcat の `[Uta] sign-in: ok` の行の近くに、接続先が `LanServerUrl` であることが分かる行があれば実装メモに写す（無ければ「ログに無い」と書く。ログを足すコードは書かない）
-- 止まる条件: android-smoke の計画のタスク 4 の止まる条件のまま。「通信できない」には、サブ PC のサーバーのログに要求が届いていない場合を含む（そのときはサブ PC のファイアウォールとネットワークのプロファイルをユーザーに確かめてもらい、それでも通らなければ止まる）
+手順:
+1. ユーザーに、端末を USB でつなぎ USB デバッグを許可するよう頼む。`"$ADB" devices -l` に端末が `device` で出るのを確かめる。`"$ADB" shell getprop ro.product.cpu.abi` が `arm64-v8a`、`ro.build.version.sdk` が 26 以上であることを確かめる。機種名（`ro.product.model`）と Android の版（`ro.build.version.release`）を実装メモに書く
+2. ビルド用の worktree を用意する（初回だけ。`C:/Work/Uta-wt/build-android` が既にあれば 3 へ）: メインのチェックアウトで `git worktree add --detach C:/Work/Uta-wt/build-android HEAD` → `git worktree lock --reason "ビルド専用。Library を消さない（build-ci.md 1章）" C:/Work/Uta-wt/build-android`
+3. `git -C C:/Work/Uta-wt/build-android checkout --detach <タスク 1 のコミット>`。メインのチェックアウトの `client/uta/Assets/Packages/` を `C:/Work/Uta-wt/build-android/client/uta/Assets/Packages/` にコピーし直す（NuGet の DLL は Git に入っていないため）
+4. ビルドする（`run_in_background`。初回は Library の作成と Android のインポートで長い）:
+   `<Unity> -batchmode -nographics -projectPath C:/Work/Uta-wt/build-android/client/uta -buildTarget Android -executeMethod Uta.Client.Editor.BuildCommands.BuildAndroidIl2Cpp -logFile <スクラッチパッド>/android-build.log`
+   終了コード 0 と `C:/Work/Uta-wt/build-android/client/uta/Build/Android/Uta.apk` ができたことを確かめる。ビルドのあと `git -C C:/Work/Uta-wt/build-android status --short` に出たファイルは、消さずに実装メモに書く（ビルド用の worktree のものはコミットしない）
+5. ユーザーに、サブ PC でサーバーを起動してもらう（[build-ci.md](../wiki/architecture/build-ci.md) 4.1 の手順 3・7。タスク 2 で書いたもの）。端末とサブ PC が同じ Wi-Fi にいることも確かめてもらう
+6. `"$ADB" install -r C:/Work/Uta-wt/build-android/client/uta/Build/Android/Uta.apk`、`"$ADB" shell pm clear com.chinpangx.uta`、`"$ADB" logcat -c`。logcat を絞らずに `"$ADB" logcat > <スクラッチパッド>/android-logcat.txt` で背面で取り始める（クラッシュの行は `Unity` のタグに出ないため）。`adb reverse` は実行しない
+7. ユーザーに、[build-ci.md](../wiki/architecture/build-ci.md) 5.1 の手順 4 を頼む。終わったら知らせてもらい、進行役が `"$ADB" shell am force-stop com.chinpangx.uta`（手順 5）を実行してから、手順 6 を頼む。終わったら、`AskUserQuestion` で 2 つ聞く: 「手順 4・6 でエラーのダイアログが出ましたか」（出なかった／出た）、「手順 4 でガチャの結果が表示されましたか」（表示された／されなかった）
+8. logcat を止め、5.1 の「通ったとみなすもの」を確かめる。接続先が `LanServerUrl` だと分かる行が logcat にあれば実装メモに写す（無ければ「ログに無い」と書く。ログを足すコードは書かない）
+
+止まる条件（当たったら、回避の実装を書かずに止まり、ログの該当箇所を添えて報告する。Windows で代えるかはユーザーが決める。[build-ci.md](../wiki/architecture/build-ci.md) 5.3）:
+
+- 手順 1 で端末がつながらない。長いビルドの前に止まる
+- 手順 4 で、Uta のコードや設定ではなく Unity の Android のビルド（Gradle・`AndroidPlayerBuildProgram`・IL2CPP の arm64・NDK）が失敗する
+- 手順 4 で、Uta のコードや設定が原因で失敗し、直すのに計画にない設計判断が要る（Managed Stripping・`link.xml`・パッケージの版を変えるなど）
+- 手順 7 で、起動しない・通信できない（`Unavailable`・平文の通信の拒否・タイムアウト）・型が見つからない（`MissingMethodException`・`ExecutionEngineException`・VContainer の解決の失敗）・マスタを読めない。通信できないときは、先にサブ PC のサーバーのログに要求が届いているかと、ファイアウォール・ネットワークのプロファイル（4.1）をユーザーに確かめてもらい、それでも通らなければ止まる
+
+境界: アプリのデータを消してから始める（1 回目はサインアップの経路、5.1 の手順 6 がサインインの経路）。ガチャ通貨は初期付与で単発を引ける。
 
 確かめ方: 5.1 の表のタスク 3 の行。
 
 ### タスク 4: Android の実機で Test Runner を回す（進行役）
 
-[android-smoke の計画](2026-11-11-android-smoke.md) のタスク 5 の手順 1〜4 と止まる条件のまま。サーバーは使わない。
+android-smoke の計画で後へ回したタスク 5 の下書きを、この計画に合わせて書き直したもの。タスク 3 の後。サーバーは使わない。
+
+手順:
+1. 端末が `"$ADB" devices` に `device` で出ていることを確かめ、ユーザーに画面のロックを外したままにしてもらう
+2. `build-android` の worktree が、タスク 3 で回したのと同じコミットであることを確かめる（違えばタスク 3 の手順 3）
+3. 実行する（`run_in_background`）:
+   `<Unity> -batchmode -projectPath C:/Work/Uta-wt/build-android/client/uta -buildTarget Android -runTests -testPlatform Android -assemblyNames Uta.Client.Tests.SharedDomainReplay -testResults <スクラッチパッド>/android-replay.xml -logFile <スクラッチパッド>/android-replay.log`
+4. [build-ci.md](../wiki/architecture/build-ci.md) 5.2 の「通ったとみなすもの」（Android）を確かめる
+
+止まる条件: 仕組みが動かない（テスト用のプレイヤーのビルド・インストール・起動の失敗）、30 分たっても結果のファイルができずログが 5 分以上増えない、テストが落ちる。Test Runner はテスト用のプレイヤーを開発ビルドで作り、パッケージ名を `com.UnityTestRunner.UnityTestRunner` に変えて入れる（Test Framework 1.9.0 のソースによる。実行で確かめていない）。インストールや起動で止まったときは、`"$ADB" shell pm list packages | grep -i unitytestrunner` の結果も報告に添える。
 
 確かめ方: 5.1 の表のタスク 4 の行。
 
@@ -190,7 +220,8 @@ public static class ServerEndpoint
 1. [unity7-evaluation.md](../wiki/architecture/unity7-evaluation.md) 2章の表の末尾に 2 行足す（日付は実施日）:
    - 項目「Android の実機（IL2CPP・arm64）のスモーク。LAN 内のサブ PC のサーバーに h2c でつなぎ、起動 → サインアップ → ガチャ単発 → 再起動 → サインイン」、結果（端末の機種名・Android の版と、5.1 の「通ったとみなすもの」の結果）、方法「手動（build-ci.md 5.1 へのリンク）」
    - 項目「Test Runner の Android のプレイヤー実行と、IL2CPP の計算の一致（`SharedDomainReplay`）」、結果（`<test-run>` の件数と `platform=`）、方法「バッチモードの `-runTests -testPlatform Android`（build-ci.md 5.2 へのリンク）」
-2. [build-ci.md](../wiki/architecture/build-ci.md): 冒頭の「このページの状態」と 3章の「確かめていないもの」を、確かめた結果に直す（確かめたものは「確かめたもの」の箇条に移し、日付を付ける）。`updated` を実施日に
+2. [build-ci.md](../wiki/architecture/build-ci.md): 冒頭の「このページの状態」と 3章の「確かめていないもの」を、確かめた結果に直す（確かめたものは「確かめたもの」の箇条に移し、日付を付ける）。5.3 の最後の段落の「計算の一致は 5.2 の Windows の結果で代えた」の後に「。<実施日> に Android の実機で確かめた」を足す。`updated` を実施日に
+2a. [repository-layout.md](../wiki/architecture/repository-layout.md)（`updated` を実施日に）: 7章の「Android は LAN 内のサーバーにつないで確かめる」を「Android は <実施日> に LAN 内のサーバーにつないで確かめた」に直す。8章の表の 2 行（`shared/` の `file:` 取り込みの行と、MasterMemoryAddons のバイナリの行）の「未確認: Android・iOS」「Android・iOS は未確認」を、Android で確かめた結果（タスク 3 のスモークで通ったなら「Android（IL2CPP）でも通った（<実施日>）。iOS は未確認」）に直す。11.1 の「接続先の渡し方は LAN 内のサーバーにつなぐ計画で決める」を「Android の接続先は `ServerEndpoint.LanServerUrl`（build-ci.md 4章へのリンク）」に直す
 3. [game-spec.md](../wiki/overview/game-spec.md)（`updated` を実施日に）: 完了条件 7 の確かめ方の列の「Android の実機（スモークと一致）は、LAN 内のサブ PC のサーバーにつないで確かめる（…）」を、「Android の実機（スモークと一致）は、<実施日> に LAN 内のサブ PC のサーバーにつないで確かめた（build-ci.md 5章へのリンク）」に直す。「実装計画の単位と順」の順 8 の行の「（2026-11-17。Android の実機はクラウド化の後に回した）」の後に「。<実施日> に Android の実機で確かめた（この計画へのリンク）」を足す
 4. この計画を `status: done` にし、`updated` を実施日にする
 5. `python3 -I .claude/skills/linting-wiki/lint_wiki.py` のエラーが 0（リンクは、書き込むページからの相対パスで書く）
@@ -205,7 +236,7 @@ public static class ServerEndpoint
 
 | タスク | コマンド | 期待する結果 |
 |---|---|---|
-| 1 | `unity recompile --format json` → EditMode の全件 | エラー 0・警告 0。失敗 0。`ServerEndpointTests` の 4 件が通る（全体は今の件数 + 4） |
+| 1 | `unity recompile --format json` → EditMode の全件 | エラー 0・警告 0。失敗 0。`ServerEndpointTests` の 4 件が通る（全体は、タスク 1 の前に実装メモに書いた件数 + 4） |
 | 2 | サブ PC で `dotnet run --project server/Uta.Server --urls http://0.0.0.0:5000`、手元の PC で `Test-NetConnection <IP> -Port 5000`。`python3 -I .claude/skills/linting-wiki/lint_wiki.py` | ログに `Now listening on: http://0.0.0.0:5000`。`TcpTestSucceeded : True`。lint のエラー 0 |
 | 3 | `BuildAndroidIl2Cpp`（android-smoke の計画のタスク 4 の手順 4）→ 実機で [build-ci.md](../wiki/architecture/build-ci.md) 5.1 | 終了コード 0 と `Uta.apk`。5.1 の「通ったとみなすもの」が全部そろう |
 | 4 | `-runTests -testPlatform Android -assemblyNames Uta.Client.Tests.SharedDomainReplay`（android-smoke の計画のタスク 5 の手順 3） | `<test-run>` が `total="3" passed="3" failed="0"`、`Player_IsIl2CppPlayer` の `<output>` の `platform=Android` |
@@ -220,7 +251,7 @@ public static class ServerEndpoint
 | `Resolve_WithUrlOption_ReturnsOptionValue` | `Resolve(new[] { "Uta.exe", "-uta-server-url", "http://10.0.0.5:5000" }, "http://default:5000")` | `"http://10.0.0.5:5000"` |
 | `Resolve_WithoutUrlOption_ReturnsDefault` | `Resolve(new[] { "Uta.exe" }, "http://default:5000")` | `"http://default:5000"` |
 | `Resolve_OptionWithoutValue_ReturnsDefault` | `Resolve(new[] { "Uta.exe", "-uta-server-url" }, "http://default:5000")` | `"http://default:5000"`（値の無い最後の引数は無視する。今のループのまま） |
-| `LanServerUrl_IsSetToLanAddress` | `ServerEndpoint.LanServerUrl` | `"http://192.0.2.1:5000"`（仮の値）と違い、正規表現 `^http://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}:5000$` に合う |
+| `LanServerUrl_IsSetToLanAddress` | `ServerEndpoint.LanServerUrl` | `Assert.AreNotEqual("http://192.0.2.1:5000", ServerEndpoint.LanServerUrl)`（仮の値のままでない）と `Assert.That(ServerEndpoint.LanServerUrl, Does.Match(@"^http://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}:5000$"))` |
 
 ### 5.3 受け入れ
 
