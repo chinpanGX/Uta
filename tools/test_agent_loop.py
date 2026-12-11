@@ -3,8 +3,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import agent_loop  # noqa: E402
 from agent_loop import enqueue, next_brief, pick, read_meta  # noqa: E402
 
 
@@ -52,6 +54,30 @@ class QueueTests(unittest.TestCase):
                 enqueue(q, "日本語", "x")
             with self.assertRaises(ValueError):
                 enqueue(q, "ok", "  ")
+
+
+class LoopTests(unittest.TestCase):
+    IDLE = (None, None, "キューが空")
+    PLAN = (None, "2026-12-01-a.md", "")
+
+    def run_main(self, *argv, work):
+        with mock.patch.object(sys, "argv", ["agent_loop.py", *argv]), \
+                mock.patch.object(agent_loop, "find_work", side_effect=work), \
+                mock.patch.object(agent_loop, "run_session") as session, \
+                mock.patch.object(agent_loop.time, "sleep") as sleep:
+            return agent_loop.main(), session.call_count, sleep.call_count
+
+    def test_watch_waits_until_work_appears(self):
+        work = [self.IDLE, RuntimeError("gh pr list: 通信エラー"), self.PLAN, self.PLAN]
+        self.assertEqual(self.run_main("--watch", "--max-runs", "2", work=work), (0, 2, 2))
+
+    def test_without_watch_stops_when_idle_or_failing(self):
+        self.assertEqual(self.run_main(work=[self.IDLE]), (0, 0, 0))
+        with self.assertRaises(RuntimeError):
+            self.run_main(work=[RuntimeError("x")])
+
+    def test_dirty_checkout_stops_with_error(self):
+        self.assertEqual(self.run_main(work=[(None, None, "コミットしていない変更がある")]), (1, 0, 0))
 
 
 if __name__ == "__main__":
