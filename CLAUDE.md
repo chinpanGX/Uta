@@ -28,7 +28,7 @@
 | 計画→実装→検証→マージの流れ、自動マージのゲート、人に返す方法 | `uta_docs/wiki/architecture/dev-workflow.md`（[ADR 0025](uta_docs/wiki/decisions/0025-agent-automerge-gate.md)） |
 | PR を出した後、CI（ゲート）の結果を受け取って直す・人に返す | `.claude/skills/uta-ci-loop/SKILL.md`（Stop hook `.claude/hooks/ci-loop-stop.sh` が、CI の失敗が残ったまま止まるのを防ぐ）。Bash の前の `guard-bash.py`（禁止の操作と push の前のゲート）・開始時の `pr-status.sh` は dev-workflow.md 7.1 |
 | 実装計画を書く | `.claude/skills/uta-plan/SKILL.md`（ready・PR まで）と `uta_docs/plans/README.md`（計画の書式。[ADR 0024](uta_docs/wiki/decisions/0024-verification-first-reviews.md)） |
-| ready の計画を続けて自動で実装する（1 本ずつ新しいセッション） | `python -I tools/agent_loop.py`（選ぶ計画・向き先・止まる条件は dev-workflow.md 5.2。任せる計画に `auto: true` を付ける） |
+| 次の作業・ready の計画を続けて自動で回す（1 本ずつ新しいセッション） | `python -I tools/agent_loop.py`（キューの依頼文 → `auto: true` の計画の順。区切りでは `enqueue` で依頼文を入れる。選び方・向き先・止まる条件は dev-workflow.md 5.2） |
 | 計画を実装する、実装を Sonnet に任せる | `.claude/skills/uta-implement/SKILL.md`（タスクの受け渡し・確かめ・ズレの反映・done まで。実装担当は `.claude/agents/uta-implementer.md`） |
 | 設計書（wiki の仕様ページ・実装計画・raw の設計・ADR の案）をレビューに出す | `.claude/skills/requesting-design-review/SKILL.md`（観点ごとのチェックリストは `lenses/`、レビュー担当の Goldfish は `.claude/agents/uta-goldfish-*.md`） |
 | wiki を点検する（Lint）、ページや ADR を足した・消した、マージした後 | `.claude/skills/linting-wiki/SKILL.md`（リンク切れ・目次（README）への登録・frontmatter・ADR の番号をスクリプトで点検） |
@@ -50,7 +50,7 @@
 
 1 回の呼び出しごとに、それまでの会話をすべて読み直す。会話が長いほど、1 回の呼び出しが高くつく（2026-10-31〜11-01 のセッションでは、文脈が 50〜59 万トークンのまま enum の計画を実装し、90 回の呼び出しで約 4,900 万トークンを読み直した）。
 
-- **作業の区切りでは、次の作業を新しいセッションで始める。** 区切りは、PR を作った・マージした、実装計画を `status: done` にした、レビューの判断を反映し終えた、のどれか。Claude は区切りに来たら、続けずに新しいセッション（`start_session`）を提案する。引き継ぐことは、wiki・計画・PR に書いてあるものとし、ブリーフには読むファイルのパスを書く
+- **作業の区切りでは、次の作業を新しいセッションで始める。** 区切りは、PR を作った・マージした、実装計画を `status: done` にした、レビューの判断を反映し終えた、のどれか。Claude は区切りに来たら、続けずに、次の作業の依頼文（ブリーフ）をキューに入れる: `python -I tools/agent_loop.py enqueue <件名>` に標準入力で渡す（ヒアドキュメント）。キューは `python -I tools/agent_loop.py` が古い順に新しいセッションで回す（dev-workflow.md 5.2）。ユーザーには、入れたことと、ループが止まっていれば起動のコマンドを伝える。次の作業がユーザーの判断を待つ（何を作るかが決まっていない）ときは入れない。クラウドでは `start_session` を提案する。引き継ぐことは、wiki・計画・PR に書いてあるものとし、ブリーフには読むファイルのパスを書く
 - **実装のセッションは、計画の途中でも区切る**: タスクを 4〜5 個終えたとき、または文脈が 20 万トークンを超えたら、実装メモを更新して、続きを新しいセッションで始める（`uta-implement`。2026-11-02〜11-16 では、トークンの 6 割が進行役の読み直しで、実装のセッションのピークは 45〜58 万トークンだった）
 - 同じセッションで続けるときは、ユーザーに `/compact` を頼む
 - 会話が長くなってからは、小さい Bash・Read を何回も回さない。読むものはまとめて 1 回で読み、直すものはまとめて 1 回で直す
