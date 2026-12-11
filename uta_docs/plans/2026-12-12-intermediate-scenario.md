@@ -2,6 +2,7 @@
 title: 実装計画: 中級シナリオ
 status: ready
 updated: 2026-12-12
+auto: true
 spec: ../wiki/systems/produce.md
 ---
 
