@@ -374,6 +374,11 @@ namespace Uta.Shared.Domain.Produce
                         Problem(name + ": RetryCount が負");
                     }
 
+                    if (scenario.RestStartWeek < 1)
+                    {
+                        Problem(name + ": RestStartWeek が 1 未満");
+                    }
+
                     var weeks = new List<WeekDefinition>();
                     for (var w = 1; w <= scenario.WeekCount; w++)
                     {
@@ -395,7 +400,7 @@ namespace Uta.Shared.Domain.Produce
 
                     result.Add(
                         scenario.ScenarioId,
-                        new ScenarioDefinition(scenario.ScenarioId, scenario.Name, scenario.Difficulty, scenario.WeekCount, scenario.ParamCap, scenario.RetryCount, weeks));
+                        new ScenarioDefinition(scenario.ScenarioId, scenario.Name, scenario.Difficulty, scenario.WeekCount, scenario.ParamCap, scenario.RetryCount, scenario.RestStartWeek, weeks));
                 }
 
                 return result;

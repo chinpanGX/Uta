@@ -127,6 +127,22 @@ public class ProducePlayTests(PostgresFixture postgres)
         Assert.Equal(1, await Scalar<long>("SELECT count(*) FROM produce_results WHERE player_id = $1", player));
     }
 
+    [Fact]
+    public async Task AdvancedScenario_PlaysToEnd_Completes()
+    {
+        await using var factory = NewFactory(postgres);
+        using var channel = factory.CreateGrpcChannel();
+        var (player, _) = await NewPlayerAsync(channel);
+
+        var started = await StartProduceAsync(player, "req-4", [], 4);
+        var final = await new ProduceDriver(player).PlayToEndAsync(started);
+
+        Assert.Equal(4, started.ScenarioMasterId);
+        Assert.Equal(ProducePhase.Finished, final.Phase);
+        Assert.Equal(ProduceEnding.Completed, final.Result.Ending);
+        Assert.Equal(1, await Scalar<long>("SELECT count(*) FROM produce_results WHERE player_id = $1", player));
+    }
+
     private static void AssertSameLesson(LessonDto expected, LessonDto actual)
     {
         Assert.NotNull(actual);

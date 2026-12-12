@@ -71,7 +71,7 @@ public class ProduceStartTests(PostgresFixture postgres)
         Assert.Equal(0, await Scalar<int>("SELECT status FROM produce_sessions WHERE player_id = $1", player));
         Assert.Equal(1, await Scalar<int>("SELECT app_version FROM produce_sessions WHERE player_id = $1", player));
         Assert.Equal(1, await Scalar<int>("SELECT state_version FROM produce_sessions WHERE player_id = $1", player));
-        Assert.Equal(3, await Scalar<int>("SELECT rule_version FROM produce_sessions WHERE player_id = $1", player));
+        Assert.Equal(4, await Scalar<int>("SELECT rule_version FROM produce_sessions WHERE player_id = $1", player));
         Assert.Equal(0, await Scalar<int>("SELECT version FROM produce_sessions WHERE player_id = $1", player));
         Assert.Equal(1, await Scalar<int>("SELECT week FROM produce_sessions WHERE player_id = $1", player));
     }

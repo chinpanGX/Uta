@@ -29,10 +29,10 @@ namespace Uta.Client.Tests
             Assert.AreEqual(72, db.CardCostTable.Count, "CardCostTable");
             Assert.AreEqual(129, db.EffectTable.Count, "EffectTable");
             Assert.AreEqual(14, db.ConditionTable.Count, "ConditionTable");
-            Assert.AreEqual(3, db.ScenarioTable.Count, "ScenarioTable");
-            Assert.AreEqual(32, db.ScenarioWeekTable.Count, "ScenarioWeekTable");
-            Assert.AreEqual(35, db.WeekActionSlotTable.Count, "WeekActionSlotTable");
-            Assert.AreEqual(24, db.ClassOptionTable.Count, "ClassOptionTable");
+            Assert.AreEqual(4, db.ScenarioTable.Count, "ScenarioTable");
+            Assert.AreEqual(50, db.ScenarioWeekTable.Count, "ScenarioWeekTable");
+            Assert.AreEqual(52, db.WeekActionSlotTable.Count, "WeekActionSlotTable");
+            Assert.AreEqual(35, db.ClassOptionTable.Count, "ClassOptionTable");
             Assert.AreEqual(4, db.ExamPatternTable.Count, "ExamPatternTable");
             Assert.AreEqual(6, db.ExamRankRewardTable.Count, "ExamRankRewardTable");
             Assert.AreEqual(1, db.ScoreBonusSettingTable.Count, "ScoreBonusSettingTable");
@@ -55,6 +55,8 @@ namespace Uta.Client.Tests
             Assert.AreEqual(2, db.GachaCeilingItemTable.Count, "GachaCeilingItemTable");
             Assert.AreEqual(6, db.DuplicateConversionTable.Count, "DuplicateConversionTable");
             Assert.AreEqual("中級（仮）", db.ScenarioTable.FindByScenarioId(3).Name, "ScenarioTable 3 の Name");
+            Assert.AreEqual("上級（仮）", db.ScenarioTable.FindByScenarioId(4).Name, "ScenarioTable 4 の Name");
+            Assert.AreEqual(6, db.ScenarioTable.FindByScenarioId(4).RestStartWeek, "ScenarioTable 4 の RestStartWeek");
         }
 
         [Test]

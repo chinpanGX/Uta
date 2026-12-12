@@ -78,6 +78,7 @@ namespace Uta.Shared.Domain.Produce
             int weekCount,
             int paramCap,
             int retryCount,
+            int restStartWeek,
             IReadOnlyList<WeekDefinition> weeks)
         {
             ScenarioId = scenarioId;
@@ -86,6 +87,7 @@ namespace Uta.Shared.Domain.Produce
             WeekCount = weekCount;
             ParamCap = paramCap;
             RetryCount = retryCount;
+            RestStartWeek = restStartWeek;
             Weeks = weeks;
         }
 
@@ -95,6 +97,9 @@ namespace Uta.Shared.Domain.Produce
         public int WeekCount { get; }
         public int ParamCap { get; }
         public int RetryCount { get; }
+
+        /// <summary>休むを選べる最初の週。1 なら制限なし（produce.md 3.2.2）</summary>
+        public int RestStartWeek { get; }
 
         /// <summary>週 1 から</summary>
         public IReadOnlyList<WeekDefinition> Weeks { get; }

@@ -21,7 +21,7 @@ namespace Uta.Shared.Domain.Tests.Produce
             return new ProduceMasterRows
             {
                 Scenarios = Read(dir, "scenario", c => new ScenarioRow(
-                    Int(c, 0), c[1], Enum<Difficulty>(c, 2), Int(c, 3), Int(c, 4), Int(c, 5))),
+                    Int(c, 0), c[1], Enum<Difficulty>(c, 2), Int(c, 3), Int(c, 4), Int(c, 5), Int(c, 6))),
                 ScenarioWeeks = Read(dir, "scenarioWeek", c => new ScenarioWeekRow(
                     Int(c, 0), Int(c, 1), Enum<WeekKind>(c, 2), Int(c, 3), Int(c, 4), Int(c, 5), Int(c, 6), Int(c, 7), Int(c, 8))),
                 WeekActionSlots = Read(dir, "weekActionSlot", c => new WeekActionSlotRow(

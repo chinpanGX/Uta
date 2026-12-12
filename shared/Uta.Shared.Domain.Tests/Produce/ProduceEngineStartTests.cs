@@ -130,7 +130,7 @@ namespace Uta.Shared.Domain.Tests.Produce
         {
             var rows = TestProduceMaster.LoadRows();
             rows.Scenarios = rows.Scenarios
-                .Select(s => s.ScenarioId == 1 ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, 35, s.RetryCount) : s)
+                .Select(s => s.ScenarioId == 1 ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, 35, s.RetryCount, s.RestStartWeek) : s)
                 .ToArray();
             var catalog = TestProduceMaster.Create(rows);
 
