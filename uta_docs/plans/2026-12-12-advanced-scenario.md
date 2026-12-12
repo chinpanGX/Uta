@@ -1,6 +1,6 @@
 ---
 title: 実装計画: 上級シナリオ
-status: ready
+status: done
 updated: 2026-12-12
 auto: true
 spec: ../wiki/systems/produce.md
@@ -595,4 +595,20 @@ Editor で遊ぶ確かめ（任意。しなければ PR 本文の「未検証」
 
 ## 7. 実装メモ
 
-（実装のときに書く）
+ブランチ: `claude/advanced-scenario`
+
+| タスク | コミット | ズレ |
+|---|---|---|
+| 1 | 664f4cf | なし（`gen.ps1` は生成ソース・manifest を CRLF で書き、中身の変わらない生成ファイルも変更に見えるが、`git add` で LF に戻り差分は 2章の 8 ファイルだけ） |
+| 2 | 1ffe3ce | なし |
+| 3 | 9cc4f80 | なし |
+
+受け入れ（5.3。2026-12-12）: `dotnet build Uta.slnx -warnaserror` 警告 0・エラー 0、Domain のテスト 536 件・サーバーのテスト 324 件（結合テストを含む）失敗 0、lint エラー 0、`unity recompile` エラー 0、EditMode 629 件失敗 0。Editor で遊ぶ確かめは未実施。
+
+コードレビュー（2026-12-12。shared・server・client）: 3 レイヤーとも Critical 0・Important 0。Minor は直さずに残す:
+
+- shared M1: `Rest_UnselectableUntilWeek5_FromWeek6FollowsHp` は、週 6 で体力が減っていることを確かめていない（体力が最大なら `false == false` で通る）。週 6 で選べる側を確かめるなら、`Assert.True(state.Hp < state.MaxHp)` を足す
+- shared M2: `RestStartWeek > WeekCount` を弾いていない（仕様は 1 以上だけを決めている）
+- server M1: RPC の結合テストは、週 1〜5 の休むが `Selectable = false` で届くことを見ていない（判定は shared のテストが見ていて、Mapper は値を写すだけ）
+
+判断しなかったこと（編成の画面に 4 つ目のシナリオが出たときの見た目、1〜5 週に休めない理由の表示）は、画面のコードを変えない計画なので扱わない。
