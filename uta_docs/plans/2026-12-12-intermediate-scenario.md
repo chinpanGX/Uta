@@ -1,6 +1,6 @@
 ---
 title: 実装計画: 中級シナリオ
-status: ready
+status: done
 updated: 2026-12-12
 auto: true
 spec: ../wiki/systems/produce.md
@@ -414,3 +414,13 @@ Editor で遊ぶ確かめ（任意。しなければ PR 本文の「未検証」
 なし。
 
 ## 7. 実装メモ
+
+ブランチ: `claude/intermediate-scenario`
+
+| タスク | 状態 | コミット | 計画とのズレ・確認できていないこと |
+|---|---|---|---|
+| 1 | 完了 | `d3d68b5` | なし |
+| 2 | 完了 | `e9206e1` | なし |
+| 3 | 完了 | `5d388f6` | なし |
+| 受け入れ | 完了 | — | build 警告 0、Domain 502/502、Server 319/319（Docker）、lint 0、EditMode 629/629。Editor で遊ぶ手動の確かめは未検証 |
+| コードレビュー | 完了 | — | shared・server・client とも Critical・Important なし。Minor（shared、残す）: 中級の中間の NPC スコア（1440/1170/900/630/360）を本物の R で見ていない／`MidFailed` の Assert が `Passed` と重なる／中級の最終試験のターン数を見ていない（共通の値） |

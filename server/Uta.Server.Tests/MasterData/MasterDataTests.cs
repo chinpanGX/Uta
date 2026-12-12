@@ -185,10 +185,10 @@ public class MasterDataTests
     [Fact]
     public void Produce_HaveExpectedCounts()
     {
-        Assert.Equal(2, Db.ScenarioTable.Count);
-        Assert.Equal(16, Db.ScenarioWeekTable.Count);
-        Assert.Equal(17, Db.WeekActionSlotTable.Count);
-        Assert.Equal(12, Db.ClassOptionTable.Count);
+        Assert.Equal(3, Db.ScenarioTable.Count);
+        Assert.Equal(32, Db.ScenarioWeekTable.Count);
+        Assert.Equal(35, Db.WeekActionSlotTable.Count);
+        Assert.Equal(24, Db.ClassOptionTable.Count);
         Assert.Equal(4, Db.ExamPatternTable.Count);
         Assert.Equal(6, Db.ExamRankRewardTable.Count);
         Assert.Equal(1, Db.ScoreBonusSettingTable.Count);
