@@ -14,7 +14,7 @@ public static class ProduceCatalogFactory
         var rows = new ProduceMasterRows
         {
             Scenarios = db.ScenarioTable.All
-                .Select(x => new ScenarioRow(x.ScenarioId, x.Name, (Difficulty)(int)x.Difficulty, x.WeekCount, x.ParamCap, x.RetryCount))
+                .Select(x => new ScenarioRow(x.ScenarioId, x.Name, (Difficulty)(int)x.Difficulty, x.WeekCount, x.ParamCap, x.RetryCount, x.RestStartWeek))
                 .ToList(),
             ScenarioWeeks = db.ScenarioWeekTable.All
                 .Select(x => new ScenarioWeekRow(

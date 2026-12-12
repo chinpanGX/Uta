@@ -28,7 +28,7 @@ namespace Uta.Shared.Domain.Tests.Produce
                 .ToArray();
             rows.Scenarios = rows.Scenarios
                 .Select(s => s.ScenarioId == 1
-                    ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, paramCap > 0 ? paramCap : s.ParamCap, retryCount >= 0 ? retryCount : s.RetryCount)
+                    ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, paramCap > 0 ? paramCap : s.ParamCap, retryCount >= 0 ? retryCount : s.RetryCount, s.RestStartWeek)
                     : s)
                 .ToArray();
             return TestProduceMaster.Create(rows);

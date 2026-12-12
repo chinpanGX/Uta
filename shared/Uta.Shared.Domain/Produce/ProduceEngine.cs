@@ -283,7 +283,7 @@ namespace Uta.Shared.Domain.Produce
                 choices.Add(new WeekChoice(i, kind, true));
             }
 
-            choices.Add(new WeekChoice(week.Actions.Count, WeekChoiceKind.Rest, state.Hp < state.MaxHp));
+            choices.Add(new WeekChoice(week.Actions.Count, WeekChoiceKind.Rest, state.Week >= scenario.RestStartWeek && state.Hp < state.MaxHp));
             return choices;
         }
 

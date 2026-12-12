@@ -17,6 +17,7 @@ namespace Uta.MasterData
         public int WeekCount { get; init; }
         public int ParamCap { get; init; }
         public int RetryCount { get; init; }
+        public int RestStartWeek { get; init; }
 
         void IValidatable<Scenario>.Validate(IValidator<Scenario> validator)
         {
@@ -24,6 +25,7 @@ namespace Uta.MasterData
             validator.Validate(x => x.WeekCount >= 1, "scenario: WeekCount が 1 未満");
             validator.Validate(x => x.ParamCap >= 1, "scenario: ParamCap が 1 未満");
             validator.Validate(x => x.RetryCount >= 0, "scenario: RetryCount が負");
+            validator.Validate(x => x.RestStartWeek >= 1, "scenario: RestStartWeek が 1 未満");
         }
     }
 }

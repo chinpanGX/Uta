@@ -8,7 +8,7 @@ namespace Uta.Shared.Domain.Produce
     /// <summary>scenario テーブルの 1 行。</summary>
     public readonly struct ScenarioRow
     {
-        public ScenarioRow(int scenarioId, string name, Difficulty difficulty, int weekCount, int paramCap, int retryCount)
+        public ScenarioRow(int scenarioId, string name, Difficulty difficulty, int weekCount, int paramCap, int retryCount, int restStartWeek)
         {
             ScenarioId = scenarioId;
             Name = name;
@@ -16,6 +16,7 @@ namespace Uta.Shared.Domain.Produce
             WeekCount = weekCount;
             ParamCap = paramCap;
             RetryCount = retryCount;
+            RestStartWeek = restStartWeek;
         }
 
         public int ScenarioId { get; }
@@ -24,6 +25,7 @@ namespace Uta.Shared.Domain.Produce
         public int WeekCount { get; }
         public int ParamCap { get; }
         public int RetryCount { get; }
+        public int RestStartWeek { get; }
     }
 
     /// <summary>scenarioWeek テーブルの 1 行。</summary>
