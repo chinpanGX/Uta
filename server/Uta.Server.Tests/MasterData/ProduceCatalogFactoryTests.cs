@@ -13,6 +13,7 @@ public class ProduceCatalogFactoryTests
     {
         Assert.Equal(3, Catalog.GetScenario(1).WeekCount);
         Assert.Equal(13, Catalog.GetScenario(2).WeekCount);
+        Assert.Equal(16, Catalog.GetScenario(3).WeekCount);
         Assert.NotNull(Catalog.GetIdol(1));
     }
 
@@ -23,6 +24,10 @@ public class ProduceCatalogFactoryTests
     [InlineData(2, 2)]
     [InlineData(2, 3)]
     [InlineData(2, 4)]
+    [InlineData(3, 1)]
+    [InlineData(3, 2)]
+    [InlineData(3, 3)]
+    [InlineData(3, 4)]
     public void BotPlay_FromMaster_ReachesFinished(int scenarioId, int idolId)
     {
         var engine = new ProduceEngine(Catalog);
