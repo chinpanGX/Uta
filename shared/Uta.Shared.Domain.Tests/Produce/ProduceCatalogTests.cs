@@ -129,6 +129,17 @@ namespace Uta.Shared.Domain.Tests.Produce
         }
 
         [Fact]
+        public void Create_RestStartWeekZero_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.Scenarios = rows.Scenarios
+                .Select(s => s.ScenarioId == 1 ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, s.ParamCap, s.RetryCount, 0) : s)
+                .ToArray();
+
+            AssertThrowsContaining(rows, "Scenario 1", "RestStartWeek");
+        }
+
+        [Fact]
         public void Create_OutingSlot_Throws()
         {
             var rows = TestProduceMaster.LoadRows();
