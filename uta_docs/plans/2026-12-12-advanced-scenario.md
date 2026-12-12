@@ -526,7 +526,7 @@ namespace Uta.Shared.Domain.Tests.Produce
 
 ### 3.7 wiki
 
-- `architecture/master/produce-tables.md` の「実装メモ」の 1 つ目の項目の末尾「2026-12 に中級（シナリオ 3。16 週）を足した」の後に「。2026-12 に上級（シナリオ 4。18 週）と `Scenario.RestStartWeek` を足した」を足す。表の `Scenario` の行の「[2026-12-12 に決定。実装は計画 [2026-12-12-advanced-scenario](../../../plans/2026-12-12-advanced-scenario.md)]」を「[2026-12-12 に足した]」に直す。frontmatter の `updated` を実装した日にする
+- `architecture/master/produce-tables.md` の「実装メモ」の 1 つ目の項目の末尾「2026-12 に中級（シナリオ 3。16 週）を足した」の後に「。2026-12 に上級（シナリオ 4。18 週）と `Scenario.RestStartWeek` を足した」を足す。表の `Scenario` の行の末尾の「[2026-12-12 に決定。実装は計画 …]」（この計画へのリンクを含む角かっこ全体）を「[2026-12-12 に足した]」に直す。frontmatter の `updated` を実装した日にする
 - `architecture/server/produce-server.md` の 3章「バージョンの定数」の「`RuleVersion = 3`(2026-11-09 に 1 → 2(4.1)、中級シナリオを足したときに 2 → 3。」を「`RuleVersion = 4`(2026-11-09 に 1 → 2(4.1)、中級シナリオを足したときに 2 → 3、上級シナリオを足したときに 3 → 4。」に直す。`updated` も実装した日にする
 
 ## 4. タスク
