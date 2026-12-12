@@ -97,6 +97,7 @@ Uta 全体のゲームループと、システム（[プロデュース](../syst
 | ホームのキャラ表示 | 仮の枠（育成アイドルの名前の文字。[screen-design.md](../architecture/screen-design.md) 7.8） | 3D モデルの待機モーション（MVP の後。計画は [plans/2026-11-08-client-home-character-3d.md](../../plans/2026-11-08-client-home-character-3d.md)） |
 
 - **MVP の次に作るのは中級シナリオ** [決定。2026-12-10。ユーザーの判断]。作り方は [produce.md](../systems/produce.md) 3.2.1。上の表の「MVP に入れない」のほかのもの（上級・相談・おでかけなど）は、中級と一緒には作らない
+- **中級の次に作るのは上級シナリオ** [決定。2026-12-12。ユーザーの判断]。作り方は [produce.md](../systems/produce.md) 3.2.2。相談・おでかけなどは、上級と一緒には作らない
 - 感性プランを残すのは、9.2 の式（好調・集中）全体をカードで確かめるため。フェーズ 3・4 はカード定義とテストを足すだけで済む（[lesson-phases.md](../architecture/lesson-phases.md) 1章）
 - 試験の再挑戦を残すのは、局面の遷移と状態の巻き戻しの技術検証の題材にするため。マスタの `RetryCount` を 0 にすれば、コードを変えずに無効にできる
 
