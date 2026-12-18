@@ -1,13 +1,15 @@
 ---
 title: 実装計画: client/ ホームの 3D キャラ表示（待機モーション）
 status: draft
-updated: 2026-11-08
+updated: 2026-12-19
 spec: ../wiki/architecture/screen-design.md
 ---
 
 # 実装計画: client/ ホームの 3D キャラ表示（待機モーション）
 
 ホームのキャラ表示のステージ（[screen-design.md](../wiki/architecture/screen-design.md) 7.8）を、MVP の仮の枠（`PlaceholderCharacterStage`）から、育成アイドルの 3D モデルが待機モーションを再生する表示（`ModelCharacterStage`）に替える。**この計画は仮組**: 型・手順・失敗の扱いは決めて書くが、見た目の値（カメラの位置・画角・ライト・`RenderTexture` の大きさ）は「仮の値」で、実装のあとに目で見て直してよい（直した値は実装設計書に書き戻す）。
+
+**優先度を下げた**（2026-12-19。ユーザーの判断）: インゲームのロジック（[game-spec.md](../wiki/overview/game-spec.md)「MVP に入れるもの・入れないもの」の下の「上級の次」）を先に作る。この計画は `draft` のまま残し、着手するときに今のコードに合わせて見直す。
 
 ## この計画で決めたこと
 
