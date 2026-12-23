@@ -1,8 +1,8 @@
 ---
 title: 実装計画: ドリンク・育成アイテム 1/3 マスタとレッスンのエンジン
-status: draft
+status: ready
 updated: 2026-12-24
-spec: ../wiki/systems/produce.md
+spec: ../wiki/systems/produce.md, ../wiki/systems/lesson-card.md
 ---
 
 # 実装計画: ドリンク・育成アイテム 1/3 マスタとレッスンのエンジン
@@ -19,7 +19,7 @@ spec: ../wiki/systems/produce.md
 6. **`DrinkRow`・`ProduceItemRow` は、名前と説明文を持たない。** 計算に使わないため（`CardRow` と同じ）
 7. **`RuleVersion`・`StateVersion` は上げない**（[lesson-phases.md](../wiki/architecture/lesson-phases.md) 6.4）。2 本目で上げる
 8. この計画のコードと件数は、2026-12-24 に `main`（ae3d88e）へ試しに当てて確かめた。タスクの切れ目ごとに、ビルドは警告 0、`Uta.Shared.Domain.Tests` と `Uta.Server.Tests.MasterData` は失敗 0。Unity と、Docker が要る結合テストは回していない
-9. **マスタの行数を固定している既存のテストの期待値を、次の値に書き換える**（2026-12-24。ユーザーの判断）。プロデュースの進行のテスト（`Uta.Shared.Domain.Tests` の 536 件）の期待値は変えない
+9. **マスタの行数を固定している既存のテストの期待値を、次の値に書き換える**（2026-12-24。ユーザーの判断）。`Uta.Shared.Domain.Tests` の既存の 536 件（プロデュースの進行のテストを含む）の期待値は変えない
 
 | テスト | 項目 | 今 | 変更後 |
 |---|---|---|---|
@@ -91,7 +91,7 @@ uta_docs/wiki/architecture/lesson-phases.md
 
 - 関係する ADR: [0007](../wiki/decisions/0007-masterdata-with-addons.md)（マスタの生成）、[0008](../wiki/decisions/0008-shared-domain-and-onion.md)（Shared.Domain）、[0013](../wiki/decisions/0013-commit-masterdata-binary.md)（バイナリもコミットする）
 - `shared/` と `masterdata/` のコードは C# 9 の範囲で書く。`.cs` は BOM 付き UTF-8・LF、CSV は BOM なし・LF
-- 範囲外: ドリンク・育成アイテムの入手、ドリンクの所持と整理、保存、DTO、RPC、画面
+- 範囲外: ドリンク・育成アイテムの入手、ドリンクの所持と整理、保存、DTO、RPC、画面。[lesson-card.md](../wiki/systems/lesson-card.md) 10章・実装メモの「実装はまだ」は、プロデュースから使えるようになる 2 本目で直す
 
 ## 2. 触るファイル
 
@@ -757,6 +757,8 @@ IdolId,Name,Rarity,Plan,Recommend,MaxHp,InitialSinging,InitialRhythm,InitialExpr
 3,仮アイドル3（感性SR）,SR,Sense,Focus,32,40,30,20,70,50,30,3,Expression,Singing,Rhythm,107,303
 4,仮アイドル4（理論SSR）,SSR,Logic,Motivation,35,50,40,30,100,70,50,4,Singing,Expression,Rhythm,207,304
 ```
+
+`masterdata/csv/effect.csv`・`condition.csv` は、2 行目の「14章」を「14章・produce.md 3.6・3.7」に直す（列の数は変えない）。
 
 `masterdata/csv/effect.csv` の末尾に足す 26 行:
 
@@ -1923,9 +1925,9 @@ namespace Uta.Shared.Domain.Lesson
 |---|---|
 | `architecture/master/produce-tables.md` | 1章の表の `Scenario` の行の「[2026-12-19 に決定。実装はまだ]」を「[2026-12-24 の計画で足した]」にする。`Drink`・`ProduceItem` の行の見出しから「 [2026-12-19 に決定。実装はまだ]」を消す。「ドリンク・育成アイテムの表」の「実装はまだ。」を消す |
 | `architecture/master/idol-support-tables.md` | `Idol` の行の `UniqueItemId` の「2026-12-19 に決定。実装はまだ」を「2026-12-19 に決定」にする |
-| `architecture/master/README.md` | 一覧の `produce-tables.md` の行を「プロデュースのマスタ（14 テーブル）」にする。「### 2. プロデュース（12 テーブル）」を「（14 テーブル）」にし、表の末尾に `Drink`（`DrinkId`、Common、「ドリンク」）と `ProduceItem`（`ProduceItemId`、Common、「育成アイテム」）の行を足す。「決定済みで、まだ実装していないテーブル」の項目を消す |
-| `architecture/lesson-domain-types.md` | 3章の表に `LessonItem`（レッスンに持ち込んだ育成アイテム。ID・トリガー・発動条件・効果・残り回数）の行を足す。5章の表の `LessonEngine` に `UseDrink`（ドリンクの効果を処理する。P2 と P6 だけ）を足し、`LessonCommand` の「ドリンクを使う」の後に「（`Apply` は `NotSupported` を返す。入口は `LessonEngine.UseDrink`）」を足す。5章の表に `EffectGroupBuilder`（効果・条件のグループを定義に組み立てる。`CardCatalog` と `ProduceCatalog` で共用）の行を足す |
-| `architecture/lesson-phases.md` | 6章の冒頭の「実装はまだ。」を「6.1 と、6.2 の「保存」以外は実装済み（この計画へのリンクを付ける）。ほかの実装はまだ。」にする |
+| `architecture/master/README.md` | 一覧の `produce-tables.md` の行を「プロデュースのマスタ（14 テーブル）」にする。「### 2. プロデュース（12 テーブル）」を「（14 テーブル）」にし、表の末尾に `Drink`（`DrinkId`、Common、「ドリンク」）と `ProduceItem`（`ProduceItemId`、Common、「育成アイテム」）の行を足す。「決定済みで、まだ実装していないテーブル」の項目を消す。5章の「合計 31 テーブル」を「合計 33 テーブル」にし、表示名・説明文の列の並びの `CardFace.Description` の後に「・`Drink.Name`・`Drink.Description`・`ProduceItem.Name`・`ProduceItem.Description`」を足す |
+| `architecture/lesson-domain-types.md` | 3章の表に `LessonItem`（レッスンに持ち込んだ育成アイテム。ID・トリガー・発動条件・効果・残り回数）の行を足す。5章の表の `LessonEngine` に `UseDrink`（ドリンクの効果を処理する。P2 と P6 だけ）を足し、`Start` の説明に「L1 の効果でパーフェクトに届いたら、L2 へ進まずに終わる。このとき `Turn` と `LessonResult.LastTurn` は 0」を足す。`LessonCommand` の「ドリンクを使う」の後に「（`Apply` は `NotSupported` を返す。入口は `LessonEngine.UseDrink`）」を足す。5章の表に `EffectGroupBuilder`（効果・条件のグループを定義に組み立てる。`CardCatalog` と `ProduceCatalog` で共用）の行を足す |
+| `architecture/lesson-phases.md` | 冒頭の「フェーズ 5 は未着手で、作り方は 6章に書いた(2026-12-19)」を「フェーズ 5 は一部を実装済みで、範囲と作り方は 6章」にする。6章の冒頭の「実装はまだ。」を「6.1 と、6.2 の「保存」以外は実装済み（この計画へのリンクを付ける）。ほかの実装はまだ。」にする。6.1・6.2 の本文は残し、ほかのページへ移すのは 3 本の計画が全部終わってからにする |
 
 ## 4. タスク
 
@@ -1946,8 +1948,12 @@ namespace Uta.Shared.Domain.Lesson
 2. 3.4 のとおり CSV を作る・直す
 3. `powershell -NoProfile -ExecutionPolicy Bypass -File masterdata/gen.ps1 code-gen` を回す
 4. `... gen.ps1 check` がエラーなしで終わることを確かめる
-5. `... gen.ps1 master-gen` を回す。変わる生成物は 2章の「生成」の行だけ。ほかが変わったら止まって報告する
+5. `... gen.ps1 master-gen` を回す。変わる生成物は次だけ。ほかが変わったら止まって報告する
+   - `server/Uta.Server/Infrastructure/MasterData/Generated/` と `client/uta/Assets/Scripts/MasterData/Generated/` の、`MasterDataSchema.cs`・`Idol/Idol.cs`・`Produce/Scenario.cs`・`Produce/Drink.cs`・`Produce/ProduceItem.cs`
+   - `server/Uta.Server/Infrastructure/MasterData/` と `client/uta/Assets/StreamingAssets/MasterData/` の、`masterdata.bytes`・`masterdata.manifest.json`
 6. 3.5 の差分を当てる
+
+境界の扱い: 空の列は 0・`Nothing` になる。検証は 3.3 のコードのとおり。
 
 ### タスク 3: `ProduceCatalog` でドリンクと育成アイテムを読む
 
@@ -1956,6 +1962,8 @@ namespace Uta.Shared.Domain.Lesson
 1. 3.6 のファイルを作り、3.7 の差分を当てる
 2. 3.8・3.9 の差分を当てる
 3. 3.10 の差分を当てる
+
+境界の扱い: 問題は 1 つ目で止めずに全部集め、`InvalidOperationException` のメッセージに並べる（今の `ProduceCatalog.Create` と同じ）。
 
 テストが落ちたら、期待値を変えずに止まって報告する。
 
