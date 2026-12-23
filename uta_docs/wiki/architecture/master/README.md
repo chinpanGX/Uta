@@ -1,7 +1,7 @@
 ---
 title: architecture/master（マスタ設計）の目次
 status: draft
-updated: 2026-11-09
+updated: 2026-12-19
 ---
 
 # architecture/master（マスタ設計）の目次
@@ -12,7 +12,7 @@ updated: 2026-11-09
 
 - [masterdata-pipeline.md](masterdata-pipeline.md) — マスター設計編：MasterMemoryAddons による定義・生成・配信、列の型の制約と表現の規約、出し分けの区分
 - [lesson-tables.md](lesson-tables.md) — レッスン・カードのマスタ（5 テーブル）
-- [produce-tables.md](produce-tables.md) — プロデュースのマスタ（12 テーブル）
+- [produce-tables.md](produce-tables.md) — プロデュースのマスタ（12 テーブル。ドリンク・育成アイテムの 2 テーブルは決定済みで、実装はまだ）
 - [idol-support-tables.md](idol-support-tables.md) — 育成アイドル・サポートカードのマスタ（9 テーブル）
 - [gacha-tables.md](gacha-tables.md) — ガチャのマスタ（5 テーブル）
 
@@ -54,6 +54,8 @@ MVP で使うマスタのテーブルの一覧。**列と検証の正は「正�
 | `EvaluationRankReward` | `Rank` | **ServerOnly** | ランクごとの報酬 |
 | `OfferRarityWeight` | `Rarity` | Common | カードの選択肢のレアリティの重み |
 | `PlayerLevelExp` | `Level` | Common | プレイヤー Lv ごとの経験値の累計の範囲（From 〜 To） |
+
+- 決定済みで、まだ実装していないテーブル（2026-12-19。実装したら上の表に移し、見出しの数を 14 にする）: `Drink`（`DrinkId`。Common。ドリンク）、`ProduceItem`（`ProduceItemId`。Common。育成アイテム）
 
 ### 3. 育成アイドル・サポートカード（9 テーブル）
 
