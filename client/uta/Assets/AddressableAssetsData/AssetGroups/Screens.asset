@@ -65,6 +65,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89ba8ee55e1e14a49aa07b48aaa6cdbc
+    m_Address: DrinkOrganizeModal
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 91fd645da4bda734cadb5dd8b92dfa21
     m_Address: DeckListModal
     m_ReadOnly: 0
