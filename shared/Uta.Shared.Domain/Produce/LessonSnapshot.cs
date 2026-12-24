@@ -20,15 +20,27 @@ namespace Uta.Shared.Domain.Produce
         public bool SkipNextDecrement { get; set; }
     }
 
-    /// <summary>持続効果の保存用の写し。中身は由来のカード定義の Effects[EffectIndex] から復元する。</summary>
+    /// <summary>育成アイテムの保存用の写し。中身は育成アイテムの定義から復元する。</summary>
+    public sealed class LessonItemSnapshot
+    {
+        public int ItemId { get; set; }
+
+        /// <summary>残り回数。-1 は無制限</summary>
+        public int RemainingCount { get; set; }
+    }
+
+    /// <summary>持続効果の保存用の写し。中身は由来の定義の Effects[EffectIndex] から復元する。</summary>
     public sealed class PersistentSnapshot
     {
-        public int CardId { get; set; }
+        public PersistentOriginKind OriginKind { get; set; }
 
-        /// <summary>強化版の面か</summary>
+        /// <summary>由来がカードならカード ID、ドリンクならドリンク ID</summary>
+        public int OriginId { get; set; }
+
+        /// <summary>強化版の面か。ドリンクでは偽</summary>
         public bool Enhanced { get; set; }
 
-        /// <summary>その面の Effects の中の位置</summary>
+        /// <summary>由来の Effects の中の位置</summary>
         public int EffectIndex { get; set; }
 
         public int RemainingTurns { get; set; }
@@ -58,6 +70,7 @@ namespace Uta.Shared.Domain.Produce
         public ParamBonusSnapshot[] ParamBonuses { get; set; } = new ParamBonusSnapshot[0];
         public PersistentSnapshot[] Persistents { get; set; } = new PersistentSnapshot[0];
         public int[] LessonEnhanced { get; set; } = new int[0];
+        public LessonItemSnapshot[] Items { get; set; } = new LessonItemSnapshot[0];
         public int Turn { get; set; }
         public LessonPhase Phase { get; set; }
         public int Hp { get; set; }
@@ -68,18 +81,18 @@ namespace Uta.Shared.Domain.Produce
         public long NextGrantOrder { get; set; }
 
         /// <summary>
-        /// 状態から写しを作る。持続効果の由来は cards から見つける（cards は状態を動かしたエンジンのカタログと同じインスタンスであること）。
+        /// 状態から写しを作る。持続効果の由来は catalog から見つける（catalog は状態を動かしたエンジンのカタログと同じインスタンスであること）。
         /// </summary>
-        public static LessonSnapshot From(LessonState state, ICardCatalog cards)
+        public static LessonSnapshot From(LessonState state, ProduceCatalog catalog)
         {
             if (state == null)
             {
                 throw new ArgumentNullException(nameof(state));
             }
 
-            if (cards == null)
+            if (catalog == null)
             {
-                throw new ArgumentNullException(nameof(cards));
+                throw new ArgumentNullException(nameof(catalog));
             }
 
             if (state.Scheduled.Count > 0)
@@ -149,7 +162,7 @@ namespace Uta.Shared.Domain.Produce
             for (var i = 0; i < snapshot.Persistents.Length; i++)
             {
                 var persistent = state.Persistents[i];
-                var snap = FindOrigin(cards, persistent);
+                var snap = FindOrigin(catalog, persistent);
                 snap.RemainingTurns = persistent.RemainingTurns;
                 snap.RemainingCount = persistent.RemainingCount;
                 snap.GrantOrder = persistent.GrantOrder;
@@ -158,15 +171,21 @@ namespace Uta.Shared.Domain.Produce
             }
 
             snapshot.LessonEnhanced = CopyInts(state.LessonEnhanced);
+            snapshot.Items = new LessonItemSnapshot[state.Items.Count];
+            for (var i = 0; i < snapshot.Items.Length; i++)
+            {
+                snapshot.Items[i] = new LessonItemSnapshot { ItemId = state.Items[i].ItemId, RemainingCount = state.Items[i].RemainingCount };
+            }
+
             return snapshot;
         }
 
         /// <summary>写しから状態を作り直す。復元できない値は ArgumentException。</summary>
-        public LessonState ToState(ICardCatalog cards)
+        public LessonState ToState(ProduceCatalog catalog)
         {
-            if (cards == null)
+            if (catalog == null)
             {
-                throw new ArgumentNullException(nameof(cards));
+                throw new ArgumentNullException(nameof(catalog));
             }
 
             RequireNotNull(ExamTurnParams, nameof(ExamTurnParams));
@@ -181,9 +200,11 @@ namespace Uta.Shared.Domain.Produce
             RequireNotNull(ParamBonuses, nameof(ParamBonuses));
             RequireNotNull(Persistents, nameof(Persistents));
             RequireNotNull(LessonEnhanced, nameof(LessonEnhanced));
+            RequireNotNull(Items, nameof(Items));
             RequireNoNullElement(Deck, nameof(Deck));
             RequireNoNullElement(ParamBonuses, nameof(ParamBonuses));
             RequireNoNullElement(Persistents, nameof(Persistents));
+            RequireNoNullElement(Items, nameof(Items));
 
             if (StatusValues.Length != StatusSet.KindCount)
             {
@@ -218,24 +239,13 @@ namespace Uta.Shared.Domain.Produce
             for (var i = 0; i < persistentEffects.Length; i++)
             {
                 var p = Persistents[i];
-                if (!ContainsCardId(cards, p.CardId))
-                {
-                    throw new ArgumentException(nameof(Persistents) + ": 未知のカード ID " + p.CardId + " です。");
-                }
-
-                var def = cards.Get(p.CardId);
-                if (p.Enhanced && def.Enhanced == null)
-                {
-                    throw new ArgumentException(nameof(Persistents) + ": カード " + p.CardId + " に強化版の面がありません。");
-                }
-
-                var face = p.Enhanced ? def.Enhanced : def.Base;
-                if (p.EffectIndex < 0 || p.EffectIndex >= face.Effects.Count)
+                var effects = OriginEffects(catalog, p);
+                if (p.EffectIndex < 0 || p.EffectIndex >= effects.Count)
                 {
                     throw new ArgumentException(nameof(Persistents) + ": EffectIndex が範囲外です。");
                 }
 
-                var effect = face.Effects[p.EffectIndex];
+                var effect = effects[p.EffectIndex];
                 if (effect.Op != EffectOp.AddPersistent)
                 {
                     throw new ArgumentException(nameof(Persistents) + ": EffectIndex の効果が持続効果ではありません。");
@@ -249,6 +259,13 @@ namespace Uta.Shared.Domain.Produce
             {
                 var b = ParamBonuses[i];
                 bonusEntries[i] = new ParamBonusEntry(b.Percent, b.RemainingTurns, b.SkipNextDecrement);
+            }
+
+            var items = new LessonItem[Items.Length];
+            for (var i = 0; i < items.Length; i++)
+            {
+                RequireId(catalog.ProduceItemIds, Items[i].ItemId, nameof(Items));
+                items[i] = CreateItem(catalog.GetProduceItem(Items[i].ItemId), Items[i].RemainingCount);
             }
 
             return new LessonState(
@@ -267,23 +284,58 @@ namespace Uta.Shared.Domain.Produce
                 Shield,
                 UsesLeft,
                 ParamGained,
-                NextGrantOrder);
+                NextGrantOrder,
+                items);
         }
 
-        private static bool ContainsCardId(ICardCatalog cards, int cardId)
+        internal static LessonItem CreateItem(ProduceItemDefinition item, int remainingCount)
         {
-            var ids = cards.CardIds;
+            return new LessonItem(item.ProduceItemId, item.Trigger, item.Conditions, item.Effects, remainingCount);
+        }
+
+        /// <summary>昇順の ids に id が無ければ ArgumentException。</summary>
+        internal static void RequireId(IReadOnlyList<int> ids, int id, string name)
+        {
+            if (!ContainsId(ids, id))
+            {
+                throw new ArgumentException(name + ": 未知の ID " + id + " です。");
+            }
+        }
+
+        private static IReadOnlyList<EffectDef> OriginEffects(ProduceCatalog catalog, PersistentSnapshot persistent)
+        {
+            switch (persistent.OriginKind)
+            {
+                case PersistentOriginKind.Card:
+                    RequireId(catalog.Cards.CardIds, persistent.OriginId, nameof(Persistents));
+                    var card = catalog.Cards.Get(persistent.OriginId);
+                    if (persistent.Enhanced && card.Enhanced == null)
+                    {
+                        throw new ArgumentException(nameof(Persistents) + ": カード " + persistent.OriginId + " に強化版の面がありません。");
+                    }
+
+                    return (persistent.Enhanced ? card.Enhanced : card.Base).Effects;
+                case PersistentOriginKind.Drink:
+                    RequireId(catalog.DrinkIds, persistent.OriginId, nameof(Persistents));
+                    return catalog.GetDrink(persistent.OriginId).Effects;
+                default:
+                    throw new ArgumentException(nameof(Persistents) + ": 由来の種類が不正です。");
+            }
+        }
+
+        private static bool ContainsId(IReadOnlyList<int> ids, int id)
+        {
             var low = 0;
             var high = ids.Count - 1;
             while (low <= high)
             {
                 var mid = low + (high - low) / 2;
-                if (ids[mid] == cardId)
+                if (ids[mid] == id)
                 {
                     return true;
                 }
 
-                if (ids[mid] < cardId)
+                if (ids[mid] < id)
                 {
                     low = mid + 1;
                 }
@@ -348,33 +400,48 @@ namespace Uta.Shared.Domain.Produce
             }
         }
 
-        /// <summary>由来のカード・面・効果の位置だけを埋めた PersistentSnapshot を返す。</summary>
-        private static PersistentSnapshot FindOrigin(ICardCatalog cards, PersistentEffect persistent)
+        /// <summary>由来と効果の位置だけを埋めた PersistentSnapshot を返す。</summary>
+        private static PersistentSnapshot FindOrigin(ProduceCatalog catalog, PersistentEffect persistent)
         {
-            foreach (var id in cards.CardIds)
+            foreach (var id in catalog.Cards.CardIds)
             {
-                var def = cards.Get(id);
+                var card = catalog.Cards.Get(id);
                 for (var face = 0; face < 2; face++)
                 {
                     var enhanced = face == 1;
-                    var cardFace = enhanced ? def.Enhanced : def.Base;
-                    if (cardFace == null)
+                    var cardFace = enhanced ? card.Enhanced : card.Base;
+                    var index = cardFace == null ? -1 : FindEffectIndex(cardFace.Effects, persistent);
+                    if (index >= 0)
                     {
-                        continue;
-                    }
-
-                    for (var i = 0; i < cardFace.Effects.Count; i++)
-                    {
-                        var effect = cardFace.Effects[i];
-                        if (effect.Op == EffectOp.AddPersistent && ReferenceEquals(effect.Children, persistent.Effects))
-                        {
-                            return new PersistentSnapshot { CardId = id, Enhanced = enhanced, EffectIndex = i };
-                        }
+                        return new PersistentSnapshot { OriginKind = PersistentOriginKind.Card, OriginId = id, Enhanced = enhanced, EffectIndex = index };
                     }
                 }
             }
 
-            throw new InvalidOperationException("持続効果の由来のカードが見つかりません。");
+            foreach (var id in catalog.DrinkIds)
+            {
+                var index = FindEffectIndex(catalog.GetDrink(id).Effects, persistent);
+                if (index >= 0)
+                {
+                    return new PersistentSnapshot { OriginKind = PersistentOriginKind.Drink, OriginId = id, EffectIndex = index };
+                }
+            }
+
+            throw new InvalidOperationException("持続効果の由来が見つかりません。");
+        }
+
+        /// <summary>無ければ -1。</summary>
+        private static int FindEffectIndex(IReadOnlyList<EffectDef> effects, PersistentEffect persistent)
+        {
+            for (var i = 0; i < effects.Count; i++)
+            {
+                if (effects[i].Op == EffectOp.AddPersistent && ReferenceEquals(effects[i].Children, persistent.Effects))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
     }
 }

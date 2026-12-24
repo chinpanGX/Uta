@@ -39,7 +39,7 @@ namespace Uta.Shared.Domain.Produce
     /// <summary>試験の開始直前の「育成」の区分（produce.md 5.1.1）。</summary>
     public sealed class ExamBackup
     {
-        public ExamBackup(IReadOnlyList<int> parameters, int hp, IReadOnlyList<CardInstance> deck, int nextInstanceId)
+        public ExamBackup(IReadOnlyList<int> parameters, int hp, IReadOnlyList<CardInstance> deck, int nextInstanceId, IReadOnlyList<int> drinks)
         {
             if (parameters == null)
             {
@@ -54,6 +54,11 @@ namespace Uta.Shared.Domain.Produce
             if (deck == null)
             {
                 throw new ArgumentNullException(nameof(deck));
+            }
+
+            if (drinks == null)
+            {
+                throw new ArgumentNullException(nameof(drinks));
             }
 
             var paramCopy = new int[parameters.Count];
@@ -72,6 +77,7 @@ namespace Uta.Shared.Domain.Produce
             Hp = hp;
             Deck = deckCopy;
             NextInstanceId = nextInstanceId;
+            Drinks = new List<int>(drinks).ToArray();
         }
 
         /// <summary>長さ 3（ProduceParams の添字）</summary>
@@ -80,6 +86,9 @@ namespace Uta.Shared.Domain.Produce
         public int Hp { get; }
         public IReadOnlyList<CardInstance> Deck { get; }
         public int NextInstanceId { get; }
+
+        /// <summary>ドリンク ID（枠の順）</summary>
+        public IReadOnlyList<int> Drinks { get; }
     }
 
     /// <summary>育成の結果。</summary>
@@ -116,6 +125,8 @@ namespace Uta.Shared.Domain.Produce
         private readonly List<CardInstance> deck;
         private readonly List<int> classOptionParams = new List<int>();
         private readonly List<int> offerCards = new List<int>();
+        private readonly List<int> drinks = new List<int>();
+        private readonly List<int> produceItems = new List<int>();
         private readonly List<OperationRecord> operations = new List<OperationRecord>();
 
         internal ProduceState(
@@ -170,8 +181,17 @@ namespace Uta.Shared.Domain.Produce
         /// <summary>授業の選択肢ごとの ParamKind の数値。授業のある週の WeekSelect だけ値あり、ほかは空</summary>
         public IReadOnlyList<int> ClassOptionParams => classOptionParams;
 
-        /// <summary>CardOffer のときだけ値あり</summary>
+        /// <summary>CardOffer と、CardOffer の前の DrinkOrganize のときだけ値あり</summary>
         public IReadOnlyList<int> OfferCards => offerCards;
+
+        /// <summary>持っているドリンクの ID。添字が枠番号。最大 ProduceRules.DrinkLimit 個</summary>
+        public IReadOnlyList<int> Drinks => drinks;
+
+        /// <summary>受け取ろうとした 4 つ目のドリンクの ID。無ければ 0</summary>
+        public int PendingDrinkId { get; internal set; }
+
+        /// <summary>持っている育成アイテムの ID（入手順）</summary>
+        public IReadOnlyList<int> ProduceItems => produceItems;
 
         /// <summary>Lesson / Exam のときだけ。ほかは null</summary>
         public LessonState Lesson { get; internal set; }
@@ -240,6 +260,28 @@ namespace Uta.Shared.Domain.Produce
         internal void ClearOfferCards()
         {
             offerCards.Clear();
+        }
+
+        internal void AddDrink(int drinkId)
+        {
+            drinks.Add(drinkId);
+        }
+
+        /// <summary>枠を消し、後ろのドリンクを前に詰める。</summary>
+        internal void RemoveDrinkAt(int slotIndex)
+        {
+            drinks.RemoveAt(slotIndex);
+        }
+
+        internal void ReplaceDrinks(IReadOnlyList<int> drinkIds)
+        {
+            drinks.Clear();
+            drinks.AddRange(drinkIds);
+        }
+
+        internal void AddProduceItem(int produceItemId)
+        {
+            produceItems.Add(produceItemId);
         }
 
         internal void AddOperation(OperationRecord record)

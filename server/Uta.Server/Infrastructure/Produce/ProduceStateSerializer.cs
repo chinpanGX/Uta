@@ -92,6 +92,7 @@ public static class ProduceStateSerializer
         Hp = x.Hp,
         Deck = x.Deck.Select(v => ToBlob(v)).ToArray(),
         NextInstanceId = x.NextInstanceId,
+        Drinks = x.Drinks,
     };
 
     private static ExamBackupSnapshot FromBlob(ExamBackupSnapshotBlob x) => new()
@@ -100,6 +101,7 @@ public static class ProduceStateSerializer
         Hp = x.Hp,
         Deck = x.Deck.Select(v => FromBlob(v)).ToArray(),
         NextInstanceId = x.NextInstanceId,
+        Drinks = x.Drinks,
     };
 
     private static ProduceResultSnapshotBlob ToBlob(ProduceResultSnapshot x) => new()
@@ -160,24 +162,38 @@ public static class ProduceStateSerializer
 
     private static PersistentSnapshotBlob ToBlob(PersistentSnapshot x) => new()
     {
-        CardId = x.CardId,
+        OriginId = x.OriginId,
         Enhanced = x.Enhanced,
         EffectIndex = x.EffectIndex,
         RemainingTurns = x.RemainingTurns,
         RemainingCount = x.RemainingCount,
         GrantOrder = x.GrantOrder,
         SkipNextDecrement = x.SkipNextDecrement,
+        OriginKind = (int)x.OriginKind,
     };
 
     private static PersistentSnapshot FromBlob(PersistentSnapshotBlob x) => new()
     {
-        CardId = x.CardId,
+        OriginId = x.OriginId,
         Enhanced = x.Enhanced,
         EffectIndex = x.EffectIndex,
         RemainingTurns = x.RemainingTurns,
         RemainingCount = x.RemainingCount,
         GrantOrder = x.GrantOrder,
         SkipNextDecrement = x.SkipNextDecrement,
+        OriginKind = (PersistentOriginKind)x.OriginKind,
+    };
+
+    private static LessonItemSnapshotBlob ToBlob(LessonItemSnapshot x) => new()
+    {
+        ItemId = x.ItemId,
+        RemainingCount = x.RemainingCount,
+    };
+
+    private static LessonItemSnapshot FromBlob(LessonItemSnapshotBlob x) => new()
+    {
+        ItemId = x.ItemId,
+        RemainingCount = x.RemainingCount,
     };
 
     private static LessonSnapshotBlob ToBlob(LessonSnapshot x) => new()
@@ -208,6 +224,7 @@ public static class ProduceStateSerializer
         UsesLeft = x.UsesLeft,
         ParamGained = x.ParamGained,
         NextGrantOrder = x.NextGrantOrder,
+        Items = x.Items.Select(v => ToBlob(v)).ToArray(),
     };
 
     private static LessonSnapshot FromBlob(LessonSnapshotBlob x) => new()
@@ -238,6 +255,7 @@ public static class ProduceStateSerializer
         UsesLeft = x.UsesLeft,
         ParamGained = x.ParamGained,
         NextGrantOrder = x.NextGrantOrder,
+        Items = x.Items.Select(v => FromBlob(v)).ToArray(),
     };
 
     private static ProduceSnapshotBlob ToBlob(ProduceSnapshot x) => new()
@@ -265,6 +283,9 @@ public static class ProduceStateSerializer
         MidExam = x.MidExam is null ? null : ToBlob(x.MidExam),
         Result = x.Result is null ? null : ToBlob(x.Result),
         Operations = x.Operations.Select(v => ToBlob(v)).ToArray(),
+        Drinks = x.Drinks,
+        PendingDrinkId = x.PendingDrinkId,
+        ProduceItems = x.ProduceItems,
     };
 
     private static ProduceSnapshot FromBlob(ProduceSnapshotBlob x) => new()
@@ -292,5 +313,8 @@ public static class ProduceStateSerializer
         MidExam = x.MidExam is null ? null : FromBlob(x.MidExam),
         Result = x.Result is null ? null : FromBlob(x.Result),
         Operations = x.Operations.Select(v => FromBlob(v)).ToArray(),
+        Drinks = x.Drinks,
+        PendingDrinkId = x.PendingDrinkId,
+        ProduceItems = x.ProduceItems,
     };
 }

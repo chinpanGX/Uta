@@ -49,6 +49,9 @@ namespace Uta.Shared.Domain.Produce
             lines.Add("deck=" + Deck(state.Deck));
             lines.Add("classParams=" + Ids(state.ClassOptionParams));
             lines.Add("offer=" + Ids(state.OfferCards));
+            lines.Add("drinks=" + Ids(state.Drinks));
+            lines.Add("pendingDrink=" + Text(state.PendingDrinkId));
+            lines.Add("produceItems=" + Ids(state.ProduceItems));
 
             if (state.ExamBackup == null)
             {
@@ -57,7 +60,7 @@ namespace Uta.Shared.Domain.Produce
             else
             {
                 var backup = state.ExamBackup;
-                lines.Add("backup=" + Ids(backup.Parameters) + "," + Text(backup.Hp) + "," + Text(backup.NextInstanceId) + ";" + Deck(backup.Deck));
+                lines.Add("backup=" + Ids(backup.Parameters) + "," + Text(backup.Hp) + "," + Text(backup.NextInstanceId) + ";" + Deck(backup.Deck) + ";" + Ids(backup.Drinks));
             }
 
             lines.Add("lastExam=" + Report(state.LastExam));

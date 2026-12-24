@@ -98,6 +98,9 @@
         Exam = 4,
         ExamResult = 5,
         Finished = 6,
+
+        /// <summary>ドリンクの整理。4 つ目を得て、4 つから 1 つ捨てるまでの入力待ち</summary>
+        DrinkOrganize = 7,
     }
 
     /// <summary>操作の種類（produce-domain.md 5章の表のとおり。値を保存に使うので変えない）。</summary>
@@ -119,6 +122,14 @@
         UseCard = 13,
         UseDrink = 14,
         Skip = 15,
+    }
+
+    /// <summary>持続効果の由来の種類（値を保存に使うので変えない）。</summary>
+    public enum PersistentOriginKind
+    {
+        Nothing = 0,
+        Card = 1,
+        Drink = 2,
     }
 
     /// <summary>操作を受け付けたかどうか。</summary>

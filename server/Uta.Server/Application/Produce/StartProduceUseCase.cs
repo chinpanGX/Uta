@@ -87,7 +87,7 @@ public sealed class StartProduceUseCase(
         var streams = new SessionRandomStreams(seed, []);
         var state = engine.Start(input, streams);
 
-        var data = new ProduceSessionData(seed, streams.Export(), ProduceSnapshot.From(state, catalog.Cards));
+        var data = new ProduceSessionData(seed, streams.Export(), ProduceSnapshot.From(state, catalog));
         await sessions.InsertAsync(tx, Ulid.NewUlid(), playerId, appVersion, data);
         return resultFactory.Create(state, null, null);
     }

@@ -367,7 +367,7 @@ namespace Uta.Shared.Domain.Produce
                     // MidExam・FinalExam
                     state.Attempt = 0;
                     state.ClearClassOptionParams();
-                    state.ExamBackup = new ExamBackup(state.CopyParams(), state.Hp, state.Deck, state.NextInstanceId);
+                    state.ExamBackup = new ExamBackup(state.CopyParams(), state.Hp, state.Deck, state.NextInstanceId, state.Drinks);
                     StartExam(state, streams);
                     break;
             }
