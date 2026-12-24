@@ -161,7 +161,7 @@ namespace Uta.Shared.Domain.Lesson
 
     /// <summary>
     /// 同じタイミングの発動を順に処理する（lesson-card.md 10章）。
-    /// 順番はサポートアビリティ → 育成アイテム → 持続効果（付与順）。いまは持続効果だけ。
+    /// 順番はサポートアビリティ → 育成アイテム → 持続効果（付与順）。サポートアビリティのレッスン中の発動はまだない。
     /// </summary>
     internal static class TriggerDispatcher
     {
@@ -170,7 +170,7 @@ namespace Uta.Shared.Domain.Lesson
             Fire(state, random, trigger, trigger);
         }
 
-        /// <summary>2種類のトリガー（「使用時」と「アクティブ使用時」など）を、付与順でまとめて処理する。</summary>
+        /// <summary>2種類のトリガー（「使用時」と「アクティブ使用時」など）を、まとめて処理する。</summary>
         public static void Fire(LessonState state, IRandom random, PersistentTrigger first, PersistentTrigger second)
         {
             // 処理中に付与された持続効果は、このタイミングには反応しない
@@ -182,6 +182,8 @@ namespace Uta.Shared.Domain.Lesson
                     targets.Add(persistent);
                 }
             }
+
+            FireItems(state, random, first, second);
 
             foreach (var persistent in targets)
             {
@@ -204,6 +206,32 @@ namespace Uta.Shared.Domain.Lesson
             }
 
             state.RemoveExpired();
+        }
+
+        // 持続効果と違い、発動条件を満たさなかったときは回数を減らさない（produce.md 3.7）
+        private static void FireItems(LessonState state, IRandom random, PersistentTrigger first, PersistentTrigger second)
+        {
+            foreach (var item in state.Items)
+            {
+                if (state.IsFinished)
+                {
+                    return;
+                }
+
+                if ((item.Trigger != first && item.Trigger != second)
+                    || item.RemainingCount == 0
+                    || !ConditionEvaluator.AreAllSatisfied(state, item.Conditions))
+                {
+                    continue;
+                }
+
+                if (item.RemainingCount > 0)
+                {
+                    item.RemainingCount--;
+                }
+
+                EffectExecutor.ExecuteAll(state, item.Effects, random);
+            }
         }
     }
 }

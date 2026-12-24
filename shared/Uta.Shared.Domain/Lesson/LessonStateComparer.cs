@@ -86,6 +86,11 @@ namespace Uta.Shared.Domain.Lesson
                     + "," + Ops(persistent.Effects));
             }
 
+            for (var i = 0; i < state.Items.Count; i++)
+            {
+                lines.Add("item." + Text(i) + "=" + Join(state.Items[i].ItemId, state.Items[i].RemainingCount));
+            }
+
             return lines;
         }
 
