@@ -1,7 +1,7 @@
 ---
 title: リポジトリ構成・レイヤー・共通の規約（実装設計書 共通・基盤編）
 status: draft
-updated: 2026-12-09
+updated: 2026-12-25
 ---
 
 # リポジトリ構成・レイヤー・共通の規約（実装設計書 共通・基盤編）
@@ -292,7 +292,7 @@ Shared.Domain と固有の知識が混ざるときの作法:
 | MasterMemoryAddons のバイナリを Unity で読めるか | [masterdata-pipeline.md](master/masterdata-pipeline.md) 6章 | 実機で `MasterDataBinary.Read` → `MemoryDatabase`。**2026-11-01 に確かめた範囲**: Windows の Editor（Mono）で、同梱のバイナリ（暗号化）を `MasterDataLoader` で読めた（EditMode テスト 6 件）。Windows の IL2CPP のプレイヤーでも読めた。Android・iOS は未確認 | クライアントのマスタ読み込み（実機） |
 | MasterMemory・MessagePack・MagicOnion・Supplement.MessagePack のバージョンが揃うか。机上では揃う（2026-10-31: VolTech-MagicOnion は MagicOnion 7.11.0・MessagePack 3.1.12、アドオンは MasterMemory 3.0.4・MessagePack 3.1.12）。Supplement.MessagePack は未確認。サーバー側の MagicOnion・MessagePack は 2026-11-01 に確認済み（`Uta.Server` をビルドして NU1605 などが出ない） | [masterdata-pipeline.md](master/masterdata-pipeline.md) 7章 | サーバーとクライアントでのビルド。**2026-11-01 に確かめた範囲**: Unity 7 の Editor で、MagicOnion 7.11.0・MessagePack 3.1.12・Supplement（1.5.0）・Supplement.MessagePack（1.0.0）を取り込み、コンパイルが通った（版の警告なし）。MasterMemory は 2026-11-01 に入れた（3.0.4。NuGetForUnity）。コンパイルが通り、Source Generator も動く。Windows の IL2CPP で MagicOnion・MessagePack を通した RPC が通った（MasterMemory・Supplement は IL2CPP で未確認）（[unity7-evaluation.md](unity7-evaluation.md)） | client/ の最初の実装計画 |
 | `[Exists]` が、別の側にだけあるテーブル・列を参照した場合の挙動 | [masterdata-pipeline.md](master/masterdata-pipeline.md) 4章 | **確認済み（2026-11-01）**: アドオンのツールで通る（検証はデータ全体、クライアントの出力では落ちる） | マスタの定義 |
-| UnityScreenNavigator・VContainer・UniTask が Unity 7（`7000.0.0a12`）で動くか | [ADR 0009](../decisions/0009-client-stack.md) | 実機ビルド。**2026-11-01 に確かめた範囲**: Editor で、UniTask 2.5.11・VContainer 1.19.0 の取り込みとコンパイル、VContainer の起動（Play モード）が通った。UnityScreenNavigator 1.8.0 は取り込みとコンパイルのあと、基盤の `ScreenNavigator` でページの Push を Editor の Play で確かめた（順 7 の 1 本目。Windows の IL2CPP は進行役の確認待ち）。UniTask・VContainer は Windows の IL2CPP のプレイヤーでも動いた（[unity7-evaluation.md](unity7-evaluation.md)） | client/ の最初の実装計画 |
+| UnityScreenNavigator・VContainer・UniTask が Unity 7（`7000.0.0a12`）で動くか | [ADR 0009](../decisions/0009-client-stack.md) | 実機ビルド。**2026-11-01 に確かめた範囲**: Editor で、UniTask 2.5.11・VContainer 1.19.0 の取り込みとコンパイル、VContainer の起動（Play モード）が通った。UnityScreenNavigator 1.8.0 は取り込みとコンパイルのあと、基盤の `ScreenNavigator` でページの Push を Editor の Play で確かめた（順 7 の 1 本目。Windows の IL2CPP は進行役の確認待ち）。UniTask・VContainer は Windows の IL2CPP のプレイヤーでも動いた。2026-12-25 に UniTask 2.5.12・VContainer 1.20.0 へ上げ、Editor のコンパイルとテストが通った（IL2CPP は未確認）（[unity7-evaluation.md](unity7-evaluation.md)） | client/ の最初の実装計画 |
 | ~~Windows の IL2CPP のプレイヤーのビルドが `Microsoft.Bcl.AsyncInterfaces` の `IL1009` で失敗する~~ **解決済み（2026-11-01）**。原因は DLL の `.meta` の `Exclude Editor`（古い形式）で、Unity 7 がこの DLL をプレイヤーに渡さなかったこと。`Any` 有効・`Editor` 無効の形に直して通った。Uta の `Uta.exe` も作れた | [unity7-evaluation.md](unity7-evaluation.md) 3.1、基盤の docs/guide/getting-started.md | 確認済み。a12 の挙動なので、Unity の版を上げたら確かめ直す | 版を上げたとき |
 | Unity の IL2CPP で、`Abstractions` の MessagePack の型（`RegisterResult` など）が動くか。生成された `Resolver` はそれらのフォーマッタを持たない（`GetFormatter` が `null`）。**Windows の IL2CPP では失敗しなかった**（サインアップ・サインインが通った。2026-11-01） | [unity7-evaluation.md](unity7-evaluation.md) 3.2 | Windows は確認済み。iOS（AOT）は実機ビルドのときに確かめる。どのフォーマッタが使われたかは未調査 | iOS の実機ビルド |
 | Unity（実機）から Cloud Run へ HTTPS + HTTP/2 で MagicOnion をつなげるか | 11章、[ADR 0011](../decisions/0011-deploy-google-cloud.md) | デプロイ先に実機から接続 | dev へのデプロイ |

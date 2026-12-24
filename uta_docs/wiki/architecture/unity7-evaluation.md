@@ -1,7 +1,7 @@
 ---
 title: Unity 7 の検証結果
 status: draft
-updated: 2026-12-09
+updated: 2026-12-25
 ---
 
 # Unity 7 の検証結果
@@ -37,6 +37,7 @@ updated: 2026-12-09
 | 画面の土台（基盤の `ScreenNavigator`（Presenter 駆動）で、シーンのスコープから Addressables のページを積む）、`IApiActivityHandler` → `ApiActivityBridge` → `BusyIndicator`、`DialogOpener`（`Dialog.prefab`）。Editor の Play | 通った範囲: `Bootstrap` → `Title`（`TitlePage`）→ `Home`（`HomePage`）まで、`ScreenNavigator` がシーンのスコープの子スコープで Presenter を解決してページを積んだ。見た目は IL2CPP のプレイヤーで手動で確かめた。Windows の IL2CPP: ビルドが通り、`Uta.exe -batchmode -nographics -uta-quit-after-check` が終了コード 0（`connectivity check: OK`。この計画の `BootstrapEntry` の登録と `TitleDiagnostics` で起動した）。引数なしの起動で、タイトル → ホーム → 「準備中です。」と 540×960 のウィンドウをユーザーが手で確かめた（IL2CPP でのページの Push も通った） | Editor を開いたまま `unity command`（`editor.playmode`・`eval`）。Editor が背面だとフレームが進まないので `EditorApplication.Step()` で送った（4章） | 2026-11-08 |
 | 所持一覧・サポートカードの詳細（順 7 の 3 本目。2026-11-09） | 通った。Editor の Play で、Addressables からのページの読み込み（`OwnedPage`・`SupportDetailPage`）、行の Prefab（`ListRow`）の Instantiate とスクロール、同じページの 2 枚目（素材の選択モード）を積んで `WaitForPopAsync` で結果を受けること、`ISupportService` の `LevelUpAsync`・`LimitBreakAsync` を `ApiCore` 経由で呼び、応答の player_diff がリポジトリに反映されることを確かめた。Windows の IL2CPP のプレイヤーでの送受信は未確認（6 本目の通しのビルドで確かめる）。Play 中の Editor が背面だとフレームが進まないので、`unity command eval` で `Application.runInBackground = true` にして進めた（プロジェクトの設定は変えない） | Editor の Play と `unity command eval` | 2026-11-09 |
 | Test Runner の Windows の IL2CPP のプレイヤー実行と、IL2CPP の計算の一致（`SharedDomainReplay`。完了条件 7 の一致の部分） | 通った。`total="3" passed="3" failed="0"`、`Player_IsIl2CppPlayer` の `platform=WindowsPlayer`。レッスンの再生（通常・中間試験）の状態が .NET の期待値（`LessonReplayExpected`）と項目ごとに一致した。最初の 2 回は IL2CPP の変換（`GenericMethodCollectorComponent` のマージ）と UnityLinker が `OutOfMemoryException` で落ちた（16 GB の PC で、Editor 2 つとバッチのビルドが重なった。空きを約 4.7 GB にして通った） | `build-foundation` でバッチモードの `-runTests -testPlatform StandaloneWindows64`（[build-ci.md](build-ci.md) 5.2） | 2026-11-17 |
+| UniTask 2.5.12・VContainer 1.20.0 への版上げ（2.5.11・1.19.0 から。Unity は `7000.0.0a12` のまま） | 解決とコンパイルはエラー 0。Uta のコードと共通基盤は変えていない。EditMode 629 件、PlayMode 4 件（`Smoke` と `Server`）が全件通った。**Play に続けて 2 回入ると、2 回目は Title に着かない**。原因は UnityScreenNavigator の static で、元の版（2.5.11・1.19.0）でも同じ失敗になる（4章）。Windows の IL2CPP は未確認 | Editor（`unity command package resolve`・`unity recompile`・`TestRunnerApi`・`editor.playmode`）、ローカルのサーバー | 2026-12-25 |
 
 ## 3. 確かめられなかったもの・失敗したもの
 
@@ -106,6 +107,22 @@ Unity Hub に `a12` が無く、`a23` で開いてプロジェクトが上がっ
 - `Unity.Sdk` は、パッケージの中のプロジェクトでは `Directory.Build.props` を読まない（`CurrentPackageName` があるとき）。パッケージのアセンブリだけ `LangVersion` を下げる手は使えない
 - MessagePack v4.0.0 は API を作り直した版で（移行ガイド `doc/migrating_v3-v4.md`）、MagicOnion の最新 7.12.0 も `MessagePack 3.1.12` に依存する。MagicOnion が v4 に対応するまで v4 には上げられない（MasterMemory は 4.0.0 が v4 対応）
 - `a23` に上げる道は 2 つ: MessagePack-CSharp 3.1.12 を fork して 75 行目を `MemoryMarshal.Cast<T, byte>(result.AsSpan())` に直す、または MagicOnion の v4 対応を待つ。どちらでも、C# 14 を使うなら `client/`・`shared/` の C# 9 の規約を変える ADR が要る（[ADR 0006](../decisions/0006-adopt-unity-7-early.md)）
+
+### 3.5 依存パッケージの Unity 7 対応の調査（2026-12-25）
+
+Web と GitHub で調べた結果。版の対応状況は、手元では確かめていない。依存パッケージは、ブランチを分けて少しずつ上げる（ユーザーの決定。2026-12-25）。
+
+| パッケージ | 調べたこと |
+|---|---|
+| VContainer 1.20.0 | PR #881 で code reload に対応した。作者が `7000.0.0a23` でテストし、b1 でも確認した |
+| UniTask 2.5.12 | PR #776 が `7000.0.0a22` と b2 のコンパイルを確認し、`SYSLIB0054` の警告を消した。code reload 用の後始末は入っていない |
+| MessagePack | 3.1.13 にも、`a23` で CS0029 になった `UnsafeBlitFormatter.cs` の行が残っている。4.1.2 の Unity パッケージには、このファイルが無い |
+| MagicOnion 8.0.0-preview.1・MasterMemory 4.0.0 | どちらも MessagePack 4.0.0 に依存する |
+| YetAnotherHttpHandler 1.11.7 | `.csproj` を同梱したまま |
+| ZLinq・NuGetForUnity | ZLinq の Issue #280 と NuGetForUnity の Issue #768 は open |
+| Unity | 最新の beta は `7000.0.0b2` |
+
+3.4 は「MagicOnion が v4 に対応するまで MessagePack v4 に上げられない」と書いた。MagicOnion 8.0.0-preview.1 が v4 に依存するので、3 つを同時に上げる道ができた。
 
 ## 4. 警告・注意
 
@@ -182,7 +199,7 @@ Unity Hub に `a12` が無く、`a23` で開いてプロジェクトが上がっ
    - **USN の static は、テストの Play を抜けるたびに残る**（`PageContainer.Instances` が 1 件）。残ったまま次を回すと、`PageContainer.set_Interactable` の破棄済みの `CanvasGroup` で `MissingReferenceException` になり、`LogAssert` で落ちる。同じ Play の中で Bootstrap を読み直すのは問題ない（全部の 3 本が 1 回の Play で通る）。`unity command` の出力にはパラメーター（コードの文字列）も出るので、`grep uta-clean` だけだと常に当たって見誤る。必ず `"result":"uta-clean"` で探す
    - かかった時間: 全部の 3 本で約 8 秒、Smoke で約 4〜7 秒（Editor は背面のまま。`runInBackground` は変えていない）
 - **Play モードは Editor が前面にないとループが進まない**（2026-11-08。`Time.frameCount` が 1 のままだった）。一時停止して `unity command eval 'UnityEditor.EditorApplication.Step(); return UnityEngine.Time.frameCount;'` を 1 回ずつ呼ぶと、フレームが進んだ。Play で画面の遷移を確かめるときは、この `Step()` で送る。Test Runner の PlayMode のテストは、Editor が背面のままでも進んだ（2026-11-19。`runInBackground` は 0 のまま）
-- **Enter Play Mode Options でドメインのリロードを切っているので、static の値が Play をまたいで残る**（2026-11-09）。基盤の UnityScreenNavigator の static（コンテナーの一覧）に前の Play の破棄済みのものが残り、2 回目の Play の Push が例外になった。`EditorUtility.RequestScriptReload()` で直る。Uta のコードは値が変わる static の状態を持たない（CLAUDE.md の C# コーディング規約）
+- **Enter Play Mode Options でドメインのリロードを切っているので、static の値が Play をまたいで残る**（2026-11-09）。基盤の UnityScreenNavigator の static（コンテナーの一覧）に前の Play の破棄済みのものが残り、2 回目の Play の Push が例外になった。`EditorUtility.RequestScriptReload()` で直る。2026-12-25 にも、VContainer 1.20.0・UniTask 2.5.12 と、元の版の両方で再現した（`PageContainer.Instances` に 1 件残り、`CanvasGroup` の `MissingReferenceException` で Title に着かない）。新しい版で、2 回の Play の間に `PageContainer.Instances` と `ModalContainer.Instances` を空にすると、2 回目も Title から Home まで進んだ。Uta のコードは値が変わる static の状態を持たない（CLAUDE.md の C# コーディング規約）
 - `unity test --mode EditMode`（2026-11-08 に 1 回だけ試した。以後は使わない）: 同じプロジェクトを開いた Editor があると、`プロジェクトは実行中のエディター（PID …）で既に開かれています` で終了コード 6。`unity close .`（保存せずに閉じる。終了コード 0、`graceful`）のあとは終了コード 0 で、プロジェクトの直下に `test-results.xml` を書いた（約 2 分。Editor の起動を含む）。`unity close` の前の `eval` の `AssetDatabase.SaveAssets` は 30 秒でタイムアウトした（閉じるのは通った）。`unity open .` は終了コード 0 で、直後の `unity status --until-ready` には出ず、もう一度 `unity open .` を実行したあと ready になった（1 回目で起動が間に合わなかっただけかは未確認）。`--filter` は試していない
 - **Prefab の生成**（2026-11-08。[計画](../../plans/2026-11-07-client-prefabs-common.md)）: Editor を開いたまま `unity command eval 'return Uta.Client.Editor.Prefabs.PrefabBuildCommands.BuildAll();'` で Editor のスクリプトの静的メソッドを呼び、Prefab を作れた（`built 10`）。Editor が閉じているとき用のバッチの入口 `Unity.exe -batchmode -nographics -projectPath client/uta -executeMethod Uta.Client.Editor.Prefabs.PrefabBuildCommands.BuildAllBatch -logFile <ログ>` は、終了コード 0 を 1 回確かめた。`BuildAll` のたびに `NotoSansJP-Regular SDF.asset` のマテリアルの `_ScaleRatioA`・`_ScaleRatioC` が変わり、`FontAssets.ClearDynamicData()` では戻らないので、差分は `git restore` で戻す
 - Unity のバッチモードでビルドするときは、Editor が同じプロジェクトを開いていると競合する。別のワークスペース（`../Uta-wt/<名前>`）に worktree を作り、`Assets/Packages/` のコピーをしてから回す
@@ -192,3 +209,5 @@ Unity Hub に `a12` が無く、`a23` で開いてプロジェクトが上がっ
 - Android / iOS の実機ビルド（3.3）。Android の手順と決めごとは [build-ci.md](build-ci.md)、Android は LAN 内のサーバーにつないで確かめる（[build-ci.md](build-ci.md) 4章）
 - 3.3 の `ApiCore` の再送・エラー詳細のトレーラーの IL2CPP の確認
 - `7000.0.0a23` 以降への版上げ（3.4）。MessagePack-CSharp の C# 14 の問題を片付けてから
+- MessagePack 4.1.2・MagicOnion 8.0.0-preview.1・MasterMemory 4.0.0 への版上げ（3.5）。互いに依存するので同時に上げる
+- 続けて 2 回 Play に入れるように、UnityScreenNavigator の static を Play の開始で空にするか（4章）。共通基盤の変更になる
