@@ -1,7 +1,7 @@
 ---
 title: サービスIF・プレイヤーデータ・ゲームルール（実装設計書 API設計編）
 status: draft
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # サービスIF・プレイヤーデータ・ゲームルール（実装設計書 API設計編）
@@ -107,7 +107,7 @@ Request のフィールドは [produce-domain.md](produce-domain.md) 8章、Resp
 | `StartAsync` | `PRODUCE_INVALID_FORMATION`・`PRODUCE_ALREADY_IN_PROGRESS`・`PRODUCE_INVALID_ARGUMENT` | `ProduceStartResultKind` の同名。`ALREADY_IN_PROGRESS` は手元のセッションを消して所持データを取り直す |
 | `GetStateAsync`（再開） | なし | 局面が `Nothing` ならセッションを消して所持データを取り直し `NotInProgress`、それ以外は `Resumed` |
 | `AbandonAsync` | `PRODUCE_NOT_IN_PROGRESS`・`PRODUCE_SESSION_DISCARDED` | 成功とこの 2 つは、セッションを消して所持データを取り直し true |
-| 操作の 4 つ（週の行動・スキルカード獲得・試験の再挑戦・レッスンの行動） | `PRODUCE_STALE_OPERATION`・`PRODUCE_UNEXPECTED_PHASE`・`PRODUCE_INVALID_ARGUMENT`・`PRODUCE_NOT_IN_PROGRESS`・`PRODUCE_SESSION_DISCARDED` | `ProduceStepResultKind`。前の 2 つは `GetStateAsync` で取り直して `Recovered`（取り直した局面が `Nothing` なら後の 2 つと同じ）、`INVALID_ARGUMENT` は `Rejected`、後の 2 つはセッションを消して所持データを取り直し `SessionEnded`（[screen-design.md](screen-design.md) 7.6） |
+| 操作の 5 つ（週の行動・スキルカード獲得・ドリンクを捨てる・試験の再挑戦・レッスンの行動） | `PRODUCE_STALE_OPERATION`・`PRODUCE_UNEXPECTED_PHASE`・`PRODUCE_INVALID_ARGUMENT`・`PRODUCE_NOT_IN_PROGRESS`・`PRODUCE_SESSION_DISCARDED` | `ProduceStepResultKind`。前の 2 つは `GetStateAsync` で取り直して `Recovered`（取り直した局面が `Nothing` なら後の 2 つと同じ）、`INVALID_ARGUMENT` は `Rejected`、後の 2 つはセッションを消して所持データを取り直し `SessionEnded`（[screen-design.md](screen-design.md) 7.6） |
 
 ## 2. エラー [決定。2026-10-28]
 
