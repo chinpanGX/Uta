@@ -2679,3 +2679,4 @@ PlayMode のテストは足さない。クライアントの画面と遷移の�
 | 3 | 済 | a3dcad3 | ズレなし。Unity 側のコンパイルはタスク 6 で確かめる |
 | 4 | 済 | f201aab | ズレなし |
 | 5 | 済 | d7bb412 | ズレなし |
+| 6 | 済 | 02c20fc | `unity recompile` エラー 0、EditMode 629 件・PlayMode 4 件（`ProduceShortestScenarioTests` を含む）失敗 0、Lint エラー 0。`DiscardDrinkRequest.cs.meta` は、Editor を先に開いたのでタスク 5 のコミットに入った。IL2CPP は回していない |
