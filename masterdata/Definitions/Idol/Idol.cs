@@ -44,6 +44,9 @@ namespace Uta.MasterData
         [Exists(typeof(Card), nameof(Card.CardId))]
         public int UniqueCardId { get; init; }
 
+        [Exists(typeof(ProduceItem), nameof(ProduceItem.ProduceItemId))]
+        public int UniqueItemId { get; init; }
+
         void IValidatable<Idol>.Validate(IValidator<Idol> validator)
         {
             validator.Validate(
@@ -55,6 +58,7 @@ namespace Uta.MasterData
                     || (x.Plan == Plan.Logic && (x.Recommend == RecommendKind.Impression || x.Recommend == RecommendKind.Motivation)),
                 "idol: Recommend が Nothing か、Plan と合わない");
             validator.Validate(x => x.MaxHp >= 1, "idol: MaxHp が 1 未満");
+            validator.Validate(x => x.UniqueItemId != 0, "idol: UniqueItemId が 0");
             validator.Validate(
                 x => x.InitialSinging >= 0 && x.InitialRhythm >= 0 && x.InitialExpression >= 0
                     && x.BonusSingingPerThousand >= 0 && x.BonusRhythmPerThousand >= 0 && x.BonusExpressionPerThousand >= 0,

@@ -1,0 +1,14 @@
+ProduceItem,,,,,,,,
+出典: uta_docs/wiki/systems/produce.md 3.7,,,,,,,,
+int,string,Plan,PersistentTrigger,int,int,int,bool,string
+ProduceItemId,Name,Plan,Trigger,ConditionGroupId,EffectGroupId,LimitPerLesson,InExamPool,Description
+1,メトロノーム,Free,LessonStart,,600011,0,TRUE,レッスン開始時、元気+5
+2,保温ボトル,Free,TurnStart,600021,600021,2,TRUE,ターン開始時、体力が50%以下の場合、体力回復3（レッスン内2回）
+101,ピンバッジ,Sense,AfterActiveCardUse,601011,601011,2,TRUE,アクティブスキルカード使用後、好調が1ターン以上の場合、パラメータ+3（レッスン内2回）
+102,手鏡,Sense,TurnEnd,601021,601021,1,TRUE,ターン終了時、集中が5以上の場合、集中+2（レッスン内1回）
+201,しおり,Logic,TurnEnd,602011,602011,2,TRUE,ターン終了時、好印象が6以上の場合、好印象の50%分パラメータ上昇（レッスン内2回）
+202,砂時計,Logic,OnMentalCardUse,,602021,3,TRUE,メンタルスキルカード使用時、やる気+1（レッスン内3回）
+301,仮アイテム1,Sense,TurnStart,603011,603011,1,FALSE,ターン開始時、好調が1ターン以上の場合、パラメータ+6（レッスン内1回）
+302,仮アイテム2,Logic,TurnEnd,603021,603021,2,FALSE,ターン終了時、好印象が3以上の場合、好印象+2（レッスン内2回）
+303,仮アイテム3,Sense,TurnStart,603031,603031,2,FALSE,ターン開始時、集中が3以上の場合、集中+2（レッスン内2回）
+304,仮アイテム4,Logic,AfterMentalCardUse,603041,603041,3,FALSE,メンタルスキルカード使用後、やる気が3以上の場合、元気+3（レッスン内3回）

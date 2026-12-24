@@ -27,8 +27,8 @@ namespace Uta.Client.Tests
             Assert.AreEqual(36, db.CardTable.Count, "CardTable");
             Assert.AreEqual(72, db.CardFaceTable.Count, "CardFaceTable");
             Assert.AreEqual(72, db.CardCostTable.Count, "CardCostTable");
-            Assert.AreEqual(129, db.EffectTable.Count, "EffectTable");
-            Assert.AreEqual(14, db.ConditionTable.Count, "ConditionTable");
+            Assert.AreEqual(155, db.EffectTable.Count, "EffectTable");
+            Assert.AreEqual(22, db.ConditionTable.Count, "ConditionTable");
             Assert.AreEqual(4, db.ScenarioTable.Count, "ScenarioTable");
             Assert.AreEqual(50, db.ScenarioWeekTable.Count, "ScenarioWeekTable");
             Assert.AreEqual(52, db.WeekActionSlotTable.Count, "WeekActionSlotTable");
@@ -40,6 +40,8 @@ namespace Uta.Client.Tests
             Assert.AreEqual(13, db.EvaluationRankTable.Count, "EvaluationRankTable");
             Assert.AreEqual(4, db.OfferRarityWeightTable.Count, "OfferRarityWeightTable");
             Assert.AreEqual(100, db.PlayerLevelExpTable.Count, "PlayerLevelExpTable");
+            Assert.AreEqual(12, db.DrinkTable.Count, "DrinkTable");
+            Assert.AreEqual(10, db.ProduceItemTable.Count, "ProduceItemTable");
             Assert.AreEqual(4, db.IdolTable.Count, "IdolTable");
             Assert.AreEqual(12, db.IdolRecommendDeckTable.Count, "IdolRecommendDeckTable");
             Assert.AreEqual(5, db.CommonDeckCardTable.Count, "CommonDeckCardTable");

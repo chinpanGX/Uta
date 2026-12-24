@@ -328,4 +328,33 @@ public class MasterDataInvariantTests
 
         Assert.True(Db.DuplicateConversionTable.Count == 6, $"duplicateConversion が 6 行でない ({Db.DuplicateConversionTable.Count} 行)");
     }
+
+    [Fact]
+    public void ProduceItems_EffectsHaveNoPersistentNorScheduleNorZoneOpAtLessonStart()
+    {
+        foreach (var item in Db.ProduceItemTable.All)
+        {
+            foreach (var effect in Db.EffectTable.All.Where(x => x.EffectGroupId == item.EffectGroupId))
+            {
+                Assert.True(
+                    effect.Op != EffectOp.AddPersistent && effect.Op != EffectOp.ScheduleEffect,
+                    $"produceItem {item.ProduceItemId} の効果に {effect.Op} がある");
+                Assert.True(
+                    item.Trigger != PersistentTrigger.LessonStart
+                        || effect.Op is not (EffectOp.DrawCards or EffectOp.ReplaceHand or EffectOp.EnhanceHand or EffectOp.CreateCard),
+                    $"produceItem {item.ProduceItemId} は LessonStart なのに、効果に {effect.Op} がある");
+            }
+        }
+    }
+
+    [Fact]
+    public void Idols_UniqueItemIsOutOfExamPoolAndPlanMatches()
+    {
+        foreach (var idol in Db.IdolTable.All)
+        {
+            var item = Db.ProduceItemTable.FindByProduceItemId(idol.UniqueItemId);
+            Assert.False(item.InExamPool, $"idol {idol.IdolId} の UniqueItemId {idol.UniqueItemId} が中間試験の抽選に入っている");
+            Assert.True(item.Plan == idol.Plan, $"idol {idol.IdolId} の UniqueItemId {idol.UniqueItemId} の Plan ({item.Plan}) が idol の Plan ({idol.Plan}) と違う");
+        }
+    }
 }
