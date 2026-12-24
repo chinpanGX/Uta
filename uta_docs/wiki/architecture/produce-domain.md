@@ -211,7 +211,7 @@ updated: 2026-12-25
 
 ### 6.1 `ProduceSnapshot` の形 [決定。2026-11-03]
 
-置き場は `shared/Uta.Shared.Domain/Produce/ProduceSnapshot.cs`(C# 9)。型は次の 11 個。どれも `public sealed class` で、`{ get; set; }` のプロパティだけを持ち(配列は空の配列で初期化)、ロジックは持たない(`From` / `ToState` を除く)。enum は Domain の enum のまま持つ(保存のときに `int` にする)。
+置き場は `shared/Uta.Shared.Domain/Produce/` の `ProduceSnapshot.cs` と `LessonSnapshot.cs`(C# 9)。型は次の 11 個。どれも `public sealed class` で、`{ get; set; }` のプロパティだけを持ち(配列は空の配列で初期化)、ロジックは持たない(`From` / `ToState` を除く)。enum は Domain の enum のまま持つ(保存のときに `int` にする)。
 
 | 型 | 中身(プロパティの宣言順) |
 |---|---|
