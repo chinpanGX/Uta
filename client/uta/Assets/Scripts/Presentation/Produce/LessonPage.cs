@@ -16,6 +16,7 @@ namespace Uta.Client.Presentation.Produce
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private TMP_Text lastResultText;
         [SerializeField] private ButtonView pilesButton;
+        [SerializeField] private ButtonView drinksButton;
         [SerializeField] private RectTransform handContent; // 縦スクロールの Content
         [SerializeField] private SkillCardRowView handRowPrefab; // Parts/SkillCardRow.prefab のアセットの参照
         [SerializeField] private ButtonView skipButton;
@@ -24,6 +25,7 @@ namespace Uta.Client.Presentation.Produce
         public event Action SkipClicked;
         public event Action MenuClicked;
         public event Action PilesClicked;
+        public event Action DrinksClicked;
 
         private void Awake()
         {
@@ -31,6 +33,7 @@ namespace Uta.Client.Presentation.Produce
             skipButton.Button.onClick.AddListener(() => SkipClicked?.Invoke());
             menuButton.Button.onClick.AddListener(() => MenuClicked?.Invoke());
             pilesButton.Button.onClick.AddListener(() => PilesClicked?.Invoke());
+            drinksButton.Button.onClick.AddListener(() => DrinksClicked?.Invoke());
         }
 
         public void Set(LessonViewDto dto)
@@ -45,6 +48,8 @@ namespace Uta.Client.Presentation.Produce
             progressText.text = string.Join("\n", dto.ProgressLines);
             statusText.text = string.Join("\n", dto.StatusLines);
             pilesButton.SetLabel(dto.PilesLabel);
+            drinksButton.SetLabel(dto.DrinksLabel);
+            drinksButton.SetInteractable(dto.DrinksEnabled);
             UiObjects.ClearChildren(handContent);
             for (var i = 0; i < dto.Hand.Count; i++)
             {

@@ -1,7 +1,7 @@
 ---
 title: 画面・遷移・クライアントの層（実装設計書 画面設計編）
 status: draft
-updated: 2026-12-08
+updated: 2026-12-25
 ---
 
 # 画面・遷移・クライアントの層（実装設計書 画面設計編）
@@ -58,17 +58,18 @@ updated: 2026-12-08
 | サポートカードの詳細と強化（レベル上げ・上限解放）は 1 ページ（`SupportDetailPage`。2026-11-09） | ページ | SUP-01、SUP-02 | LevelUp、LimitBreak | サポートカードのレベル・上限解放の設定（`SupportLevelCost`・`SupportLevelCap`）。MVP で作る（[game-spec.md](../overview/game-spec.md)。2026-11-01） |
 | 編成 | ページ | PRD-01 | Start | アイドル、サポートカード、シナリオ（シナリオを選ぶ。レンタル枠の `GetRentalCandidates` は MVP では作らない） |
 | 週の行動選択 | ページ | PRD-02 | ChooseWeekAction、GetState | 週構成、行動 |
-| レッスン | ページ | PRD-03〜08 | ExecuteLessonAction | スキルカード、レッスンルール |
-| 試験 | ページ | PRD-06、PRD-07 | ExecuteLessonAction | 試験の設定、スコアボーナス |
+| レッスン | ページ | PRD-03〜08、PRD-10 | ExecuteLessonAction、DiscardDrink | スキルカード、レッスンルール、ドリンク、育成アイテム |
+| 試験 | ページ | PRD-06、PRD-07、PRD-10 | ExecuteLessonAction、DiscardDrink | 試験の設定、スコアボーナス、ドリンク、育成アイテム |
 | プロデュース結果 | ページ | PRD-13 | 終了の局面に入った操作のレスポンス（`ExecuteLessonAction` または `DecideExamRetry`）。終わった後の `GetState` は結果を返さない（[produce-domain.md](produce-domain.md) 8章） | 評価の設定 |
 | 設定・お知らせ | ページ／モーダル | — | — | — |
 | スキルカード獲得 | モーダル | PRD-02 | ResolveCardOffer | スキルカード |
-| 授業・おでかけ・支給 | ページ | PRD-02 | ChooseWeekAction | 行動、イベント（MVP は授業・支給だけ） |
+| ドリンクの整理 | モーダル | PRD-10 | DiscardDrink | ドリンク |
+| 授業・おでかけ・支給 | ページ | PRD-02 | ChooseWeekAction | 行動、イベント（MVP は授業・支給だけ）、ドリンク |
 | 相談 [Uta案・追加] | ページ（案） | PRD-09 | ChooseWeekAction、ExecuteConsultAction | スキルカード、ドリンク（MVP では作らない） |
-| 試験結果 | ページ | PRD-06 | DecideExamRetry（再挑戦が残るときだけ。残らないときは結果を出して「次へ」。試験が終わった操作のレスポンスの `ExamResult` を出す） | 試験の設定 |
+| 試験結果 | ページ | PRD-06 | DecideExamRetry（再挑戦が残るときだけ。残らないときは結果を出して「次へ」。試験が終わった操作のレスポンスの `ExamResult` を出す） | 試験の設定、育成アイテム |
 
 - MVP で作る画面は [game-spec.md](../overview/game-spec.md) の「画面」が正。「次点」「後回し」の機能（PRD-09〜12、PRD-14〜17、IDL-02、SUP-04〜06、GAC-05〜07）の画面は、その機能を実装するときに足す
-- 山札・捨札・除外の確認（PRD-08）は、レッスンのページのボタンから開くモーダル（`DeckListModal`）
+- 山札・捨札・除外と、持っている育成アイテムの確認（PRD-08）は、レッスンのページのボタンから開くモーダル（`DeckListModal`）
 
 ## 3. 画面遷移 [Uta案]
 
@@ -113,6 +114,7 @@ Addressables に移ったあとの、更新確認のタイミングは未決。
 - クライアントはシードを持たないので、ドローなど乱数が絡む結果は予測しない。操作後は、サーバーのレスポンスで画面を確定させる
 - 画面（Presenter）は `Uta.Shared.Domain` を直接呼ばず、`Application` の UseCase の IF（`I<機能>UseCase`。[ADR 0022](../decisions/0022-client-external-concretes-in-infrastructure.md)）越しに判定・予測の結果を受け取る。表示の値を作る DtoFactory が、Shared.Domain の状態を持たない式（試験中の見込みの順位 `ProduceFormulas.ExamRank` など）や `ICardCatalog` を読むのはこれに当たらない（効果エンジンの判定・予測ではないため。[lesson の計画](../../plans/2026-11-03-client-screens-lesson.md) 3.2.3。2026-12-05）
 - **MVP のカードの使用可否はサーバーが判定して返す** [決定。2026-11-03。ユーザーの判断]: `LessonDto` に `UsableHand`（`bool[]`。`Hand` と同じ長さ・同じ順。`LessonEngine.CanUse` が Ok のとき true）を足す（[server/produce-server.md](server/produce-server.md) 6章）。`LessonDto` から `LessonState` を復元するには持続効果の定義（`EffectDef`）などが足りず、クライアントだけでは判定できないため。ADR 0008 の「クライアントが判定」からは外れるが、確定はサーバー、表示のための判定もサーバーの値を使う、という向きは同じ。クライアントの予測（効果の見込み）は MVP では出さない（[lesson-domain-types.md](lesson-domain-types.md)）
+- **ドリンクも、使う前の予測を出さない** [決定。2026-12-24。ユーザーの判断]: 使えるかは局面（レッスン・試験）だけで決め、確定はサーバーが返す
 
 ## 7. MVP の画面の実装方針 [決定。2026-11-07]
 
@@ -185,14 +187,18 @@ UseCase の具象を Infrastructure に置くと、手順のテストが MagicOn
 
 ### 7.6 プロデュースの画面の流れ [Uta案]
 
-- 局面（`ProducePhase`）が画面を決める。`ProduceSessionState`（最新の `ProduceStateResult`（応答の写し）。次の操作番号は `Current.OperationNumber`。操作の前後の差は `Previous` と `Current`）を操作のたびに更新し、`ProduceFlow` が局面から画面への対応を持つ: `WeekSelect` → 週の行動選択（授業は別ページ。screen-wireframes のとおり授業・支給はページ）、`CardOffer` → スキルカード獲得（モーダル）、`Lesson`・`Exam` → レッスン・試験、`ExamResult` → 試験結果、`Finished` → プロデュース結果
+- 局面（`ProducePhase`）が画面を決める。`ProduceSessionState`（最新の `ProduceStateResult`（応答の写し）。次の操作番号は `Current.OperationNumber`。操作の前後の差は `Previous` と `Current`）を操作のたびに更新し、`ProduceFlow` が局面から画面への対応を持つ: `WeekSelect` → 週の行動選択（授業は別ページ。screen-wireframes のとおり授業・支給はページ）、`CardOffer` → スキルカード獲得（モーダル）、`DrinkOrganize` → ドリンクの整理（モーダル）、`Lesson`・`Exam` → レッスン・試験、`ExamResult` → 試験結果、`Finished` → プロデュース結果
 - 試験が終わった応答の `ExamResult` は、次の局面の前に試験結果の画面で見せる
 - `PRODUCE_STALE_OPERATION`・`PRODUCE_UNEXPECTED_PHASE` を受けたら `GetStateAsync` で取り直して同じ流れに戻す。`PRODUCE_SESSION_DISCARDED`・`PRODUCE_NOT_IN_PROGRESS` を受けたら、セッションを消して所持データを取り直し、`Home` シーンへ戻る
-- 授業・休むの結果（上がった値）は、操作の前後の `ProduceStateResult` の差でクライアントが出し、次の局面へ移る前にダイアログで見せる（サーバーは差を返さない）。MVP の支給は値が変わらないので結果を出さない。ターン終了時の効果の 1 件ずつの表示は MVP から外す（応答に効果の記録が無い）
+- 授業・休むの結果（上がった値）は、操作の前後の `ProduceStateResult` の差でクライアントが出し、次の局面へ移る前にダイアログで見せる（サーバーは差を返さない）。支給は、得たドリンクをダイアログで見せる。ターン終了時の効果の 1 件ずつの表示は MVP から外す（応答に効果の記録が無い）
 - `CardOffer` はスキルカード獲得（モーダル。背景のページの上に出す。授業・支給のページは局面が移るときに閉じる）
 - レッスン・試験の間は、操作のあとも局面が `Lesson`・`Exam` のままで試験結果が無ければ、同じページをその場で描き直す（仕上げレッスンから試験に入るときも同じ）。レッスンが終わるたびに「レッスン終了」とレッスン全体の差のダイアログを出す
 - 試験結果の画面は、まだ見せていない `ExamResult` があれば局面によらず先に出す（印は `IProduceUseCase.MarkExamResultShown()`。新しい応答で消える）
 - プロデュース結果の「ホームへ」は `IProduceUseCase.ClearSession()` のあと `Home` シーンへ
+- ドリンクの入手は、操作の前後の数で見つける（応答に入手の記録が無い）。支給はダイアログ、レッスンのクリア報酬は「レッスン終了」のダイアログに出す。取り直しと再開の直後は出さない
+- 育成アイテムの発動は、残り回数の減りで見つけて「直前の結果」の行に出す [決定。2026-12-24。ユーザーの判断]。回数制限なしのもの、レッスンの開始時と 1 ターン目の開始時の発動、レッスン・試験を終えた操作での発動は出ない（応答に発動の記録が無い）
+- 中間試験の合格で得た育成アイテムは、試験結果の「次へ」の後にダイアログで見せる。持っているものは、レッスンの一覧のモーダルの先頭に出す
+- プロデュース結果の画面では、残ったドリンクを並べない [決定。2026-12-24。ユーザーの判断]
 
 #### 叩き台との差（週・授業・支給・カードの選択肢・レッスン・試験・結果）
 
@@ -201,9 +207,11 @@ UseCase の具象を Infrastructure に置くと、手順のテストが MagicOn
 - レッスンは 1 つのボタンとパラメータの選択（`ProduceWeekAction` がレッスンを 1 枠で返し、ターン数を持たないため）
 - 確認ダイアログに効果の要約・予測を出さない
 - 獲得は「タップ → 確認」で、「獲得する」ボタンは無い
-- 支給は「受け取る」だけで、結果を出さない（MVP の支給は値が変わらない）
+- 支給は「受け取る」を押した後に、得たドリンクのダイアログを出す
 - カードの選択肢は未強化で出す（応答がカード ID だけで、サーバーは未強化で足すため）
 - 試験結果に報酬の欄を出さない（`ExamResultDto` に報酬が無い）、最終評価の内訳を出さない（合計だけ）、ターン終了時の効果の 1 件ずつの表示の代わりに操作の前後の差を出す、順位表のライバルの名前は仮の「ライバル 1・2…」、山札などの一覧は [≡] ではなくページのボタンから開く、ステータスの説明は出さない
+- レッスン・試験のドリンクは、枠を並べず、山札のボタンの横の 1 つのボタンからダイアログで選ぶ（使う・捨てる） [決定。2026-12-24。ユーザーの判断]
+- 週の画面には、ドリンクの枠と育成アイテムの一覧を出さない。サーバーは終了以外のどの局面でも捨てる操作を受けるが（[produce.md](../systems/produce.md) 3.6）、画面から捨てられるのはレッスン・試験と整理だけ
 
 ### 7.7 ウィンドウ・確かめ方 [Uta案]
 
@@ -250,6 +258,14 @@ Unity のシーン（`.unity`）は機能の単位で 4 つに分ける。画面
 （2026-11-01 に解決: 基準解像度・セーフエリア・Windows のウィンドウ、スキルカード獲得・授業・支給・試験結果の画面の種類 → [screen-wireframes.md](../overview/screen-wireframes.md)「共通の方針」・2章の表）
 
 ## 実装メモ
+
+### ドリンク・育成アイテム 3/3（レッスン・試験・支給・試験結果の表示と、ドリンクの整理。2026-12-25。[計画](../../plans/2026-12-24-drink-item-client.md)）
+
+- **形**: ドリンクの整理はモーダル `DrinkOrganizeModal`（行は `SkillCardRow`）。表示の値は `DrinkDtoFactory`・`ProduceItemDtoFactory`・`DrinkOrganizeDtoFactory` が作る
+- **確かめた範囲**: `unity recompile` はエラー 0、`BuildAll` は `built 36`。EditMode のテスト（676 件、失敗 0）。PlayMode のテスト 6 件（ローカルのサーバーで実行、失敗 0、2 回）。画像の確認は、実装前の試作（1080×1920）で行った
+- **未確認**: 局面 `DrinkOrganize` で実際に捨てる通信、実機と 9:16 以外の画面、IL2CPP、Play での手動の確かめ（計画 5.3 の 2）
+- **分かっていること**: 「直前の結果」の行は、名前の長いドリンクで差が 3 つ以上出ると、末尾が「…」になる。育成アイテムの発動は行の最後に付くので、先に切れる。再コンパイルやスクリプトの再読み込み、EditMode の全件の直後に、PlayMode の結果のファイルができないことがあった（原因は分かっていない。回し直して通った）
+- **計画とのズレ**: ズレは無い
 
 ### 画面 6/6（レッスン・試験・試験結果・プロデュース結果。2026-12-08。[計画](../../plans/2026-11-03-client-screens-lesson.md)）
 
@@ -314,7 +330,7 @@ Unity のシーン（`.unity`）は機能の単位で 4 つに分ける。画面
 - **プロデュースのメニュー（[≡]）は Prefab を作らない**。P1 の `Dialog`（`DialogOpener.ChooseAsync`）で出す。[≡] のボタンだけを `WeekPage`・`LessonPage` のヘッダーの `RightSlot` に置いた（両画面はヘッダーの `BackButton` を非アクティブにし、`TitleText` を左寄せにした）
 - **手札とスキルカード獲得の選択肢は、行 `SkillCardRow` を共有する**（どちらも名前・消費・説明文・タップで同じ形）
 - **確かめた範囲**: `BuildAll()` が `built 35`（P2 の 20 + 行 5 + 画面 10）。`Screens` のエントリは 7 → 17。EditMode のテストは、Editor を開いたまま `TestRunnerApi` で 63/63（`ProducePrefabTests` 8/8）が通った。壊す確かめとして、`WeekPage` のヘッダーを戻るありにし `menuButton` の参照を外して生成すると、`PrefabContractTests`（参照の null）と `ProducePrefabTests`（`BackButton` の `activeSelf`）の 2 件が落ちた
-- **見た目**: P2 と同じく、プレビューのシーンで 1080×1920 の Canvas に置いて PNG に描いて見た（画面 10 と行 `FormationSlotRow`・`SkillCardRow`）。配置は計画の表どおりで、日本語と `≡` は豆腐にならなかった。ただし **`CardOfferModal`・`DeckListModal` の `TitleText` と、`SkillCardRow` の `TitleText`・`CostsText` が PNG に描かれなかった**。どれも、それまでの画面に無かった字（獲得・名・消費・「・」など）を含む。動的フォントのアトラスに字を足した直後に描いたためと推測する（確かめていない）。描画の途中で Editor が落ち（クラッシュのフォルダは空で、原因は分からない）、残りの行 3 個の PNG と矩形の大きさの出力は取れなかった。`◀`・`＜` の字形と、Prefab モードで開いて見る手動の確認（計画 タスク 5 の手順 4）はしていない
+- **見た目**: P2 と同じく、プレビューのシーンで 1080×1920 の Canvas に置いて PNG に描いて見た（画面 10 と行 `FormationSlotRow`・`SkillCardRow`）。配置は計画の表どおりで、日本語と `≡` は豆腐にならなかった。ただし **`CardOfferModal`・`DeckListModal` の `TitleText` と、`SkillCardRow` の `TitleText`・`CostsText` が PNG に描かれなかった**。どれも、それまでの画面に無かった字（獲得・名・消費・「・」など）を含む。原因は、文字の枠が 1 行の高さより低いこと。`Ellipsis` の文字は全部消える。2026-12-25 に確かめ、ドリンク・育成アイテムの 3 本目で直した。描画の途中で Editor が落ち（クラッシュのフォルダは空で、原因は分からない）、残りの行 3 個の PNG と矩形の大きさの出力は取れなかった。`◀`・`＜` の字形と、Prefab モードで開いて見る手動の確認（計画 タスク 5 の手順 4）はしていない
 - **再生成の差分**（計画 タスク 5）: 2 回目の `BuildAll()` で、`FormationSlotRow`・`FormationPage`・`OwnedPage` に、ネストした部品のインスタンスの fileID の付け直しと並び替えだけの差分が出た（fileID を伏せて並べ替えると同じ）。`FormationPage` が参照する `FormationSlotRow` の fileID は、付け直しの前後で同じだった。`Screens.asset` に差分は出なかった。`NotoSansJP-Regular SDF.asset` には、P1 から続く `_ScaleRatioA`・`_ScaleRatioC` の差分が出た（計画は「差分が無いこと」としていたが、既知の差分として戻した）
 - **計画とのズレ**:
   - 行の View（`FormationSlotRowView` など 5 つ）に、P2 の `GachaLineRowView`（当時の名前は `GachaLineRow`）にならって `[DisallowMultipleComponent]` を付けた（画面の View には付けない。P2 と同じ）

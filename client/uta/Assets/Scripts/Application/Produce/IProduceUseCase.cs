@@ -26,6 +26,9 @@ namespace Uta.Client.Application.Produce
 
         UniTask<ProduceStepResultKind> UseDrinkAsync(int drinkSlotIndex);
 
+        /// <summary>slotIndex は局面 DrinkOrganize では 0〜3（3 は 4 つ目）、ほかの局面では 0〜（持っている数 − 1）。</summary>
+        UniTask<ProduceStepResultKind> DiscardDrinkAsync(int slotIndex);
+
         UniTask<ProduceStepResultKind> SkipLessonTurnAsync();
 
         /// <summary>試験結果の画面を出した印（session.ExamResultShown = true）。</summary>

@@ -1,7 +1,7 @@
 ---
 title: architecture（実装設計書）の目次
 status: draft
-updated: 2026-12-19
+updated: 2026-12-25
 ---
 
 # architecture（実装設計書）の目次
@@ -27,9 +27,9 @@ updated: 2026-12-19
 | 画面一覧・遷移、起動フロー、クライアントの Presentation 層 | [screen-design.md](screen-design.md) |
 | 開発の流れ（計画→実装→検証→マージ）、自動マージのゲート、止まる条件と人に返す方法 | [dev-workflow.md](dev-workflow.md) |
 | 型の名前の付け方（役割ごとの接尾辞・接頭辞）。書式は CLAUDE.md と `.editorconfig` | [naming.md](naming.md) |
-| レッスンの Shared.Domain の型と責務 | [lesson-domain-types.md](lesson-domain-types.md) |
+| レッスンの Shared.Domain の型と責務。ドリンク・育成アイテムの定義と、レッスンでの処理 | [lesson-domain-types.md](lesson-domain-types.md) |
 | レッスンの enum の名前・数値と、効果の列の対応 | [lesson-enums.md](lesson-enums.md) |
-| レッスンの実装の順番、フェーズごとに変えるコード、テストの置き場、完了条件。ドリンク・育成アイテムの作り方（6章。実装するまで） | [lesson-phases.md](lesson-phases.md) |
+| レッスンの実装の順番、フェーズごとに変えるコード、テストの置き場、完了条件 | [lesson-phases.md](lesson-phases.md) |
 | プロデュースの乱数ストリームと引く順、操作の記録、保存する状態、再現の確かめ方、プロデュースの RPC と DTO | [produce-domain.md](produce-domain.md) |
 | ガチャの抽選の実装、ガチャとサポートカードの強化の処理の手順（SQL・トランザクション） | [gacha-support-server.md](server/gacha-support-server.md) |
 | プロデュースのサーバーの保存の形（テーブル・MessagePack）、サーバーの乱数ストリーム、開始・操作・放棄・破棄の手順、報酬とプレイヤーLv、プロデュースの DTO の形 | [produce-server.md](server/produce-server.md) |

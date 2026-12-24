@@ -1,7 +1,7 @@
 ---
 title: プロデュースのマスタ
 status: draft
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # プロデュースのマスタ
@@ -37,7 +37,7 @@ updated: 2026-12-24
 - 休むの回復量(最大体力の 70%)はルールの値として `Uta.Shared.Domain` の定数に置く(行動ごとの差がない)
 - **休むを選べる最初の週はマスタ(`Scenario.RestStartWeek`)に置く** [決定。2026-12-12]。シナリオごとに違う値(上級だけ 6)で、`Difficulty` で分けるとシナリオを足したときにコードを変えることになるため。休むが選べるのは「`Action` の週で、週番号が `RestStartWeek` 以上で、体力が最大体力より少ない」とき(`ProduceEngine.GetWeekChoices`)。検証は `RestStartWeek` が 1 以上
 - [produce.md](../../systems/produce.md) 5.3 の NPC の割合(80 / 65 / 50 / 35 / 20%)、休む・仕上げの回復率(70%)、パーフェクトの回復(残りターン × 2)、[produce.md](../../systems/produce.md) 6章のパラメータ分の倍率(2300 / 1000)と順位分(1700 / 900 / 500)、[lesson-card.md](../../systems/lesson-card.md) 4.1 のレッスンルールの値は `Uta.Shared.Domain` の定数に置く
-- **ドリンク・育成アイテムの表** [決定。2026-12-19。作り方は [lesson-phases.md](../lesson-phases.md) 6章]
+- **ドリンク・育成アイテムの表** [決定。2026-12-19。作り方は [lesson-domain-types.md](../lesson-domain-types.md) 2.2 と [produce-domain.md](../produce-domain.md) 5.1]
   - テーブルの名前は `[MemoryTable("drink")]`・`[MemoryTable("produceItem")]`、CSV は `masterdata/csv/drink.csv`・`produceItem.csv`。定義の置き場は `masterdata/Definitions/Produce/`
   - 区分は Common(名前・説明文の表示と、`Uta.Shared.Domain` の定義に使う)。育成アイドルの固有育成アイテムは `Idol.UniqueItemId`([idol-support-tables.md](idol-support-tables.md))
   - 仕様の「プラン区分が共通」は `Plan.Free`。固有育成アイテムの `Plan` は、その育成アイドルと同じ(`Sense` か `Logic`)
@@ -46,7 +46,7 @@ updated: 2026-12-24
   - 既にある CSV に足す列: `scenario.csv` は `RestStartWeek` の次に `ClearDrinkRatePerTenThousand`(4 シナリオとも 5000)。`idol.csv` は `UniqueCardId` の次に `UniqueItemId`(`IdolId` 1〜4 に 301〜304)
   - 参照の検証(`[Exists]`): `Drink.EffectGroupId` と `ProduceItem.EffectGroupId` は `Effect.EffectGroupId`(空欄不可)、`ProduceItem.ConditionGroupId` は `Condition.ConditionGroupId`(`AllowEmpty = true`)、`Idol.UniqueItemId` は `ProduceItem.ProduceItemId`(空欄不可)。`CardFace` の参照と同じ書き方
   - 行の検証(`IValidatable`): `Drink`・`ProduceItem` とも、`Name`・`Description` は空でなく、`Plan` は `Nothing` でない。`Name` は表の中で重複しない(`Card.Name` と同じ `[Unique]`)。`ProduceItem.Trigger` は `Nothing`・`EveryNTurns` でない。`LimitPerLesson` は 0 以上。`Scenario.ClearDrinkRatePerTenThousand` は 0〜10000
-  - 表をまたぐ検査(サーバーのテスト `MasterDataInvariantTests`): 育成アイテムの効果のグループに `AddPersistent`・`ScheduleEffect` が無い。`Trigger` が `LessonStart` の育成アイテムの効果に `DrawCards`・`ReplaceHand`・`EnhanceHand`・`CreateCard` が無い。`Idol.UniqueItemId` が指す育成アイテムは `InExamPool` が偽で、`Plan` がその育成アイドルと同じ。効果についての 2 つは、`Uta.Shared.Domain` の読み込み時の検証([lesson-phases.md](../lesson-phases.md) 6.1)でもエラーになる
+  - 表をまたぐ検査(サーバーのテスト `MasterDataInvariantTests`): 育成アイテムの効果のグループに `AddPersistent`・`ScheduleEffect` が無い。`Trigger` が `LessonStart` の育成アイテムの効果に `DrawCards`・`ReplaceHand`・`EnhanceHand`・`CreateCard` が無い。`Idol.UniqueItemId` が指す育成アイテムは `InExamPool` が偽で、`Plan` がその育成アイドルと同じ。効果についての 2 つは、`Uta.Shared.Domain` の読み込み時の検証([lesson-domain-types.md](../lesson-domain-types.md) 2.2)でもエラーになる
   - ドリンク・育成アイテムの効果に置けない `Op`(動かせない `Op`)は、マスタでは弾かず、`Uta.Shared.Domain` の読み込み時の検証で弾く(スキルカードと同じ)
 - 検証(`IValidatable`): 週番号が 1〜`WeekCount` で抜けがない、最後の週が `FinalExam`、試験の週の前の週が `Finishing`、`WeekActionSlot` は `Action` の週と `Finishing` の週(`Lesson` 1 行)にだけある、`Action` の週でレッスンの枠があるとき・仕上げの週はターン数と目標が 1 以上、試験の週はターン数・目標が 0 で `RivalBaseScore` が 1 以上、試験以外の週は `RivalBaseScore`・`ExamEarlyEndScore` が 0。**試験のターン数の正は `ExamPattern` の割り振りの合計**(`Uta.Shared.Domain` にターン数の定数は置かない)。合計が [produce.md](../../systems/produce.md) 5.1 の値(中間 9、最終・感性 12、最終・理論 11)と同じことを検証する(仕様とマスタのずれを見つけるため。仕様の値を変えたら、この検証も変える) [2026-11-01]
 

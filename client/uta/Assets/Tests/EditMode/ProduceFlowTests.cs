@@ -132,6 +132,17 @@ namespace Uta.Client.Tests
         });
 
         [UnityTest]
+        public IEnumerator ShowCurrent_DrinkOrganize_PushesModal() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(TestProduce.StateResult(ProducePhase.DrinkOrganize));
+            var flow = CreateFlow(1, 0);
+
+            await flow.ShowCurrentAsync();
+
+            Assert.AreEqual("PushModal:DrinkOrganizePresenter", log.Entries[log.Entries.Count - 1]);
+        });
+
+        [UnityTest]
         public IEnumerator ShowCurrent_WeekSelect_PopsAboveBackdropThenPushesWeekPage() => UniTask.ToCoroutine(async () =>
         {
             session.Set(TestProduce.StateResult(ProducePhase.WeekSelect));

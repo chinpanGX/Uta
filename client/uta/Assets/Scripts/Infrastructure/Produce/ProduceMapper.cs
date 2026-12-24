@@ -24,7 +24,8 @@ namespace Uta.Client.Infrastructure.Produce
                 ToList(response.CardChoiceMasterIds),
                 response.Lesson == null ? null : ToLesson(response.Lesson),
                 response.ExamResult == null ? null : ToExamResult(response.ExamResult),
-                response.Result == null ? null : ToEndResult(response.Result));
+                response.Result == null ? null : ToEndResult(response.Result),
+                ToList(response.DrinkMasterIds), response.PendingDrinkMasterId, ToList(response.ProduceItemMasterIds));
         }
 
         public static ProduceEndResult ToEndResult(ProduceResultResponse response)
@@ -49,7 +50,7 @@ namespace Uta.Client.Infrastructure.Produce
                 ToList(dto.StatusValues),
                 ToList(dto.ParamBonuses, bonus => new ProduceParamBonus(bonus.Percent, bonus.RemainingTurns)),
                 ToList(dto.Persistents, persistent => new ProducePersistent(persistent.Trigger, persistent.RemainingTurns, persistent.RemainingCount)),
-                ToList(dto.LessonEnhanced), ToList(dto.NpcScores));
+                ToList(dto.LessonEnhanced), ToList(dto.NpcScores), ToList(dto.ProduceItemRemainingCounts));
         }
 
         private static ProduceExamResult ToExamResult(ExamResultDto dto)

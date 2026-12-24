@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Uta.Client.Application.Produce;
 using Uta.Client.Presentation.Produce;
+using Uta.Shared.Domain.Produce;
 
 namespace Uta.Client.Tests
 {
@@ -29,6 +30,7 @@ namespace Uta.Client.Tests
         }
 
         private CallLog log;
+        private ProduceSessionState session;
         private FakeProduceUseCase produce;
         private FakeDialogOpener dialogs;
         private FakeScreenNavigator navigator;
@@ -38,7 +40,8 @@ namespace Uta.Client.Tests
         public void SetUp()
         {
             log = new CallLog();
-            produce = new FakeProduceUseCase(log, new ProduceSessionState());
+            session = new ProduceSessionState();
+            produce = new FakeProduceUseCase(log, session);
             dialogs = new FakeDialogOpener(log);
             navigator = new FakeScreenNavigator(log);
             flow = new FakeProduceFlow(log);
@@ -46,7 +49,7 @@ namespace Uta.Client.Tests
 
         private SupplyPresenter CreatePresenter()
         {
-            return new SupplyPresenter(new FakeSupplyView(), new WeekSlotArgs(3), produce, flow, dialogs, navigator);
+            return new SupplyPresenter(new FakeSupplyView(), new WeekSlotArgs(3), produce, flow, dialogs, navigator, session, LessonTestData.Drinks());
         }
 
         private bool Has(string prefix)
@@ -64,6 +67,40 @@ namespace Uta.Client.Tests
 
             Assert.AreEqual(new[] { "ChooseWeekAction:3,-1,Nothing", "Flow.HandleStep:Succeeded" }, log.Entries);
             Assert.IsFalse(Has("PopPage:"));
+        });
+
+        private void EnqueueDrinkGained(ProduceStepResultKind kind)
+        {
+            session.Set(LessonTestData.State(ProducePhase.WeekSelect));
+            produce.StepResults.Enqueue(() =>
+            {
+                session.Set(LessonTestData.State(ProducePhase.WeekSelect, drinks: new[] { 1 }));
+                return UniTask.FromResult(kind);
+            });
+        }
+
+        [UnityTest]
+        public IEnumerator Receive_DrinkGained_ShowsInfoThenHandlesStep() => UniTask.ToCoroutine(async () =>
+        {
+            var presenter = CreatePresenter();
+            await presenter.InitializeAsync();
+            EnqueueDrinkGained(ProduceStepResultKind.Succeeded);
+
+            await presenter.ReceiveAsync();
+
+            Assert.AreEqual(new[] { "ChooseWeekAction:3,-1,Nothing", "Info:ドリンク「テストドリンク」を獲得\nドリンクの説明", "Flow.HandleStep:Succeeded" }, log.Entries);
+        });
+
+        [UnityTest]
+        public IEnumerator Receive_Recovered_DoesNotShowDrink() => UniTask.ToCoroutine(async () =>
+        {
+            var presenter = CreatePresenter();
+            await presenter.InitializeAsync();
+            EnqueueDrinkGained(ProduceStepResultKind.Recovered);
+
+            await presenter.ReceiveAsync();
+
+            Assert.IsFalse(Has("Info:"));
         });
 
         [UnityTest]

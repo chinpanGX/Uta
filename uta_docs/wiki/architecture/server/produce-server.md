@@ -1,7 +1,7 @@
 ---
 title: プロデュースのサーバー処理
 status: draft
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # プロデュースのサーバー処理
@@ -192,6 +192,9 @@ Response:
 
 - `Phase` が `Nothing` のレスポンスは、数値は 0、配列は空、オブジェクトは `null`
 - エラーは `Uta.Shared.Contracts.Produce.ProduceErrors`(`static readonly ErrorCode`。domain `uta`、reason は [api-design.md](../api-design.md) 2章の `PRODUCE_` 7 つ)
+
+- `CardChoiceMasterIds` は、局面が `CardOffer` のときだけ入れる。`DrinkOrganize` の間は、引いてある選択肢を返さない（まだ提示していない乱数の結果を返さない。[produce-domain.md](../produce-domain.md) 6章） [決定。2026-12-19]
+- `ProduceStateResponse` の `Common` は、いつも最後のキーに置く（今は 21）。`Common` はコンストラクターの引数に無く、その後ろに引数を足せないため [決定。2026-12-24。ユーザーの判断]
 
 ## 7. ファイルの置き場
 

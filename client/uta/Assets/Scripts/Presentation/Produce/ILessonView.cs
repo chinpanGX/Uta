@@ -10,5 +10,6 @@ namespace Uta.Client.Presentation.Produce
         event Action SkipClicked;
         event Action MenuClicked;
         event Action PilesClicked;
+        event Action DrinksClicked;
     }
 }

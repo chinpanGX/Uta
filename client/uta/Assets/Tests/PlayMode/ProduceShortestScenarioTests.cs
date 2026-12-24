@@ -3,10 +3,7 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using UnityScreenNavigator.Runtime.Core.Modal;
-using UnityScreenNavigator.Runtime.Core.Page;
 using Uta.Client.Application.Produce;
 using Uta.Client.Presentation.Common.Parts;
 using Uta.Client.Presentation.Formation;
@@ -14,7 +11,7 @@ using Uta.Client.Presentation.Home;
 using Uta.Client.Presentation.Produce;
 using Uta.Client.Presentation.Title;
 using VContainer;
-using VContainer.Unity;
+using static Uta.Client.Tests.ScreenProbe;
 
 namespace Uta.Client.Tests
 {
@@ -219,38 +216,6 @@ namespace Uta.Client.Tests
             return false;
         }
 
-        private static T Active<T>() where T : Component
-        {
-            var o = Object.FindAnyObjectByType<T>();
-            return o != null && o.gameObject.activeInHierarchy ? o : null;
-        }
-
-        private static ButtonView Child(Component root, string path)
-        {
-            var t = root.transform.Find(path);
-            return t == null ? null : t.GetComponent<ButtonView>();
-        }
-
-        private static string Text(Component root, string pathOrName)
-        {
-            var t = root.transform.Find(pathOrName);
-            if (t != null)
-            {
-                var text = t.GetComponent<TMP_Text>();
-                return text == null ? "" : text.text;
-            }
-
-            foreach (var candidate in root.GetComponentsInChildren<TMP_Text>())
-            {
-                if (candidate.gameObject.name == pathOrName)
-                {
-                    return candidate.text;
-                }
-            }
-
-            return "";
-        }
-
         private static void TryClick(Progress p, string key, ButtonView view)
         {
             if (view == null)
@@ -272,58 +237,6 @@ namespace Uta.Client.Tests
             p.LastKey = key;
             Debug.Log("[ProduceTest] " + key);
             view.Button.onClick.Invoke();
-        }
-
-        /// <summary>Push・Pop の途中のとき true。途中でホームへ戻ると、積んでいる最中のコンテナーが破棄される。</summary>
-        private static bool InTransition()
-        {
-            foreach (var c in PageContainer.Instances)
-            {
-                if (c.IsInTransition)
-                {
-                    return true;
-                }
-            }
-
-            foreach (var c in ModalContainer.Instances)
-            {
-                if (c.IsInTransition)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static IObjectResolver RootResolver()
-        {
-            var probe = new GameObject("ProduceTestProbe");
-            Object.DontDestroyOnLoad(probe);
-            var roots = probe.scene.GetRootGameObjects();
-            Object.Destroy(probe);
-            foreach (var root in roots)
-            {
-                var scope = root == probe ? null : root.GetComponent<LifetimeScope>();
-                if (scope != null)
-                {
-                    return scope.Container;
-                }
-            }
-
-            Assert.Fail("ルートの LifetimeScope が DontDestroyOnLoad に無い");
-            return null;
-        }
-
-        private static bool IsHomeReady()
-        {
-            if (SceneManager.GetActiveScene().name != "Home")
-            {
-                return false;
-            }
-
-            var page = Object.FindAnyObjectByType<HomePage>();
-            return page != null && page.gameObject.activeInHierarchy;
         }
     }
 }

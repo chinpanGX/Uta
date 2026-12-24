@@ -43,7 +43,7 @@ namespace Uta.Client.Tests
             }
         }
 
-        private const string RetryConfirm = "Confirm:試験を最初からやり直します。体力・デッキは試験の開始前に戻ります。よろしいですか？";
+        private const string RetryConfirm = "Confirm:試験を最初からやり直します。体力・デッキ・ドリンクは試験の開始前に戻ります。よろしいですか？";
         private const string EndConfirm = "Confirm:プロデュースを終了します。評価と報酬を受け取ります。よろしいですか？";
 
         private CallLog log;
@@ -73,7 +73,7 @@ namespace Uta.Client.Tests
         private ExamResultPresenter CreatePresenter(ProduceStateResult state)
         {
             session.Set(state);
-            return new ExamResultPresenter(view, session, new ExamResultDtoFactory(), produce, flow, dialogs);
+            return new ExamResultPresenter(view, session, new ExamResultDtoFactory(), LessonTestData.Items(), produce, flow, dialogs);
         }
 
         private List<string> After(int count)
@@ -180,6 +180,42 @@ namespace Uta.Client.Tests
             Assert.AreEqual(new[] { "MarkExamResultShown", "Flow.ShowCurrent" }, After(count));
             Assert.IsTrue(session.ExamResultShown);
             Assert.IsFalse(Has("DecideExamRetry:"));
+        });
+
+        private static ProduceStateResult StateWithItems(ProducePhase phase, params int[] produceItems)
+        {
+            var result = new ProduceExamResult(ExamKind.Mid, 0, 1388, 2, new[] { 1440, 1170, 900 }, true);
+            return LessonTestData.State(phase, examResult: result, examRetryLeft: 2, produceItems: produceItems);
+        }
+
+        [UnityTest]
+        public IEnumerator Next_DeclinesRetry_ShowsGainedItem() => UniTask.ToCoroutine(async () =>
+        {
+            var presenter = CreatePresenter(StateWithItems(ProducePhase.ExamResult, 1));
+            await presenter.InitializeAsync();
+            var count = log.Entries.Count;
+            produce.StepResults.Enqueue(() =>
+            {
+                session.Set(StateWithItems(ProducePhase.WeekSelect, 1, 2));
+                return UniTask.FromResult(ProduceStepResultKind.Succeeded);
+            });
+
+            await presenter.NextAsync();
+
+            Assert.AreEqual(new[] { "DecideExamRetry:False", "Info:育成アイテム「常駐アイテム」を獲得\n常駐の説明", "Flow.HandleStep:Succeeded" }, After(count));
+        });
+
+        [UnityTest]
+        public IEnumerator Next_NoRetry_ShowsGainedItem() => UniTask.ToCoroutine(async () =>
+        {
+            session.Set(StateWithItems(ProducePhase.Exam, 1));
+            var presenter = CreatePresenter(StateWithItems(ProducePhase.WeekSelect, 1, 2));
+            await presenter.InitializeAsync();
+            var count = log.Entries.Count;
+
+            await presenter.NextAsync();
+
+            Assert.AreEqual(new[] { "MarkExamResultShown", "Info:育成アイテム「常駐アイテム」を獲得\n常駐の説明", "Flow.ShowCurrent" }, After(count));
         });
 
         [UnityTest]

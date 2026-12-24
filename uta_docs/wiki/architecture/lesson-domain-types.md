@@ -1,7 +1,7 @@
 ---
 title: レッスンの Shared.Domain の型（Uta.Shared.Domain）
 status: draft
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # レッスンの Shared.Domain の型（Uta.Shared.Domain）
@@ -30,6 +30,7 @@ updated: 2026-12-24
 | `Uta.Shared.Domain.Numerics` | `FixedMath`（整数の切り上げ・切り捨て除算） |
 | `Uta.Shared.Domain.Rng` | `IRandom`、`RandomOps`、`SplitMix64`、`Xoshiro256StarStar`、`RandomStreamKind`、`RandomStreamKey`、`RandomStreams` |
 | `Uta.Shared.Domain.Lesson` | カード定義・状態・計算式・エンジン |
+| `Uta.Shared.Domain.Produce` | ドリンク・育成アイテムの定義とカタログ（2.2）。進行は [produce-domain.md](produce-domain.md) |
 
 ## 2. カード定義（lesson-card.md 3章・7章）
 
@@ -56,6 +57,15 @@ updated: 2026-12-24
 - `EffectDef` は `Status`（`StatusKind`）と `Trigger`（`PersistentTrigger`）を型付きのプロパティで持つ。`Arg1`〜`Arg3` に enum を数値で入れない
 - 持続効果の「アクティブ使用時」「メンタル使用時」は、`PersistentTrigger` の種類で区別する（`OnActiveCardUse` など）
 - `AddPersistent` の効果内条件は、付与するかどうかの条件（ほかの `Op` と同じ）。発動のたびに見る条件は、子の効果の効果内条件で表す
+
+### 2.2 ドリンク・育成アイテムの定義 [決定。2026-12-19]
+
+- ドリンクと育成アイテムの定義は `Uta.Shared.Domain.Produce` に置く: `DrinkDefinition`(ID・プラン・効果の並び)、`ProduceItemDefinition`(ID・プラン・トリガー・発動条件の並び・効果の並び・レッスン内の回数・中間試験の抽選に入るか)。読み口は `ProduceCatalog`(ドリンクを 1 つ・育成アイテムを 1 つ引く、ID の一覧)
+- 効果の並びは、スキルカードと同じ `EffectDef`・`ConditionDef`。マスタの `Effect`・`Condition` のグループから組み立てる。組み立ては `EffectGroupFactory` が行い、`CardCatalog.Create` と `ProduceCatalog.Create` で共用する
+- **行の渡し方**: `ProduceMasterRows` に、効果・条件の行(スキルカードと同じ `EffectRow`・`ConditionRow`)と、ドリンク・育成アイテムの行がある。サーバーの `ProduceCatalogFactory` とテストの `TestProduceMaster` は、`CardCatalog` に渡しているのと同じ効果・条件の行を入れる
+- 検証は読み込み時に行う(効果の検証は `CardDefinitionValidator` を使う): ドリンクも育成アイテムも、動かせない `Op`([lesson-phases.md](lesson-phases.md) 1章)を使っていればエラー。ドリンクは `AddPersistent` を置ける。育成アイテムは、効果に `AddPersistent`・`ScheduleEffect` があればエラー、トリガーが `LessonStart` で `DrawCards`・`ReplaceHand`・`EnhanceHand`・`CreateCard` があればエラー、トリガーが `Nothing`・`EveryNTurns` ならエラー
+- 仕様の「プラン区分が共通」は、コードでは `Plan.Free`
+- レッスンの名前空間(`Uta.Shared.Domain.Lesson`)は、プロデュースの名前空間に依存しない。レッスンのエンジンには、定義ではなく効果の並びと、`LessonItem`(5.1) を渡す
 
 ## 3. 状態（lesson-card.md 4章・8章・11章）
 
@@ -108,6 +118,19 @@ updated: 2026-12-24
 - パーフェクト目標に届いたら、その時点で以降の効果を処理せずにレッスンを終える
 - 1ターン目のドロー枚数は `max(0, 1ターン目の最低手札枚数 − 開始時手札の枚数)`
 - スキップの体力回復は、E1 より前に行う
+
+### 5.1 育成アイテムの発動とドリンクの使用 [決定。2026-12-19]
+
+- **育成アイテムの状態**: `LessonState` に、育成アイテムの並び(入手順)を持つ。1 件は `LessonItem`(育成アイテムの ID・トリガー・発動条件・効果・残り回数)。残り回数の「制限なし」は、持続効果と同じ `-1`
+- **入口**: `LessonState` のコンストラクター(新規・復元の両方)に育成アイテムの並びを渡す。プロデュースのエンジンが、レッスン・試験を始めるたびに、持っている育成アイテムとカタログから作って渡す(残り回数 = マスタの `LimitPerLesson`。0 は制限なし)。これで「レッスン・試験が始まるたびに N に戻る」になる
+- **発動**: `TriggerDispatcher` は、トリガーごとに、育成アイテム(並びの順)→ 持続効果(付与順)の順に処理する。育成アイテムは、トリガーが合い、残り回数が 0 でなく、発動条件をすべて満たすときだけ発動し、残り回数が 1 以上なら 1 減らす。カードの種別で 2 つのトリガーを同時に見る場面(P5・P7)も、育成アイテムを並びの順に 1 回ずつ見る
+  - 発動条件は、スキルカードの使用条件と同じ関数(`ConditionEvaluator.AreAllSatisfied`)で、レッスンの状態だけから評価する。使ったカードは渡さない(カードの種別は、条件ではなくトリガーの種類で分ける。[lesson-enums.md](lesson-enums.md) 2章)
+  - 発動の効果は、持続効果の発動と同じ処理(`EffectExecutor.ExecuteAll`。効果内条件を先にまとめて判定する)で行う。発動の途中でレッスンが終わったとき(パーフェクト)に後続を止める扱いも、持続効果と同じ
+  - サポートアビリティのレッスン中の発動は、まだ無い(枠 1 は開始時だけ)
+- **ドリンク**: `LessonEngine` に、効果の並びを受け取って使う入口 `UseDrink(LessonState, IReadOnlyList<EffectDef>, IRandom)` がある。戻り値は `LessonApplyResultKind`。自分が操作できる局面でなければ `NotPlayerPhase`。受けたら、効果内条件をまとめて判定してから効果を上から処理する(`EffectExecutor.ExecuteAll`)だけ。使用数は減らさず、ターンも終えない。P4・P5・P7 のトリガーは呼ばない
+  - **終了の判定は、ドリンクのためには行わない**。パーフェクトは、パラメータが上がる処理の中でその時点で終わる([lesson-card.md](../systems/lesson-card.md) 4章)。試験の早期終了は、ターンの終わり(E5 の後)にだけ判定する([lesson-card.md](../systems/lesson-card.md) 9.5)。ドリンクで早期終了スコアに届いても、その場では終わらない
+  - `LessonEngine.Apply` の `LessonCommandKind.UseDrink` は `NotSupported` を返す(枠番号だけでは、レッスンの状態からドリンクが分からないため。プロデュースのエンジンは `Apply` を通さず `UseDrink` を呼ぶ)
+- **比べる項目**: `LessonStateComparer.Describe` に、育成アイテムの行(ID と残り回数)を入れる。**育成アイテムが 0 個のときは行を出さない**(IL2CPP の一致の期待値 `LessonReplayExpected` を変えないため。[lesson-phases.md](lesson-phases.md) 8章)
 
 ## 6. フェーズ1で動かす範囲（[lesson-phases.md](lesson-phases.md) 2章）
 

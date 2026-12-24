@@ -10,11 +10,17 @@ namespace Uta.Client.Presentation.Produce
     /// <summary>レッスン・試験の画面の表示の値と文字を作る。状態を持たず、通信・遷移・View に触れない。</summary>
     public sealed class LessonDtoFactory
     {
-        private readonly LessonCardDtoFactory lessonCardDtoFactory;
+        private const string NoChange = "変化なし";
 
-        public LessonDtoFactory(LessonCardDtoFactory lessonCardDtoFactory)
+        private readonly LessonCardDtoFactory lessonCardDtoFactory;
+        private readonly DrinkDtoFactory drinkDtoFactory;
+        private readonly ProduceItemDtoFactory produceItemDtoFactory;
+
+        public LessonDtoFactory(LessonCardDtoFactory lessonCardDtoFactory, DrinkDtoFactory drinkDtoFactory, ProduceItemDtoFactory produceItemDtoFactory)
         {
             this.lessonCardDtoFactory = lessonCardDtoFactory;
+            this.drinkDtoFactory = drinkDtoFactory;
+            this.produceItemDtoFactory = produceItemDtoFactory;
         }
 
         /// <summary>state が null なら ArgumentNullException、state.Lesson が null なら ArgumentException。</summary>
@@ -112,7 +118,10 @@ namespace Uta.Client.Presentation.Produce
                 hand.Add(new LessonHandRowViewDto(id, enabled, lessonCardDtoFactory.Create(state, id)));
             }
 
-            return new LessonViewDto(title, turnText, progress, status, pilesLabel, hand);
+            // 局面がレッスン・試験の間は、いつも自分の番。使えるかの確定はサーバー
+            var drinksLabel = $"ドリンク {state.Drinks.Count} / {ProduceRules.DrinkLimit}";
+            var drinksEnabled = state.Drinks.Count > 0 && (state.Phase == ProducePhase.Lesson || state.Phase == ProducePhase.Exam);
+            return new LessonViewDto(title, turnText, progress, status, pilesLabel, drinksLabel, drinksEnabled, hand);
         }
 
         /// <summary>直前の 1 操作の差。before・after とも Lesson が null でないこと（null なら ArgumentException）。</summary>
@@ -147,11 +156,61 @@ namespace Uta.Client.Presentation.Produce
                 parts.Add("元気 " + DisplayText.Signed(dShield));
             }
 
-            return parts.Count == 0 ? "変化なし" : string.Join("　", parts);
+            return parts.Count == 0 ? NoChange : string.Join("　", parts);
+        }
+
+        /// <summary>「直前の結果」の行。action（ドリンクの使用など。無ければ ""）・差・発動した育成アイテムの順。何も無ければ「変化なし」。</summary>
+        public string StepResultText(ProduceStateResult before, ProduceStateResult after, string action)
+        {
+            var parts = new List<string>();
+            if (action != "")
+            {
+                parts.Add(action);
+            }
+
+            var diff = DiffText(before, after);
+            if (diff != NoChange)
+            {
+                parts.Add(diff);
+            }
+
+            var triggered = produceItemDtoFactory.TriggeredText(before, after);
+            if (triggered != "")
+            {
+                parts.Add("発動 " + triggered);
+            }
+
+            return parts.Count == 0 ? NoChange : string.Join("　", parts);
+        }
+
+        /// <summary>どのドリンクにするかを選ぶダイアログの文。</summary>
+        public string ChooseDrinkText(ProduceStateResult state)
+        {
+            var lines = new List<string>();
+            foreach (var id in state.Drinks)
+            {
+                var row = drinkDtoFactory.Create(id);
+                lines.Add(row.Title + ": " + row.Description);
+            }
+
+            return "どのドリンクにしますか？\n" + string.Join("\n", lines);
+        }
+
+        /// <summary>選ぶダイアログのボタン。添字は枠番号。最後は「やめる」。</summary>
+        public string[] ChooseDrinkLabels(ProduceStateResult state)
+        {
+            var labels = new string[state.Drinks.Count + 1];
+            for (var i = 0; i < state.Drinks.Count; i++)
+            {
+                labels[i] = drinkDtoFactory.Create(state.Drinks[i]).Title;
+            }
+
+            labels[state.Drinks.Count] = "やめる";
+            return labels;
         }
 
         /// <summary>レッスン全体の差のダイアログの文。after が null なら ArgumentNullException。</summary>
-        public string LessonEndText(ProduceStateResult before, ProduceStateResult after, int? startHp)
+        public string LessonEndText(ProduceStateResult before, ProduceStateResult after, int? startHp, bool usedDrink = false)
         {
             if (after == null)
             {
@@ -161,7 +220,9 @@ namespace Uta.Client.Presentation.Produce
             var c = ProduceChange.Create(before, after);
             var change = new ProduceChange(c.Singing, c.Rhythm, c.Expression, startHp.HasValue ? after.Hp - startHp.Value : 0);
             var text = DisplayText.Change(change);
-            return text == "" ? "レッスン終了" : "レッスン終了\n" + text;
+            var end = text == "" ? "レッスン終了" : "レッスン終了\n" + text;
+            var gained = drinkDtoFactory.GainedText(before, after, usedDrink);
+            return gained == "" ? end : end + "\n\n" + gained;
         }
 
         /// <summary>row が null なら ArgumentNullException。</summary>

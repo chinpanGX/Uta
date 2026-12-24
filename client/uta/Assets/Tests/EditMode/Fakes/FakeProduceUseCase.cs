@@ -31,7 +31,7 @@ namespace Uta.Client.Tests
         /// <summary>AbandonAsync の 1 回ごとの振る舞い。空なら true。</summary>
         public Queue<Func<UniTask<bool>>> AbandonResults { get; } = new Queue<Func<UniTask<bool>>>();
 
-        /// <summary>7 つの操作が共有して取り出す。空なら Succeeded。</summary>
+        /// <summary>8 つの操作が共有して取り出す。空なら Succeeded。</summary>
         public Queue<Func<UniTask<ProduceStepResultKind>>> StepResults { get; } = new Queue<Func<UniTask<ProduceStepResultKind>>>();
 
         /// <summary>log に記録した文字列と同じもの。</summary>
@@ -98,6 +98,11 @@ namespace Uta.Client.Tests
         public UniTask<ProduceStepResultKind> UseDrinkAsync(int drinkSlotIndex)
         {
             return Step("UseDrink:" + drinkSlotIndex);
+        }
+
+        public UniTask<ProduceStepResultKind> DiscardDrinkAsync(int slotIndex)
+        {
+            return Step("DiscardDrink:" + slotIndex);
         }
 
         public UniTask<ProduceStepResultKind> SkipLessonTurnAsync()

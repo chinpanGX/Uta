@@ -243,6 +243,18 @@ namespace Uta.Client.Tests
         });
 
         [UnityTest]
+        public IEnumerator DiscardDrink_MapsToService() => UniTask.ToCoroutine(async () =>
+        {
+            StartSession(operationNumber: 5);
+            EnqueueState(State(operationNumber: 6));
+
+            var kind = await useCase.DiscardDrinkAsync(3);
+
+            Assert.AreEqual(ProduceStepResultKind.Succeeded, kind);
+            Assert.AreEqual(new[] { "DiscardDrink:5,3" }, log.Entries.ToArray());
+        });
+
+        [UnityTest]
         public IEnumerator Operation_Finished_RefreshesPlayer() => UniTask.ToCoroutine(async () =>
         {
             StartSession();

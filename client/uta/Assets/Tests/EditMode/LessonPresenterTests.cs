@@ -29,6 +29,7 @@ namespace Uta.Client.Tests
             public event Action SkipClicked;
             public event Action MenuClicked;
             public event Action PilesClicked;
+            public event Action DrinksClicked;
 
             public LessonViewDto LastDto { get; private set; }
 
@@ -61,6 +62,11 @@ namespace Uta.Client.Tests
             public void RaisePilesClicked()
             {
                 PilesClicked?.Invoke();
+            }
+
+            public void RaiseDrinksClicked()
+            {
+                DrinksClicked?.Invoke();
             }
         }
 
@@ -104,7 +110,7 @@ namespace Uta.Client.Tests
         private LessonPresenter CreatePresenter(ProduceStateResult state)
         {
             session.Set(state);
-            return new LessonPresenter(view, session, new LessonDtoFactory(LessonTestData.Cards()), produce, flow, new FakeProduceMenu(log), dialogs, new FakeScreenNavigator(log));
+            return new LessonPresenter(view, session, new LessonDtoFactory(LessonTestData.Cards(), LessonTestData.Drinks(), LessonTestData.Items()), produce, flow, new FakeProduceMenu(log), dialogs, new FakeScreenNavigator(log));
         }
 
         private static ProduceStateResult Normal(int turn = 1, int paramGained = 0, int shield = 0, int hp = 18, int op = 1, bool[] usable = null, int rhythm = 200)
@@ -389,6 +395,117 @@ namespace Uta.Client.Tests
             await presenter.OpenPilesAsync();
 
             Assert.IsTrue(Has("PushModal:DeckListPresenter"));
+        });
+
+        private static ProduceStateResult WithDrinks(int[] drinks, int paramGained = 0, int op = 1)
+        {
+            return LessonTestData.State(ProducePhase.Lesson,
+                LessonTestData.Lesson(paramGained: paramGained, hand: new[] { 1 }), operationNumber: op, drinks: drinks);
+        }
+
+        private void Choose(params int[] results)
+        {
+            foreach (var result in results)
+            {
+                dialogs.ChooseResults.Enqueue(result);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Drinks_Use_CallsAndShowsResult() => UniTask.ToCoroutine(async () =>
+        {
+            var presenter = CreatePresenter(WithDrinks(new[] { 1 }));
+            await presenter.InitializeAsync();
+            var count = log.Entries.Count;
+            Choose(0, 0);
+            Enqueue(WithDrinks(new int[0], 10, 2), ProduceStepResultKind.Succeeded);
+
+            await presenter.OpenDrinksAsync();
+
+            var entries = After(count);
+            Assert.AreEqual(5, entries.Count);
+            StringAssert.StartsWith("Choose:", entries[0]);
+            StringAssert.StartsWith("Choose:", entries[1]);
+            Assert.AreEqual("UseDrink:0", entries[2]);
+            StringAssert.StartsWith("Set:", entries[3]);
+            Assert.AreEqual("SetLastResult:「テストドリンク」を使用　獲得 +10", entries[4]);
+        });
+
+        [UnityTest]
+        public IEnumerator Drinks_Discard_ConfirmsAndShowsResult() => UniTask.ToCoroutine(async () =>
+        {
+            var presenter = CreatePresenter(WithDrinks(new[] { 2, 1 }));
+            await presenter.InitializeAsync();
+            var count = log.Entries.Count;
+            Choose(1, 1);
+            Enqueue(WithDrinks(new[] { 2 }, op: 2), ProduceStepResultKind.Succeeded);
+
+            await presenter.OpenDrinksAsync();
+
+            var entries = After(count);
+            Assert.AreEqual(6, entries.Count);
+            Assert.AreEqual("Confirm:テストドリンク を捨てます。よろしいですか？", entries[2]);
+            Assert.AreEqual("DiscardDrink:1", entries[3]);
+            StringAssert.StartsWith("Set:", entries[4]);
+            Assert.AreEqual("SetLastResult:「テストドリンク」を捨てた", entries[5]);
+        });
+
+        [UnityTest]
+        public IEnumerator Drinks_None_DoesNothing() => UniTask.ToCoroutine(async () =>
+        {
+            var presenter = CreatePresenter(Normal());
+            await presenter.InitializeAsync();
+            var count = log.Entries.Count;
+
+            await presenter.OpenDrinksAsync();
+
+            Assert.AreEqual(count, log.Entries.Count);
+        });
+
+        [UnityTest]
+        public IEnumerator Drinks_Cancelled_DoesNothing() => UniTask.ToCoroutine(async () =>
+        {
+            var presenter = CreatePresenter(WithDrinks(new[] { 1 }));
+            await presenter.InitializeAsync();
+            Choose(-1, 1, 0, 2);
+
+            await presenter.OpenDrinksAsync();
+            await presenter.OpenDrinksAsync();
+            await presenter.OpenDrinksAsync();
+
+            Assert.IsFalse(Has("UseDrink:"));
+            Assert.IsFalse(Has("DiscardDrink:"));
+        });
+
+        [UnityTest]
+        public IEnumerator Drinks_UseRejected_ShowsInfoAndRefreshes() => UniTask.ToCoroutine(async () =>
+        {
+            var presenter = CreatePresenter(WithDrinks(new[] { 1 }));
+            await presenter.InitializeAsync();
+            var count = log.Entries.Count;
+            Choose(0, 0);
+            Enqueue(null, ProduceStepResultKind.Rejected);
+
+            await presenter.OpenDrinksAsync();
+
+            var entries = After(count);
+            Assert.AreEqual(5, entries.Count);
+            Assert.AreEqual("Info:そのドリンクは使えません。", entries[3]);
+            StringAssert.StartsWith("Set:", entries[4]);
+        });
+
+        [UnityTest]
+        public IEnumerator Drinks_UseEndsLesson_ShowsRewardDrink() => UniTask.ToCoroutine(async () =>
+        {
+            var presenter = CreatePresenter(WithDrinks(new[] { 1 }));
+            await presenter.InitializeAsync();
+            Choose(0, 0);
+            Enqueue(LessonTestData.State(ProducePhase.WeekSelect, operationNumber: 2, drinks: new[] { 2 }), ProduceStepResultKind.Succeeded);
+
+            await presenter.OpenDrinksAsync();
+
+            Assert.IsTrue(log.Entries.Exists(e => e.StartsWith("Info:") && e.Contains("ドリンク「理論ドリンク」を獲得")));
+            Assert.AreEqual("Flow.HandleStep:Succeeded", log.Entries[log.Entries.Count - 1]);
         });
 
         [UnityTest]

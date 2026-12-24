@@ -1,11 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 using Uta.Client.Presentation.Formation;
 using Uta.Client.Presentation.Produce;
+using ZLinq;
 
 namespace Uta.Client.Tests
 {
@@ -23,6 +26,7 @@ namespace Uta.Client.Tests
         private const string CardOfferModalPath = "Assets/Prefabs/Screens/Produce/CardOfferModal.prefab";
         private const string LessonPagePath = "Assets/Prefabs/Screens/Produce/LessonPage.prefab";
         private const string DeckListModalPath = "Assets/Prefabs/Screens/Produce/DeckListModal.prefab";
+        private const string DrinkOrganizeModalPath = "Assets/Prefabs/Screens/Produce/DrinkOrganizeModal.prefab";
         private const string ExamResultPagePath = "Assets/Prefabs/Screens/Produce/ExamResultPage.prefab";
         private const string ProduceResultPagePath = "Assets/Prefabs/Screens/Produce/ProduceResultPage.prefab";
 
@@ -41,6 +45,7 @@ namespace Uta.Client.Tests
             (ClassPagePath, typeof(ClassPage)),
             (SupplyPagePath, typeof(SupplyPage)),
             (CardOfferModalPath, typeof(CardOfferModal)),
+            (DrinkOrganizeModalPath, typeof(DrinkOrganizeModal)),
             (LessonPagePath, typeof(LessonPage)),
             (DeckListModalPath, typeof(DeckListModal)),
             (ExamResultPagePath, typeof(ExamResultPage)),
@@ -118,6 +123,12 @@ namespace Uta.Client.Tests
                 "Panel/DeckCountText",
                 "Panel/DeclineButton",
             }),
+            ("Assets/Prefabs/Screens/Produce/DrinkOrganizeModal.prefab", new[]
+            {
+                "Panel/TitleText",
+                "Panel/NoteText",
+                "Panel/DrinkList",
+            }),
             ("Assets/Prefabs/Screens/Produce/LessonPage.prefab", new[]
             {
                 "Body/Header",
@@ -127,7 +138,7 @@ namespace Uta.Client.Tests
                 "Body/Main/ProgressText",
                 "Body/Main/StatusText",
                 "Body/Main/LastResultText",
-                "Body/Main/PilesButton",
+                "Body/Main/ActionRow/PilesButton",
                 "Body/Main/HandScroll/Viewport/Content",
                 "Body/Main/SkipButton",
             }),
@@ -214,7 +225,7 @@ namespace Uta.Client.Tests
             var prefab = ScreenPrefabAssert.Load(LessonPagePath);
             Assert.AreEqual(new[] { "BackButton", "TitleText", "RightSlot" }, ChildNames(prefab, "Body/Header"));
             Assert.AreEqual(
-                new[] { "TurnText", "ProgressText", "StatusText", "LastResultText", "PilesButton", "HandScroll", "SkipButton" },
+                new[] { "TurnText", "ProgressText", "StatusText", "LastResultText", "ActionRow", "HandScroll", "SkipButton" },
                 ChildNames(prefab, "Body/Main"));
         }
 
@@ -239,6 +250,7 @@ namespace Uta.Client.Tests
             ScreenPrefabAssert.FieldIsAsset(LoadView<WeekPage>(WeekPagePath), "actionButtonPrefab", ButtonPartPath);
             ScreenPrefabAssert.FieldIsAsset(LoadView<ClassPage>(ClassPagePath), "optionButtonPrefab", ButtonPartPath);
             ScreenPrefabAssert.FieldIsAsset(LoadView<CardOfferModal>(CardOfferModalPath), "cardRowPrefab", SkillCardRowPath);
+            ScreenPrefabAssert.FieldIsAsset(LoadView<DrinkOrganizeModal>(DrinkOrganizeModalPath), "drinkRowPrefab", SkillCardRowPath);
             ScreenPrefabAssert.FieldIsAsset(LoadView<LessonPage>(LessonPagePath), "handRowPrefab", SkillCardRowPath);
             var deckList = LoadView<DeckListModal>(DeckListModalPath);
             ScreenPrefabAssert.FieldIsAsset(deckList, "sectionHeaderPrefab", DeckSectionHeaderRowPath);
@@ -252,6 +264,7 @@ namespace Uta.Client.Tests
             AssertNoChildren(WeekPagePath, "Body/Main/ActionList");
             AssertNoChildren(ClassPagePath, "Body/Main/OptionList");
             AssertNoChildren(CardOfferModalPath, "Panel/CardList");
+            AssertNoChildren(DrinkOrganizeModalPath, "Panel/DrinkList");
             AssertNoChildren(LessonPagePath, "Body/Main/HandScroll/Viewport/Content");
             AssertNoChildren(DeckListModalPath, "Panel/ListScroll/Viewport/Content");
             AssertNoChildren(ExamResultPagePath, "Body/Main/RankingScroll/Viewport/Content");
@@ -322,6 +335,38 @@ namespace Uta.Client.Tests
         }
 
         [Test]
+        public void DrinkOrganizeModal_FieldsPointToChildren()
+        {
+            var view = LoadView<DrinkOrganizeModal>(DrinkOrganizeModalPath);
+            ScreenPrefabAssert.FieldIsChild(view, "drinkList", "Panel/DrinkList");
+        }
+
+        [Test]
+        public void EllipsisLabels_AreTallerThanOneLine()
+        {
+            var tooShort = new List<string>();
+            foreach (var entry in Screens.Concat(Rows))
+            {
+                foreach (var text in ScreenPrefabAssert.Load(entry.Path).GetComponentsInChildren<TMP_Text>(true))
+                {
+                    var layout = text.GetComponent<LayoutElement>();
+                    if (text.overflowMode != TextOverflowModes.Ellipsis || layout == null || layout.preferredHeight <= 0f)
+                    {
+                        continue;
+                    }
+
+                    var face = text.font.faceInfo;
+                    var lineHeight = face.lineHeight / face.pointSize * face.scale * text.fontSize;
+                    if (layout.preferredHeight < lineHeight)
+                    {
+                        tooShort.Add(entry.Path + ": " + text.name + " " + layout.preferredHeight + " < " + lineHeight);
+                    }
+                }
+            }
+            Assert.That(tooShort, Is.Empty);
+        }
+
+        [Test]
         public void LessonPage_FieldsPointToChildren()
         {
             var view = LoadView<LessonPage>(LessonPagePath);
@@ -331,7 +376,8 @@ namespace Uta.Client.Tests
             ScreenPrefabAssert.FieldIsChild(view, "progressText", "Body/Main/ProgressText");
             ScreenPrefabAssert.FieldIsChild(view, "statusText", "Body/Main/StatusText");
             ScreenPrefabAssert.FieldIsChild(view, "lastResultText", "Body/Main/LastResultText");
-            ScreenPrefabAssert.FieldIsChild(view, "pilesButton", "Body/Main/PilesButton");
+            ScreenPrefabAssert.FieldIsChild(view, "pilesButton", "Body/Main/ActionRow/PilesButton");
+            ScreenPrefabAssert.FieldIsChild(view, "drinksButton", "Body/Main/ActionRow/DrinksButton");
             ScreenPrefabAssert.FieldIsChild(view, "handContent", "Body/Main/HandScroll/Viewport/Content");
             ScreenPrefabAssert.FieldIsChild(view, "skipButton", "Body/Main/SkipButton");
         }

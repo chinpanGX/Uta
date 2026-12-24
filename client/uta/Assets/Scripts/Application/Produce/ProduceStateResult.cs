@@ -9,7 +9,8 @@ namespace Uta.Client.Application.Produce
     {
         public ProduceStateResult(int operationNumber, ProducePhase phase, int scenarioId, int idolId, int week, int singing, int rhythm, int expression,
             int hp, int maxHp, int examRetryLeft, IReadOnlyList<ProduceDeckCard> deck, IReadOnlyList<ProduceWeekAction> weekActions,
-            IReadOnlyList<ProduceClassOption> classOptions, IReadOnlyList<int> cardOffers, ProduceLesson lesson, ProduceExamResult examResult, ProduceEndResult result)
+            IReadOnlyList<ProduceClassOption> classOptions, IReadOnlyList<int> cardOffers, ProduceLesson lesson, ProduceExamResult examResult, ProduceEndResult result,
+            IReadOnlyList<int> drinks, int pendingDrinkId, IReadOnlyList<int> produceItems)
         {
             OperationNumber = operationNumber;
             Phase = phase;
@@ -29,6 +30,9 @@ namespace Uta.Client.Application.Produce
             Lesson = lesson;
             ExamResult = examResult;
             Result = result;
+            Drinks = drinks ?? throw new ArgumentNullException(nameof(drinks));
+            PendingDrinkId = pendingDrinkId;
+            ProduceItems = produceItems ?? throw new ArgumentNullException(nameof(produceItems));
         }
 
         public int OperationNumber { get; }
@@ -55,6 +59,15 @@ namespace Uta.Client.Application.Produce
 
         /// <summary>無ければ null。</summary>
         public ProduceEndResult Result { get; }
+
+        /// <summary>持っているドリンクのマスタ ID。添字が枠番号。終了後も最後の所持が残る。</summary>
+        public IReadOnlyList<int> Drinks { get; }
+
+        /// <summary>受け取ろうとした 4 つ目のドリンクのマスタ ID。無ければ 0。</summary>
+        public int PendingDrinkId { get; }
+
+        /// <summary>持っている育成アイテムのマスタ ID（入手順）。</summary>
+        public IReadOnlyList<int> ProduceItems { get; }
 
         /// <summary>Singing / Rhythm / Expression の値。それ以外は ArgumentOutOfRangeException。</summary>
         public int GetParam(ParamKind param)
