@@ -16,7 +16,7 @@ namespace Uta.Client.Editor.Prefabs.Screens
             var modal = PrefabBuildUtil.CreateModal<DeckListModal>(session, "DeckListModal", out var panel);
 
             // 固定の文言（View のフィールドにしない）
-            ScreenLayout.AddLabel(panel, "TitleText", "育成アイテム・山札・捨札・除外", ScreenLayout.Title, 84f);
+            ScreenLayout.AddLabel(panel, "TitleText", "アイテム・山札・捨札・除外", ScreenLayout.Title, 84f);
             var content = PrefabBuildUtil.AddScrollList(panel, "ListScroll", out var scroll);
             PrefabBuildUtil.SetLayout(scroll.gameObject, minHeight: 1200f, preferredHeight: 1200f);
             // Content に付いている VLG をそのまま使い、spacing を 24 から 8 にする
