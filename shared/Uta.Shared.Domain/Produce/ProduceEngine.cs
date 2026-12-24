@@ -157,6 +157,7 @@ namespace Uta.Shared.Domain.Produce
             }
 
             var state = new ProduceState(input, maxHp, parameters, bonus, deck, scenario.RetryCount);
+            state.AddProduceItem(idol.UniqueItemId);
             BeginWeek(state, streams);
             return state;
         }
@@ -211,6 +212,13 @@ namespace Uta.Shared.Domain.Produce
                     }
 
                     break;
+                case OperationKind.DiscardDrink:
+                    if (state.Phase == ProducePhase.Finished)
+                    {
+                        return ProduceApplyResultKind.UnexpectedPhase;
+                    }
+
+                    break;
                 default:
                     return ProduceApplyResultKind.InvalidArgument;
             }
@@ -223,20 +231,28 @@ namespace Uta.Shared.Domain.Produce
             // 3. 局面ごとの処理。拒否するときは状態を変える前に返る。
             // 処理の途中で例外が出たときの state は不定（呼び出し側は保存済みの状態から取り直す）
             ProduceApplyResultKind result;
-            switch (state.Phase)
+            if (command.Kind == OperationKind.DiscardDrink)
             {
-                case ProducePhase.WeekSelect:
-                    result = ApplyWeekSelect(state, command, streams);
-                    break;
-                case ProducePhase.CardOffer:
-                    result = ApplyCardOffer(state, command, streams);
-                    break;
-                case ProducePhase.ExamResult:
-                    result = ApplyExamResult(state, command, streams);
-                    break;
-                default:
-                    result = ApplyLesson(state, command, streams);
-                    break;
+                // 捨てる操作は、終了以外のどの局面でも受ける（produce.md 3.6）
+                result = ApplyDiscardDrink(state, command.Arg1, streams);
+            }
+            else
+            {
+                switch (state.Phase)
+                {
+                    case ProducePhase.WeekSelect:
+                        result = ApplyWeekSelect(state, command, streams);
+                        break;
+                    case ProducePhase.CardOffer:
+                        result = ApplyCardOffer(state, command, streams);
+                        break;
+                    case ProducePhase.ExamResult:
+                        result = ApplyExamResult(state, command, streams);
+                        break;
+                    default:
+                        result = ApplyLesson(state, command, streams);
+                        break;
+                }
             }
 
             if (result != ProduceApplyResultKind.Accepted)
@@ -367,7 +383,7 @@ namespace Uta.Shared.Domain.Produce
                     // MidExam・FinalExam
                     state.Attempt = 0;
                     state.ClearClassOptionParams();
-                    state.ExamBackup = new ExamBackup(state.CopyParams(), state.Hp, state.Deck, state.NextInstanceId);
+                    state.ExamBackup = new ExamBackup(state.CopyParams(), state.Hp, state.Deck, state.NextInstanceId, state.Drinks);
                     StartExam(state, streams);
                     break;
             }
@@ -422,17 +438,16 @@ namespace Uta.Shared.Domain.Produce
                     {
                         DrawOffer(state, streams);
                     }
-                    else
-                    {
-                        EndWeek(state, streams);
-                    }
 
+                    ProceedAfterRewards(state, streams);
                     return ProduceApplyResultKind.Accepted;
                 }
 
                 case WeekChoiceKind.Supply:
                     state.ClearClassOptionParams();
+                    GainDrink(state, streams);
                     DrawOffer(state, streams);
+                    ProceedAfterRewards(state, streams);
                     return ProduceApplyResultKind.Accepted;
                 case WeekChoiceKind.Rest:
                     state.Hp = ProduceFormulas.Heal(state.Hp, ProduceFormulas.RestAmount(state.MaxHp), state.MaxHp);
@@ -452,7 +467,7 @@ namespace Uta.Shared.Domain.Produce
             state.ClearClassOptionParams();
 
             var setup = new LessonSetup(kind, param, week.GetTurns(idol.Plan), week.ClearTarget, week.PerfectTarget);
-            var lesson = new LessonState(setup, state.Deck, state.Hp, state.MaxHp);
+            var lesson = new LessonState(setup, state.Deck, state.Hp, state.MaxHp, CreateLessonItems(state));
             var random = streams.Get(new RandomStreamKey(RandomStreamKind.Lesson, state.Week, 0));
             lessonEngine.Start(lesson, random);
             state.Lesson = lesson;
@@ -463,27 +478,51 @@ namespace Uta.Shared.Domain.Produce
             }
         }
 
+        /// <summary>持っている育成アイテム（入手順）。残り回数は、レッスン・試験を始めるたびに上限に戻る。</summary>
+        private List<LessonItem> CreateLessonItems(ProduceState state)
+        {
+            var items = new List<LessonItem>();
+            for (var i = 0; i < state.ProduceItems.Count; i++)
+            {
+                var item = catalog.GetProduceItem(state.ProduceItems[i]);
+
+                // マスタの 0 は制限なし。LessonItem の 0 は「使い切った」なので、そのまま渡すと発動しない
+                items.Add(LessonSnapshot.CreateItem(item, item.LimitPerLesson == 0 ? PersistentEffect.Unlimited : item.LimitPerLesson));
+            }
+
+            return items;
+        }
+
         private ProduceApplyResultKind ApplyLesson(ProduceState state, ProduceCommand command, IRandomStreamSource streams)
         {
-            LessonCommand lessonCommand;
-            switch (command.Kind)
+            var useDrink = command.Kind == OperationKind.UseDrink;
+            if (useDrink && (command.Arg1 < 0 || command.Arg1 >= state.Drinks.Count))
             {
-                case OperationKind.UseCard:
-                    lessonCommand = LessonCommand.UseCard(command.Arg1);
-                    break;
-                case OperationKind.UseDrink:
-                    lessonCommand = LessonCommand.UseDrink(command.Arg1);
-                    break;
-                default:
-                    lessonCommand = LessonCommand.Skip();
-                    break;
+                return ProduceApplyResultKind.InvalidArgument;
             }
 
             var random = streams.Get(new RandomStreamKey(RandomStreamKind.Lesson, state.Week, state.Phase == ProducePhase.Exam ? state.Attempt : 0));
-            var applied = lessonEngine.Apply(state.Lesson, lessonCommand, random);
+            LessonApplyResultKind applied;
+            if (useDrink)
+            {
+                applied = lessonEngine.UseDrink(state.Lesson, catalog.GetDrink(state.Drinks[command.Arg1]).Effects, random);
+            }
+            else
+            {
+                applied = lessonEngine.Apply(
+                    state.Lesson,
+                    command.Kind == OperationKind.UseCard ? LessonCommand.UseCard(command.Arg1) : LessonCommand.Skip(),
+                    random);
+            }
+
             if (applied != LessonApplyResultKind.Accepted)
             {
                 return ProduceApplyResultKind.InvalidArgument;
+            }
+
+            if (useDrink)
+            {
+                state.RemoveDrinkAt(command.Arg1);
             }
 
             if (state.Lesson.IsFinished)
@@ -533,7 +572,85 @@ namespace Uta.Shared.Domain.Produce
             state.Lesson = null;
             if (result.Gained >= setup.ClearTarget)
             {
+                // 率が 0 や 100% でも 1 回引く（率を変えても、後の抽選の引く順番が変わらないようにするため）
+                var random = streams.Get(new RandomStreamKey(RandomStreamKind.Week, state.Week, 0));
+                if (RandomOps.NextInt(random, 10000) < scenario.ClearDrinkRatePerTenThousand)
+                {
+                    GainDrink(state, streams);
+                }
+
                 DrawOffer(state, streams);
+            }
+
+            ProceedAfterRewards(state, streams);
+        }
+
+        /// <summary>ドリンクを 1 つ引いて得る。3 つ持っていれば「受け取ろうとした 4 つ目」に置く。候補が無ければ、乱数を引かずに得ない。</summary>
+        private void GainDrink(ProduceState state, IRandomStreamSource streams)
+        {
+            var plan = catalog.GetIdol(state.Input.IdolId).Plan;
+            var candidates = new List<int>();
+            foreach (var id in catalog.DrinkIds)
+            {
+                var drinkPlan = catalog.GetDrink(id).Plan;
+                if (drinkPlan == plan || drinkPlan == Plan.Free)
+                {
+                    candidates.Add(id);
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                return;
+            }
+
+            var random = streams.Get(new RandomStreamKey(RandomStreamKind.Week, state.Week, 0));
+            var drinkId = candidates[RandomOps.NextInt(random, candidates.Count)];
+            if (state.Drinks.Count < ProduceRules.DrinkLimit)
+            {
+                state.AddDrink(drinkId);
+            }
+            else
+            {
+                state.PendingDrinkId = drinkId;
+            }
+        }
+
+        private ProduceApplyResultKind ApplyDiscardDrink(ProduceState state, int slotIndex, IRandomStreamSource streams)
+        {
+            var organizing = state.Phase == ProducePhase.DrinkOrganize;
+            if (slotIndex < 0 || slotIndex >= state.Drinks.Count + (organizing ? 1 : 0))
+            {
+                return ProduceApplyResultKind.InvalidArgument;
+            }
+
+            if (!organizing)
+            {
+                state.RemoveDrinkAt(slotIndex);
+                return ProduceApplyResultKind.Accepted;
+            }
+
+            if (slotIndex < state.Drinks.Count)
+            {
+                state.RemoveDrinkAt(slotIndex);
+                state.AddDrink(state.PendingDrinkId);
+            }
+
+            state.PendingDrinkId = 0;
+            ProceedAfterRewards(state, streams);
+            return ProduceApplyResultKind.Accepted;
+        }
+
+        /// <summary>ドリンクとスキルカードの選択肢を引き終えた後の、次の局面を決める。</summary>
+        private void ProceedAfterRewards(ProduceState state, IRandomStreamSource streams)
+        {
+            if (state.PendingDrinkId != 0)
+            {
+                state.Phase = ProducePhase.DrinkOrganize;
+            }
+            else if (state.OfferCards.Count > 0)
+            {
+                state.Phase = ProducePhase.CardOffer;
             }
             else
             {
@@ -541,6 +658,7 @@ namespace Uta.Shared.Domain.Produce
             }
         }
 
+        /// <summary>選択肢を引いて状態に置く（0 枚のこともある）。局面は変えない。</summary>
         private void DrawOffer(ProduceState state, IRandomStreamSource streams)
         {
             var idol = catalog.GetIdol(state.Input.IdolId);
@@ -552,15 +670,7 @@ namespace Uta.Shared.Domain.Produce
 
             var candidates = OfferPool.GetCandidates(catalog, idol, state.Input.PlayerLevel, deckCardIds);
             var random = streams.Get(new RandomStreamKey(RandomStreamKind.Offer, state.Week, 0));
-            var cards = OfferPool.Draw(catalog, candidates, random);
-            if (cards.Count == 0)
-            {
-                EndWeek(state, streams);
-                return;
-            }
-
-            state.SetOfferCards(cards);
-            state.Phase = ProducePhase.CardOffer;
+            state.SetOfferCards(OfferPool.Draw(catalog, candidates, random));
         }
 
         private ProduceApplyResultKind ApplyCardOffer(ProduceState state, ProduceCommand command, IRandomStreamSource streams)
@@ -621,6 +731,7 @@ namespace Uta.Shared.Domain.Produce
             state.Hp = backup.Hp;
             state.ReplaceDeck(backup.Deck);
             state.NextInstanceId = backup.NextInstanceId;
+            state.ReplaceDrinks(backup.Drinks);
             state.ExamRetryLeft--;
             state.Attempt++;
             StartExam(state, streams);
@@ -646,7 +757,7 @@ namespace Uta.Shared.Domain.Produce
                 0,
                 0,
                 new ExamSetup(turns, week.ExamEarlyEndScore));
-            var lesson = new LessonState(setup, state.Deck, state.Hp, state.MaxHp);
+            var lesson = new LessonState(setup, state.Deck, state.Hp, state.MaxHp, CreateLessonItems(state));
             lessonEngine.Start(lesson, random);
             state.Lesson = lesson;
             state.Phase = ProducePhase.Exam;
@@ -693,6 +804,7 @@ namespace Uta.Shared.Domain.Produce
                 }
 
                 AddRankReward(state, scenario, report);
+                GainProduceItem(state, streams);
                 state.ExamBackup = null;
                 EndWeek(state, streams);
                 return;
@@ -716,6 +828,30 @@ namespace Uta.Shared.Domain.Produce
                 var param = ProduceParams.FromIndex(i);
                 state.SetParam(param, ProduceFormulas.AddParam(state.GetParam(param), reward, scenario.ParamCap));
             }
+        }
+
+        /// <summary>中間試験の合格で育成アイテムを 1 つ得る。候補が無ければ、乱数を引かずに得ない（produce.md 3.7）。</summary>
+        private void GainProduceItem(ProduceState state, IRandomStreamSource streams)
+        {
+            var plan = catalog.GetIdol(state.Input.IdolId).Plan;
+            var owned = new HashSet<int>(state.ProduceItems);
+            var candidates = new List<int>();
+            foreach (var id in catalog.ProduceItemIds)
+            {
+                var item = catalog.GetProduceItem(id);
+                if (item.InExamPool && (item.Plan == plan || item.Plan == Plan.Free) && !owned.Contains(id))
+                {
+                    candidates.Add(id);
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                return;
+            }
+
+            var random = streams.Get(new RandomStreamKey(RandomStreamKind.Week, state.Week, 0));
+            state.AddProduceItem(candidates[RandomOps.NextInt(random, candidates.Count)]);
         }
 
         private void FinishProduce(ProduceState state, ExamResultKind resultKind)

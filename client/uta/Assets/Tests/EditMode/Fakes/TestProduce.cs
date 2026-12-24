@@ -36,7 +36,7 @@ namespace Uta.Client.Tests
         {
             return new ProduceStateResponse(operationNumber, phase, scenarioId, idolId, week, singing, rhythm, expression, hp, maxHp, examRetryLeft,
                 deck ?? new DeckCardDto[0], weekActions ?? new WeekActionDto[0], classOptions ?? new ClassOptionDto[0], cardOffers ?? new int[0],
-                lesson, examResult, result);
+                lesson, examResult, result, new int[0], 0, new int[0]);
         }
 
         /// <summary>ProduceResultResponse（放棄の既定。ほかの引数は 0・ExamResultKind.Nothing・ProduceRank.Nothing）。</summary>

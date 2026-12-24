@@ -45,7 +45,7 @@ public sealed class ProduceOperationUseCase(
             status = ProduceSessionStatus.Completed;
         }
 
-        var data = new ProduceSessionData(session.Data.MasterSeed, streams.Export(), ProduceSnapshot.From(state, catalog.Cards));
+        var data = new ProduceSessionData(session.Data.MasterSeed, streams.Export(), ProduceSnapshot.From(state, catalog));
         if (!await sessions.TryUpdateAsync(tx, session.SessionId, session.Version, status, data))
         {
             throw new UseCaseException(UseCaseError.ProduceStaleOperation, "stale");

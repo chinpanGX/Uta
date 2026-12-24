@@ -9,7 +9,7 @@ namespace Uta.Shared.Domain.Tests.Produce
     /// <summary>テスト用の自動プレイ。局面ごとに次のコマンドを決めて Apply する。</summary>
     public static class ProduceBot
     {
-        public static ProduceCommand Next(ProduceEngine engine, ProduceCatalog catalog, ProduceState state, bool playCards = true, bool retryExam = false)
+        public static ProduceCommand Next(ProduceEngine engine, ProduceCatalog catalog, ProduceState state, bool playCards = true, bool retryExam = false, bool useDrinks = false)
         {
             switch (state.Phase)
             {
@@ -44,6 +44,11 @@ namespace Uta.Shared.Domain.Tests.Produce
                 case ProducePhase.Lesson:
                 case ProducePhase.Exam:
                 {
+                    if (useDrinks && state.Drinks.Count > 0)
+                    {
+                        return ProduceCommand.UseDrink(0);
+                    }
+
                     if (playCards)
                     {
                         foreach (var instanceId in state.Lesson.Zones.Hand)
@@ -58,6 +63,8 @@ namespace Uta.Shared.Domain.Tests.Produce
                     return ProduceCommand.Skip();
                 }
 
+                case ProducePhase.DrinkOrganize:
+                    return ProduceCommand.DiscardDrink(0);
                 case ProducePhase.ExamResult:
                     return retryExam ? ProduceCommand.ExamRetry() : ProduceCommand.ExamNoRetry();
                 default:

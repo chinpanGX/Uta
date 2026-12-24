@@ -27,6 +27,22 @@ public class ProduceCatalogFactoryTests
         Assert.True(Catalog.GetProduceItem(2).InExamPool);
     }
 
+    [Fact]
+    public void Create_FromMaster_DrinkAndItemContents()
+    {
+        var drink = Catalog.GetDrink(103).Effects;
+        Assert.Equal([EffectOp.AddStatus, EffectOp.AddShield], drink.Select(x => x.Op));
+        Assert.Equal([1, 9], drink.Select(x => x.Value));
+
+        var item = Catalog.GetProduceItem(303);
+        var condition = Assert.Single(item.Conditions);
+        Assert.Equal(3, condition.Value);
+        var effect = Assert.Single(item.Effects);
+        Assert.Equal(EffectOp.AddStatus, effect.Op);
+        Assert.Equal(StatusKind.Focus, effect.Status);
+        Assert.Equal(2, effect.Value);
+    }
+
     [Theory]
     [InlineData(1, 1)]
     [InlineData(1, 2)]

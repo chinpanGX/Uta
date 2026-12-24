@@ -29,6 +29,7 @@ namespace Uta.Shared.Domain.Produce
         public int Hp { get; set; }
         public CardInstanceSnapshot[] Deck { get; set; } = new CardInstanceSnapshot[0];
         public int NextInstanceId { get; set; }
+        public int[] Drinks { get; set; } = new int[0];
     }
 
     /// <summary>ProduceResult の保存用の写し。</summary>
@@ -76,6 +77,9 @@ namespace Uta.Shared.Domain.Produce
         public CardInstanceSnapshot[] Deck { get; set; } = new CardInstanceSnapshot[0];
         public int[] ClassOptionParams { get; set; } = new int[0];
         public int[] OfferCards { get; set; } = new int[0];
+        public int[] Drinks { get; set; } = new int[0];
+        public int PendingDrinkId { get; set; }
+        public int[] ProduceItems { get; set; } = new int[0];
         public LessonSnapshot Lesson { get; set; }
         public ExamBackupSnapshot ExamBackup { get; set; }
         public ExamReportSnapshot LastExam { get; set; }
@@ -84,18 +88,18 @@ namespace Uta.Shared.Domain.Produce
         public OperationSnapshot[] Operations { get; set; } = new OperationSnapshot[0];
 
         /// <summary>
-        /// 状態から写しを作る。cards は状態を動かしたエンジンの ProduceCatalog.Cards と同じインスタンスであること。
+        /// 状態から写しを作る。catalog は状態を動かしたエンジンの ProduceCatalog と同じインスタンスであること。
         /// </summary>
-        public static ProduceSnapshot From(ProduceState state, ICardCatalog cards)
+        public static ProduceSnapshot From(ProduceState state, ProduceCatalog catalog)
         {
             if (state == null)
             {
                 throw new ArgumentNullException(nameof(state));
             }
 
-            if (cards == null)
+            if (catalog == null)
             {
-                throw new ArgumentNullException(nameof(cards));
+                throw new ArgumentNullException(nameof(catalog));
             }
 
             var snapshot = new ProduceSnapshot
@@ -115,6 +119,9 @@ namespace Uta.Shared.Domain.Produce
                 Deck = LessonSnapshot.CopyCards(state.Deck),
                 ClassOptionParams = LessonSnapshot.CopyInts(state.ClassOptionParams),
                 OfferCards = LessonSnapshot.CopyInts(state.OfferCards),
+                Drinks = LessonSnapshot.CopyInts(state.Drinks),
+                PendingDrinkId = state.PendingDrinkId,
+                ProduceItems = LessonSnapshot.CopyInts(state.ProduceItems),
             };
 
             snapshot.SupportCards = new SupportCardSnapshot[state.Input.SupportCards.Count];
@@ -135,7 +142,7 @@ namespace Uta.Shared.Domain.Produce
                 snapshot.BonusPerThousand[i] = state.GetBonusPerThousand(ProduceParams.FromIndex(i));
             }
 
-            snapshot.Lesson = state.Lesson == null ? null : LessonSnapshot.From(state.Lesson, cards);
+            snapshot.Lesson = state.Lesson == null ? null : LessonSnapshot.From(state.Lesson, catalog);
 
             if (state.ExamBackup != null)
             {
@@ -145,6 +152,7 @@ namespace Uta.Shared.Domain.Produce
                     Hp = state.ExamBackup.Hp,
                     Deck = LessonSnapshot.CopyCards(state.ExamBackup.Deck),
                     NextInstanceId = state.ExamBackup.NextInstanceId,
+                    Drinks = LessonSnapshot.CopyInts(state.ExamBackup.Drinks),
                 };
             }
 
@@ -197,6 +205,8 @@ namespace Uta.Shared.Domain.Produce
             LessonSnapshot.RequireNotNull(Deck, nameof(Deck));
             LessonSnapshot.RequireNotNull(ClassOptionParams, nameof(ClassOptionParams));
             LessonSnapshot.RequireNotNull(OfferCards, nameof(OfferCards));
+            LessonSnapshot.RequireNotNull(Drinks, nameof(Drinks));
+            LessonSnapshot.RequireNotNull(ProduceItems, nameof(ProduceItems));
             LessonSnapshot.RequireNotNull(Operations, nameof(Operations));
             LessonSnapshot.RequireNoNullElement(SupportCards, nameof(SupportCards));
             LessonSnapshot.RequireNoNullElement(Deck, nameof(Deck));
@@ -233,15 +243,38 @@ namespace Uta.Shared.Domain.Produce
             state.Hp = Hp;
             state.SetClassOptionParams(ClassOptionParams);
             state.SetOfferCards(OfferCards);
+            foreach (var id in Drinks)
+            {
+                LessonSnapshot.RequireId(catalog.DrinkIds, id, nameof(Drinks));
+                state.AddDrink(id);
+            }
+
+            if (PendingDrinkId != 0)
+            {
+                LessonSnapshot.RequireId(catalog.DrinkIds, PendingDrinkId, nameof(PendingDrinkId));
+                state.PendingDrinkId = PendingDrinkId;
+            }
+
+            foreach (var id in ProduceItems)
+            {
+                LessonSnapshot.RequireId(catalog.ProduceItemIds, id, nameof(ProduceItems));
+                state.AddProduceItem(id);
+            }
 
             if (Lesson != null)
             {
-                state.Lesson = Lesson.ToState(catalog.Cards);
+                state.Lesson = Lesson.ToState(catalog);
             }
 
             if (ExamBackup != null)
             {
-                state.ExamBackup = new ExamBackup(ExamBackup.Parameters, ExamBackup.Hp, LessonSnapshot.ToInstances(ExamBackup.Deck), ExamBackup.NextInstanceId);
+                LessonSnapshot.RequireNotNull(ExamBackup.Drinks, nameof(ExamBackup) + "." + nameof(ExamBackup.Drinks));
+                foreach (var id in ExamBackup.Drinks)
+                {
+                    LessonSnapshot.RequireId(catalog.DrinkIds, id, nameof(ExamBackup) + "." + nameof(ExamBackup.Drinks));
+                }
+
+                state.ExamBackup = new ExamBackup(ExamBackup.Parameters, ExamBackup.Hp, LessonSnapshot.ToInstances(ExamBackup.Deck), ExamBackup.NextInstanceId, ExamBackup.Drinks);
             }
 
             state.LastExam = ToReport(LastExam);

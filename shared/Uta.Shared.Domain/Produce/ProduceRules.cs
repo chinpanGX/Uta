@@ -14,6 +14,9 @@ namespace Uta.Shared.Domain.Produce
         /// <summary>スキルカードの選択肢の枠数（produce.md 3.5）</summary>
         public const int OfferSlotCount = 3;
 
+        /// <summary>ドリンクの所持上限（produce.md 3.6）</summary>
+        public const int DrinkLimit = 3;
+
         /// <summary>休む（produce.md 3.3）</summary>
         public const int RestRecoverPercent = 70;
 

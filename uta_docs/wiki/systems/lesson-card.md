@@ -1,7 +1,7 @@
 ---
 title: レッスン・試験のカードロジック
 status: draft
-updated: 2026-12-19
+updated: 2026-12-24
 ---
 
 # レッスン・試験のカードロジック
@@ -421,7 +421,7 @@ L13 のように「参照してから変化させる」カードは、効果の�
 ```
 
 - 同じタイミングの効果は、サポートアビリティ(編成順)→ 育成アイテム(入手順)→ 持続効果(付与順)。[確認](サポートアビリティが先: [idol-support.md](idol-support.md) 2.3)
-- ドリンク使用は、P2(効果内条件の判定)と P6 だけを通る。P1・P3〜P5・P7 は通らず、使用数も減らさない(P8 では、そのままプレイヤー操作に戻る)[決定。2026-12-19。ユーザーが了承。[produce.md](produce.md) 3.6。実装はまだ]
+- ドリンク使用は、P2(効果内条件の判定)と P6 だけを通る。P1・P3〜P5・P7 は通らず、使用数も減らさない(P8 では、そのままプレイヤー操作に戻る)[決定。2026-12-19。ユーザーが了承。[produce.md](produce.md) 3.6]
 - 参照系の効果は、その行を処理する時点の値を読む。[確認]
 - カード自身が付与した持続効果: 「使用時」(P5)は自身に反応しない。「使用後」(P7)は反応する。[確認]
 - L1 の時点では山札・手札・捨札は空。L1 の効果はゾーンを参照・操作しない [決定。2026-10-31]。「レッスン開始時」のトリガーの下に `DrawCards`・`ReplaceHand`・`EnhanceHand`・`CreateCard` を置いたカード・アイテム・アビリティは、読み込み時にエラーにする(`CardDefinitionValidator`)
@@ -558,3 +558,4 @@ MVP で作るカードは 14章の 36 枚(F08 を除く。[game-spec.md](../over
 - 2026-10-28: フェーズ0・1のエンジンを `shared/Uta.Shared.Domain` に実装（型は [lesson-domain-types.md](../architecture/lesson-domain-types.md)）。試験・ドリンク・育成アイテムは未実装。仕様に無い細部（使ったカードを捨札へ移す時点、スキップの回復の時点など）は lesson-domain-types.md 5章に [Uta案] として書いた
 - 2026-10-31: フェーズ 1 のコストは、カードで使う 2 種だけでなく全種類を先に入れた([lesson-phases.md](../architecture/lesson-phases.md) 2章)。9章から外した低下状態の 2 項は、コードでは `LessonFormulas.FinalConsume` / `LessonFormulas.ParamGain` の引数として残り、呼び出す側(`LessonEngine`・`EffectExecutor`)が 0 を渡している。結果は変わらないので、低下状態を採用するまでそのままにする
 - 2026-11-01: 上の項目（L1 の読み込み時エラー、低下状態無効の打ち消し、`LessonResult` と終了理由、試験）はフェーズ 2〜4・6 で実装した（[計画](../../plans/2026-11-01-shared-lesson-phases.md)）。残り:ドリンク・育成アイテム（フェーズ 5）。2026-10-31 時点の記録: [lesson-enums.md](../architecture/lesson-enums.md) 1章の効果ごとの境界(値が 1 以上・負の値はエラーなど。[改名の計画](../../plans/2026-10-31-lesson-enums-rename.md) 3.4 で入れる)、`AddStatusPercent` の読み込み時エラー(9.2。同じ計画 3.4)
+- 2026-12-24: ドリンクと育成アイテムを実装した（[計画](../../plans/2026-12-24-drink-item-produce.md)）。クライアントの画面はまだ

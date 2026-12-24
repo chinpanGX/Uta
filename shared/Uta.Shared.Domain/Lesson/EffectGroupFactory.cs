@@ -8,7 +8,7 @@ namespace Uta.Shared.Domain.Lesson
     /// マスタの効果・条件の行を、グループ ID ごとに定義へ組み立てる。
     /// カードとプロデュース（ドリンク・育成アイテム）で同じ組み立て方にするために共用する。
     /// </summary>
-    internal sealed class EffectGroupBuilder
+    internal sealed class EffectGroupFactory
     {
         // 効果のグループをたどる深さの上限（最初のグループを 1 と数え、これに入ろうとしたらエラー）
         private const int MaxEffectDepth = 5;
@@ -17,7 +17,7 @@ namespace Uta.Shared.Domain.Lesson
         private readonly Dictionary<int, List<ConditionRow>> conditionsByGroup = new Dictionary<int, List<ConditionRow>>();
         private readonly Action<string> addError;
 
-        public EffectGroupBuilder(IReadOnlyList<EffectRow> effects, IReadOnlyList<ConditionRow> conditions, Action<string> addError)
+        public EffectGroupFactory(IReadOnlyList<EffectRow> effects, IReadOnlyList<ConditionRow> conditions, Action<string> addError)
         {
             this.addError = addError;
             foreach (var row in effects)

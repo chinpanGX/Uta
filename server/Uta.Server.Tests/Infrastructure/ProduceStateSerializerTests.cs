@@ -1,5 +1,6 @@
 ﻿using Uta.Server.Domain.Produce;
 using Uta.Server.Infrastructure.Produce;
+using Uta.Shared.Domain.Lesson;
 using Uta.Shared.Domain.Produce;
 using Uta.Shared.Domain.Tests.Produce;
 
@@ -24,7 +25,7 @@ public class ProduceStateSerializerTests
     }
 
     private static ProduceSessionData Pack(ulong seed, SessionRandomStreams streams, ProduceState state, ProduceCatalog catalog) =>
-        new(seed, streams.Export(), ProduceSnapshot.From(state, catalog.Cards));
+        new(seed, streams.Export(), ProduceSnapshot.From(state, catalog));
 
     [Theory]
     [MemberData(nameof(Cases))]
@@ -115,5 +116,36 @@ public class ProduceStateSerializerTests
         Assert.Null(restored.Snapshot.LastExam);
         Assert.Null(restored.Snapshot.MidExam);
         Assert.Null(restored.Snapshot.Result);
+    }
+
+    [Fact]
+    public void Serializer_DrinksAndItems_RoundTrip()
+    {
+        var catalog = TestProduceMaster.Create();
+        var engine = new ProduceEngine(catalog);
+        var streams = new SessionRandomStreams(1, []);
+        var state = engine.Start(new ProduceStartInput(ScenarioId, 1, 1, new SupportCardInput[0]), streams);
+        Assert.Equal(ProduceApplyResultKind.Accepted, engine.Apply(state, ProduceCommand.ChooseLesson(0, ParamKind.Singing), streams));
+        var snapshot = ProduceSnapshot.From(state, catalog);
+        snapshot.Drinks = [1, 104, 104];
+        snapshot.PendingDrinkId = 2;
+        snapshot.ProduceItems = [301, 1];
+        snapshot.ExamBackup = new ExamBackupSnapshot { Parameters = [1, 2, 3], Hp = 4, NextInstanceId = 5, Drinks = [3] };
+        snapshot.Lesson.Items =
+        [
+            new LessonItemSnapshot { ItemId = 301, RemainingCount = 0 },
+            new LessonItemSnapshot { ItemId = 1, RemainingCount = -1 },
+        ];
+        snapshot.Lesson.Persistents =
+        [
+            new PersistentSnapshot
+            {
+                OriginKind = PersistentOriginKind.Drink, OriginId = 104, EffectIndex = 0, RemainingTurns = -1, RemainingCount = -1, GrantOrder = 7,
+            },
+        ];
+
+        var restored = ProduceStateSerializer.Deserialize(ProduceStateSerializer.Serialize(new ProduceSessionData(1, streams.Export(), snapshot))).Snapshot;
+
+        Assert.Equivalent(snapshot, restored, strict: true);
     }
 }

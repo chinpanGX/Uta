@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using Uta.Shared.Domain.Lesson;
 using Uta.Shared.Domain.Produce;
 using Xunit;
 
@@ -87,6 +88,41 @@ namespace Uta.Shared.Domain.Tests.Produce
             AssertSameState(state, replayed);
             Assert.Equal(ProducePhase.Finished, state.Phase);
             Assert.NotNull(state.Result);
+        }
+
+        // ドリンクを使う・捨てる操作と、カードを引くドリンク・育成アイテム（シャッフルの乱数を引く）を混ぜる
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void Replay_DrinksAndDrawingItem_SameStateAsOriginal(int seed)
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.Effects = rows.Effects
+                .Concat(new[] { new EffectRow(900001, 1, EffectOp.DrawCards, StatusKind.Nothing, PersistentTrigger.Nothing, 2, 0, 0, 0, 0, 0, 0) })
+                .ToArray();
+            rows.Drinks = rows.Drinks.Select(x => new DrinkRow(x.DrinkId, x.Plan, 900001)).ToArray();
+            rows.ProduceItems = rows.ProduceItems
+                .Select(x => x.ProduceItemId == 301 ? new ProduceItemRow(301, x.Plan, PersistentTrigger.TurnStart, 0, 900001, 0, false) : x)
+                .ToArray();
+            var catalog = TestProduceMaster.Create(rows);
+            var engine = new ProduceEngine(catalog);
+            var streams = new TestRandomStreamSource((ulong)seed);
+            var input = Input(2, 1);
+            var state = engine.Start(input, streams);
+            var commands = new List<ProduceCommand>();
+            while (state.Phase != ProducePhase.Finished)
+            {
+                // 週の選択では 1 つ捨て、レッスン・試験では残りを使う
+                var command = state.Phase == ProducePhase.WeekSelect && state.Drinks.Count > 1
+                    ? ProduceCommand.DiscardDrink(1)
+                    : ProduceBot.Next(engine, catalog, state, useDrinks: true);
+                Assert.Equal(ProduceApplyResultKind.Accepted, engine.Apply(state, command, streams));
+                commands.Add(command);
+            }
+
+            AssertSameState(state, Replay(catalog, input, (ulong)seed, commands));
+            Assert.Contains(commands, x => x.Kind == OperationKind.UseDrink);
         }
 
         [Fact]

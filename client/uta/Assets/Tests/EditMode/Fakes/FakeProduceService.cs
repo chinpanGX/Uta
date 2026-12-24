@@ -23,7 +23,7 @@ namespace Uta.Client.Tests
             this.log = log;
         }
 
-        /// <summary>StartAsync・GetStateAsync・5 つの操作が、呼ばれた順に共有して取り出す。空なら InvalidOperationException。</summary>
+        /// <summary>StartAsync・GetStateAsync・6 つの操作が、呼ばれた順に共有して取り出す。空なら InvalidOperationException。</summary>
         public Queue<Func<UnaryResult<ProduceStateResponse>>> StateResults { get; } = new Queue<Func<UnaryResult<ProduceStateResponse>>>();
 
         /// <summary>AbandonAsync が取り出す。空なら InvalidOperationException。</summary>
@@ -83,6 +83,12 @@ namespace Uta.Client.Tests
         public UnaryResult<ProduceStateResponse> ExecuteLessonActionAsync(ExecuteLessonActionRequest request)
         {
             Record("ExecuteLessonAction:" + request.OperationNumber + "," + request.Kind + "," + request.CardInstanceId + "," + request.DrinkSlotIndex);
+            return NextState();
+        }
+
+        public UnaryResult<ProduceStateResponse> DiscardDrinkAsync(DiscardDrinkRequest request)
+        {
+            Record("DiscardDrink:" + request.OperationNumber + "," + request.SlotIndex);
             return NextState();
         }
 

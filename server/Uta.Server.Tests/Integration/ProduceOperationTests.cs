@@ -231,6 +231,41 @@ public class ProduceOperationTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task DiscardDrinkAndUseDrink_Accepted_RemovesDrink()
+    {
+        var (factory, channel, player) = await StartAsync(postgres);
+        await using var _ = factory;
+        using var __ = channel;
+        var current = await StartProduceAsync(player, "req-3", scenarioId: 2);
+        Assert.Equal([301], current.ProduceItemMasterIds);
+        Assert.Empty(current.DrinkMasterIds);
+        var driver = new ProduceDriver(player, preferSupply: true);
+        for (var i = 0; !(current.Phase == ProducePhase.Lesson && current.DrinkMasterIds.Length >= 2); i++)
+        {
+            Assert.True(i < 500 && current.Phase != ProducePhase.Finished, "ドリンクを 2 つ持ったレッスンに届かなかった");
+            current = await driver.StepAsync(current);
+        }
+
+        var drinks = current.DrinkMasterIds;
+        Assert.Single(current.Lesson.ProduceItemRemainingCounts);
+        await AssertReasonAsync(
+            () => player.CallAsync<IProduceService, ProduceStateResponse>(
+                x => x.DiscardDrinkAsync(new DiscardDrinkRequest(current.OperationNumber, drinks.Length)), "req-x1"),
+            "PRODUCE_INVALID_ARGUMENT");
+
+        var discarded = await player.CallAsync<IProduceService, ProduceStateResponse>(
+            x => x.DiscardDrinkAsync(new DiscardDrinkRequest(current.OperationNumber, 0)), "req-x2");
+        Assert.Equal(drinks[1..], discarded.DrinkMasterIds);
+        Assert.Equal(ProducePhase.Lesson, discarded.Phase);
+        Assert.Equal(current.OperationNumber + 1, discarded.OperationNumber);
+
+        var used = await player.CallAsync<IProduceService, ProduceStateResponse>(
+            x => x.ExecuteLessonActionAsync(new ExecuteLessonActionRequest(discarded.OperationNumber, LessonActionKind.UseDrink, 0, 0)), "req-x3");
+        Assert.Equal(drinks[2..], used.DrinkMasterIds);
+        Assert.Equal(discarded.OperationNumber + 1, used.OperationNumber);
+    }
+
+    [Fact]
     public async Task ExecuteLessonAction_UseCardNotInHand_InvalidArgument()
     {
         var (factory, channel, player) = await StartAsync(postgres);

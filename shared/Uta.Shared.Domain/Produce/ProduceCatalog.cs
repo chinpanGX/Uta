@@ -224,7 +224,7 @@ namespace Uta.Shared.Domain.Produce
                 var scoreBonus = CheckScoreBonus();
                 var bands = BuildBands(bandRows);
                 var ranks = BuildRanks(rankRows);
-                var groups = new EffectGroupBuilder(rows.Effects, rows.Conditions, Problem);
+                var groups = new EffectGroupFactory(rows.Effects, rows.Conditions, Problem);
                 var drinks = BuildDrinks(drinkRows, groups);
                 var produceItems = BuildProduceItems(itemRows, groups);
 
@@ -614,7 +614,7 @@ namespace Uta.Shared.Domain.Produce
                 return result;
             }
 
-            private Dictionary<int, DrinkDefinition> BuildDrinks(Dictionary<int, DrinkRow> drinkRows, EffectGroupBuilder groups)
+            private Dictionary<int, DrinkDefinition> BuildDrinks(Dictionary<int, DrinkRow> drinkRows, EffectGroupFactory groups)
             {
                 var result = new Dictionary<int, DrinkDefinition>();
                 foreach (var row in drinkRows.Values)
@@ -639,7 +639,7 @@ namespace Uta.Shared.Domain.Produce
                 return result;
             }
 
-            private Dictionary<int, ProduceItemDefinition> BuildProduceItems(Dictionary<int, ProduceItemRow> itemRows, EffectGroupBuilder groups)
+            private Dictionary<int, ProduceItemDefinition> BuildProduceItems(Dictionary<int, ProduceItemRow> itemRows, EffectGroupFactory groups)
             {
                 var result = new Dictionary<int, ProduceItemDefinition>();
                 foreach (var row in itemRows.Values)

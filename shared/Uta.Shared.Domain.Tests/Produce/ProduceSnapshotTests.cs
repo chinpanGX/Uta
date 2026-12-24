@@ -22,7 +22,7 @@ namespace Uta.Shared.Domain.Tests.Produce
 
         private static ProduceState RoundTrip(ProduceState state)
         {
-            return ProduceSnapshot.From(state, Catalog.Cards).ToState(Catalog);
+            return ProduceSnapshot.From(state, Catalog).ToState(Catalog);
         }
 
         private static void AssertSameState(ProduceState expected, ProduceState actual)
@@ -83,6 +83,27 @@ namespace Uta.Shared.Domain.Tests.Produce
                 count++;
                 Assert.True(count < 3000);
             }
+        }
+
+        [Theory]
+        [InlineData(2, 1)]
+        [InlineData(2, 2)]
+        [InlineData(3, 3)]
+        [InlineData(4, 4)]
+        public void RoundTrip_UseDrinks_SameState(int scenario, int idol)
+        {
+            var engine = new ProduceEngine(Catalog);
+            var streams = new TestRandomStreamSource(1);
+            var state = engine.Start(new ProduceStartInput(scenario, idol, 1, new SupportCardInput[0]), streams);
+
+            while (state.Phase != ProducePhase.Finished)
+            {
+                var command = ProduceBot.Next(engine, Catalog, state, useDrinks: true);
+                Assert.Equal(ProduceApplyResultKind.Accepted, engine.Apply(state, command, streams));
+                AssertSameState(state, RoundTrip(state));
+            }
+
+            Assert.Contains(state.Operations, x => x.Command.Kind == OperationKind.UseDrink);
         }
 
         [Theory]
@@ -154,12 +175,12 @@ namespace Uta.Shared.Domain.Tests.Produce
             Assert.Equal(state.Lesson.Zones.Hand.ToArray(), restored.Lesson.Zones.Hand.ToArray());
         }
 
-        private static (TestCardCatalog Catalog, int CardId) FindPersistentCard(bool enhancedFace)
+        private static (ProduceCatalog Catalog, int CardId) FindPersistentCard(bool enhancedFace)
         {
-            var catalog = new TestCardCatalog();
-            foreach (var id in catalog.CardIds)
+            var catalog = TestProduceMaster.Create();
+            foreach (var id in catalog.Cards.CardIds)
             {
-                var def = catalog.Get(id);
+                var def = catalog.Cards.Get(id);
                 var face = enhancedFace ? def.Enhanced : def.Base;
                 if (face != null && face.Effects.Any(e => e.Op == EffectOp.AddPersistent))
                 {
@@ -170,10 +191,10 @@ namespace Uta.Shared.Domain.Tests.Produce
             throw new InvalidOperationException("持続効果のカードがありません。");
         }
 
-        private static LessonState PersistentState(TestCardCatalog catalog, int cardId, bool enhanced)
+        private static LessonState PersistentState(ProduceCatalog catalog, int cardId, bool enhanced)
         {
             var state = TestStates.PlayerState(new[] { cardId }, new[] { 1 }, new int[0], 30, usesLeft: 1, enhanced: enhanced ? new[] { 1 } : null);
-            new LessonEngine(catalog).Apply(state, LessonCommand.UseCard(1), TestStates.NewRandom());
+            new LessonEngine(catalog.Cards).Apply(state, LessonCommand.UseCard(1), TestStates.NewRandom());
             Assert.Single(state.Persistents);
             return state;
         }
@@ -188,7 +209,7 @@ namespace Uta.Shared.Domain.Tests.Produce
             var restored = snapshot.ToState(catalog);
 
             Assert.Empty(LessonStateComparer.Diff(state, restored));
-            Assert.Equal(cardId, snapshot.Persistents[0].CardId);
+            Assert.Equal(cardId, snapshot.Persistents[0].OriginId);
             Assert.False(snapshot.Persistents[0].Enhanced);
         }
 
@@ -208,8 +229,8 @@ namespace Uta.Shared.Domain.Tests.Produce
         [Fact]
         public void LessonSnapshot_Scheduled_Throws()
         {
-            var catalog = new TestCardCatalog();
-            var s = TestStates.PlayerState(new[] { catalog.CardIds[0] }, new[] { 1 }, new int[0], 30);
+            var catalog = TestProduceMaster.Create();
+            var s = TestStates.PlayerState(new[] { catalog.Cards.CardIds[0] }, new[] { 1 }, new int[0], 30);
             var withScheduled = new LessonState(
                 s.Setup,
                 s.Deck,
@@ -231,7 +252,7 @@ namespace Uta.Shared.Domain.Tests.Produce
             Assert.Throws<NotSupportedException>(() => LessonSnapshot.From(withScheduled, catalog));
         }
 
-        private static (TestCardCatalog Catalog, int CardId, LessonSnapshot Snapshot) PersistentSnapshotSource()
+        private static (ProduceCatalog Catalog, int CardId, LessonSnapshot Snapshot) PersistentSnapshotSource()
         {
             var (catalog, cardId) = FindPersistentCard(false);
             var state = PersistentState(catalog, cardId, false);
@@ -242,7 +263,7 @@ namespace Uta.Shared.Domain.Tests.Produce
         {
             var engine = new ProduceEngine(Catalog);
             var state = engine.Start(Input(1, 1), new TestRandomStreamSource(1));
-            return ProduceSnapshot.From(state, Catalog.Cards);
+            return ProduceSnapshot.From(state, Catalog);
         }
 
         [Fact]
@@ -321,7 +342,7 @@ namespace Uta.Shared.Domain.Tests.Produce
         public void ToState_UnknownPersistentCardId_ThrowsArgumentException()
         {
             var (catalog, _, snapshot) = PersistentSnapshotSource();
-            snapshot.Persistents[0].CardId = int.MaxValue;
+            snapshot.Persistents[0].OriginId = int.MaxValue;
             Assert.Throws<ArgumentException>(() => snapshot.ToState(catalog));
         }
 
@@ -337,7 +358,7 @@ namespace Uta.Shared.Domain.Tests.Produce
         public void ToState_EffectIndexNotPersistent_Throws()
         {
             var (catalog, cardId, snapshot) = PersistentSnapshotSource();
-            var effects = catalog.Get(cardId).Base.Effects;
+            var effects = catalog.Cards.Get(cardId).Base.Effects;
             var index = -1;
             for (var i = 0; i < effects.Count; i++)
             {
@@ -362,10 +383,106 @@ namespace Uta.Shared.Domain.Tests.Produce
         public void ToState_EnhancedWithoutEnhancedFace_Throws()
         {
             var (catalog, _, snapshot) = PersistentSnapshotSource();
-            var noEnhanced = catalog.CardIds.First(id => catalog.Get(id).Enhanced == null);
-            snapshot.Persistents[0].CardId = noEnhanced;
+            var noEnhanced = catalog.Cards.CardIds.First(id => catalog.Cards.Get(id).Enhanced == null);
+            snapshot.Persistents[0].OriginId = noEnhanced;
             snapshot.Persistents[0].Enhanced = true;
             Assert.ThrowsAny<ArgumentException>(() => snapshot.ToState(catalog));
+        }
+
+        [Fact]
+        public void LessonSnapshot_PersistentOfDrink_RoundTripsOrigin()
+        {
+            // カフェモカ（以降、ターン終了時、集中+1）
+            var state = TestStates.PlayerState(new[] { 1 }, new[] { 1 }, new int[0], 30);
+            new LessonEngine(Catalog.Cards).UseDrink(state, Catalog.GetDrink(104).Effects, TestStates.NewRandom());
+
+            var snapshot = LessonSnapshot.From(state, Catalog);
+            var restored = snapshot.ToState(Catalog);
+
+            Assert.Empty(LessonStateComparer.Diff(state, restored));
+            var persistent = Assert.Single(snapshot.Persistents);
+            Assert.Equal(PersistentOriginKind.Drink, persistent.OriginKind);
+            Assert.Equal(104, persistent.OriginId);
+            Assert.False(persistent.Enhanced);
+            Assert.Equal(0, persistent.EffectIndex);
+            Assert.Same(Catalog.GetDrink(104).Effects[0].Children, Assert.Single(restored.Persistents).Effects);
+        }
+
+        private static LessonItem Item(int id, int remainingCount)
+        {
+            var item = Catalog.GetProduceItem(id);
+            return new LessonItem(id, item.Trigger, item.Conditions, item.Effects, remainingCount);
+        }
+
+        [Fact]
+        public void LessonSnapshot_Items_RoundTripRemainingCount()
+        {
+            var setup = new LessonSetup(LessonKind.Normal, ParamKind.Singing, 5, 25, 50);
+            var state = new LessonState(
+                setup,
+                new[] { new CardInstance(1, 1, false) },
+                30,
+                30,
+                new[] { Item(301, 0), Item(1, PersistentEffect.Unlimited) });
+
+            var restored = LessonSnapshot.From(state, Catalog).ToState(Catalog);
+
+            Assert.Empty(LessonStateComparer.Diff(state, restored));
+            Assert.Equal(new[] { (301, 0), (1, -1) }, restored.Items.Select(x => (x.ItemId, x.RemainingCount)).ToArray());
+            Assert.Same(Catalog.GetProduceItem(301).Effects, restored.Items[0].Effects);
+        }
+
+        [Fact]
+        public void RoundTrip_DrinksAndItems_Kept()
+        {
+            var snapshot = StartSnapshot();
+            snapshot.Drinks = new[] { 1, 1, 104 };
+            snapshot.PendingDrinkId = 101;
+            snapshot.ProduceItems = new[] { 301, 1 };
+            snapshot.ExamBackup = new ExamBackupSnapshot { Parameters = new int[3], Hp = 1, NextInstanceId = 1, Drinks = new[] { 2 } };
+
+            var state = snapshot.ToState(Catalog);
+
+            Assert.Equal(new[] { 1, 1, 104 }, state.Drinks);
+            Assert.Equal(101, state.PendingDrinkId);
+            Assert.Equal(new[] { 301, 1 }, state.ProduceItems);
+            Assert.Equal(new[] { 2 }, state.ExamBackup.Drinks);
+            AssertSameState(state, RoundTrip(state));
+        }
+
+        [Fact]
+        public void ToState_UnknownDrinkOrItemId_ThrowsArgumentException()
+        {
+            var drinks = StartSnapshot();
+            drinks.Drinks = new[] { 999 };
+            Assert.Throws<ArgumentException>(() => drinks.ToState(Catalog));
+
+            var pending = StartSnapshot();
+            pending.PendingDrinkId = 999;
+            Assert.Throws<ArgumentException>(() => pending.ToState(Catalog));
+
+            var items = StartSnapshot();
+            items.ProduceItems = new[] { 999 };
+            Assert.Throws<ArgumentException>(() => items.ToState(Catalog));
+
+            var (catalog, _, lesson) = PersistentSnapshotSource();
+            lesson.Items = new[] { new LessonItemSnapshot { ItemId = 999, RemainingCount = 1 } };
+            Assert.Throws<ArgumentException>(() => lesson.ToState(catalog));
+
+            var backup = StartSnapshot();
+            backup.ExamBackup = new ExamBackupSnapshot { Parameters = new int[3], Hp = 1, NextInstanceId = 1, Drinks = new[] { 999 } };
+            Assert.Throws<ArgumentException>(() => backup.ToState(Catalog));
+        }
+
+        [Theory]
+        [InlineData(PersistentOriginKind.Nothing, 104)]
+        [InlineData(PersistentOriginKind.Drink, 999)]
+        public void ToState_InvalidPersistentOrigin_ThrowsArgumentException(PersistentOriginKind kind, int id)
+        {
+            var (catalog, _, snapshot) = PersistentSnapshotSource();
+            snapshot.Persistents[0].OriginKind = kind;
+            snapshot.Persistents[0].OriginId = id;
+            Assert.Throws<ArgumentException>(() => snapshot.ToState(catalog));
         }
 
         [Fact]
@@ -374,7 +491,7 @@ namespace Uta.Shared.Domain.Tests.Produce
             var (catalog, cardId) = FindPersistentCard(false);
             var state = PersistentState(catalog, cardId, false);
 
-            Assert.Throws<InvalidOperationException>(() => LessonSnapshot.From(state, new TestCardCatalog()));
+            Assert.Throws<InvalidOperationException>(() => LessonSnapshot.From(state, TestProduceMaster.Create()));
         }
     }
 }

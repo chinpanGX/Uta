@@ -243,6 +243,40 @@ namespace Uta.Shared.Domain.Tests.Produce
         }
 
         [Fact]
+        public void Create_DrinkOrItemPlanNothing_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.Drinks = rows.Drinks.Select(x => x.DrinkId == 1 ? new DrinkRow(1, Plan.Nothing, x.EffectGroupId) : x).ToList();
+            rows.ProduceItems = rows.ProduceItems
+                .Select(x => x.ProduceItemId == 1 ? new ProduceItemRow(1, Plan.Nothing, x.Trigger, x.ConditionGroupId, x.EffectGroupId, x.LimitPerLesson, x.InExamPool) : x)
+                .ToList();
+
+            AssertThrowsContaining(rows, "Drink 1: Plan が Nothing", "ProduceItem 1: Plan が Nothing");
+        }
+
+        [Fact]
+        public void Create_ItemWithNegativeLimit_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.ProduceItems = rows.ProduceItems
+                .Select(x => x.ProduceItemId == 1 ? new ProduceItemRow(1, x.Plan, x.Trigger, x.ConditionGroupId, x.EffectGroupId, -1, x.InExamPool) : x)
+                .ToList();
+
+            AssertThrowsContaining(rows, "ProduceItem 1: LimitPerLesson が負");
+        }
+
+        [Fact]
+        public void Create_ItemWithInvalidCondition_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            AddEffect(rows, 900001, EffectOp.AddShield, PersistentTrigger.Nothing, 0);
+            AddItem(rows, PersistentTrigger.TurnEnd, 900001);
+            rows.Conditions = rows.Conditions.Concat(new[] { new ConditionRow(900001, 1, ConditionSubject.Nothing, Comparator.GreaterOrEqual, 1) }).ToList();
+
+            AssertThrowsContaining(rows, "ProduceItem 900: 条件");
+        }
+
+        [Fact]
         public void Create_ItemWithMissingConditionGroup_Throws()
         {
             var rows = TestProduceMaster.LoadRows();

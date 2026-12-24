@@ -111,6 +111,9 @@ public sealed class ExamBackupSnapshotBlob
 
     [Key(3)]
     public int NextInstanceId { get; set; }
+
+    [Key(4)]
+    public int[] Drinks { get; set; } = [];
 }
 
 /// <summary>ProduceResultSnapshot の保存の形。</summary>
@@ -181,7 +184,7 @@ public sealed class ParamBonusSnapshotBlob
 public sealed class PersistentSnapshotBlob
 {
     [Key(0)]
-    public int CardId { get; set; }
+    public int OriginId { get; set; }
 
     [Key(1)]
     public bool Enhanced { get; set; }
@@ -200,6 +203,20 @@ public sealed class PersistentSnapshotBlob
 
     [Key(6)]
     public bool SkipNextDecrement { get; set; }
+
+    [Key(7)]
+    public int OriginKind { get; set; }
+}
+
+/// <summary>LessonItemSnapshot の保存の形。</summary>
+[MessagePackObject]
+public sealed class LessonItemSnapshotBlob
+{
+    [Key(0)]
+    public int ItemId { get; set; }
+
+    [Key(1)]
+    public int RemainingCount { get; set; }
 }
 
 /// <summary>LessonSnapshot の保存の形。</summary>
@@ -283,6 +300,9 @@ public sealed class LessonSnapshotBlob
 
     [Key(25)]
     public long NextGrantOrder { get; set; }
+
+    [Key(26)]
+    public LessonItemSnapshotBlob[] Items { get; set; } = [];
 }
 
 /// <summary>ProduceSnapshot の保存の形。</summary>
@@ -357,4 +377,13 @@ public sealed class ProduceSnapshotBlob
 
     [Key(22)]
     public OperationSnapshotBlob[] Operations { get; set; } = [];
+
+    [Key(23)]
+    public int[] Drinks { get; set; } = [];
+
+    [Key(24)]
+    public int PendingDrinkId { get; set; }
+
+    [Key(25)]
+    public int[] ProduceItems { get; set; } = [];
 }

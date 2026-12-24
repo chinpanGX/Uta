@@ -56,6 +56,12 @@ namespace Uta.Shared.Domain.Produce
             return new ProduceCommand(OperationKind.OfferDecline, 0, 0, 0);
         }
 
+        /// <summary>ドリンクを捨てる。DrinkOrganize の間は、ProduceRules.DrinkLimit が受け取ろうとしたドリンクを指す。</summary>
+        public static ProduceCommand DiscardDrink(int slotIndex)
+        {
+            return new ProduceCommand(OperationKind.DiscardDrink, slotIndex, 0, 0);
+        }
+
         public static ProduceCommand ExamRetry()
         {
             return new ProduceCommand(OperationKind.ExamRetry, 0, 0, 0);

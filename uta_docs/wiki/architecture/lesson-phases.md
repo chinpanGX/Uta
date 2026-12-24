@@ -86,7 +86,7 @@ updated: 2026-12-24
 | 育成アイテム | ルールは [produce.md](../systems/produce.md) 3.7 |
 
 - MVP では作らない([game-spec.md](../overview/game-spec.md))。上級の次に作る [決定。2026-12-19。ユーザーの判断]
-- この章は、ドリンク・育成アイテムの作り方の正 [決定。2026-12-19。6.1 と 6.2 は実装済み。ただし 6.2 の「保存」を除く([2026-12-24 の計画](../../plans/2026-12-24-drink-item-domain.md))。ほかの実装はまだ。型・メソッドの名前は、実装計画でコードを読んで変えてよい]。ルール(処理順・回数の数え方・入手)は produce.md 3.6・3.7、マスタの表は [produce-tables.md](master/produce-tables.md)。実装したら、[lesson-domain-types.md](lesson-domain-types.md)・[produce-domain.md](produce-domain.md)・[api-design.md](api-design.md)・[produce-server.md](server/produce-server.md) の該当の節を、この章から移して直す
+- この章は、ドリンク・育成アイテムの作り方の正 [決定。2026-12-19。6.1〜6.4 は実装済み([1 本目](../../plans/2026-12-24-drink-item-domain.md)・[2 本目](../../plans/2026-12-24-drink-item-produce.md))。6.5 の実装はまだ。型・メソッドの名前は、実装計画でコードを読んで変えてよい]。ルール(処理順・回数の数え方・入手)は produce.md 3.6・3.7、マスタの表は [produce-tables.md](master/produce-tables.md)。実装したら、[lesson-domain-types.md](lesson-domain-types.md)・[produce-domain.md](produce-domain.md)・[api-design.md](api-design.md)・[produce-server.md](server/produce-server.md) の該当の節を、この章から移して直す
 
 ### 6.1 定義の型とカタログ(`Uta.Shared.Domain`)
 
@@ -144,9 +144,9 @@ updated: 2026-12-24
 ### 6.4 保存・DTO・RPC
 
 - **保存の形**: サーバーの MessagePack の型に、Domain の保存用の写し(6.2・6.3)と同じ項目(ドリンクの並び・4 つ目・育成アイテムの並び・`ExamBackup` のドリンク・レッスンの育成アイテム・持続効果の由来の種類)を、キーの末尾に足す。古いバージョンのセッションは、今までと同じく破棄する(移行しない。[produce-server.md](server/produce-server.md) 5章)
-- **バージョン**: 状態の形式のバージョン(`ProduceVersions.StateVersion`)を 1 → 2 に、ルールのバージョン(`RuleVersion`)を「今の値 + 1」(今は 4)に上げる。上げるのは、プロデュースのエンジンとサーバーを変える計画(6.6 の (2))。マスタと定義だけを足す計画((1))は、プロデュースの挙動が変わらないので上げない
-- **DTO**: `ProduceStateResponse` に、ドリンクのマスタ ID の並び・4 つ目のドリンクのマスタ ID(無いときは 0)・育成アイテムのマスタ ID の並びを足す。`LessonDto` に、育成アイテムの残り回数の並び(育成アイテムの並びと同じ順。制限なしは `-1`)を足す。どれもキーの末尾に足す
-- **`CardChoiceMasterIds` は、局面が `CardOffer` のときだけ入れる**(今は局面を見ずに入れている)。`DrinkOrganize` の間は、引いてある選択肢を返さない(まだ提示していない乱数の結果を返さない。[produce-domain.md](produce-domain.md) 6章)
+- **バージョン**: 状態の形式のバージョン(`ProduceVersions.StateVersion`)を 1 → 2 に、ルールのバージョン(`RuleVersion`)を 4 → 5 に上げた。上げるのは、プロデュースのエンジンとサーバーを変える計画(6.6 の (2))。マスタと定義だけを足す計画((1))は、プロデュースの挙動が変わらないので上げない
+- **DTO**: `ProduceStateResponse` に、ドリンクのマスタ ID の並び・4 つ目のドリンクのマスタ ID(無いときは 0)・育成アイテムのマスタ ID の並びを足す。`LessonDto` に、育成アイテムの残り回数の並び(育成アイテムの並びと同じ順。制限なしは `-1`)を足す。`LessonDto` はキーの末尾に足す。`ProduceStateResponse` は 18〜20 に入れ、`Common` を最後の 21 に動かす(`Common` はコンストラクターの引数に無く、その後ろに引数を足せないため)
+- **`CardChoiceMasterIds` は、局面が `CardOffer` のときだけ入れる**。`DrinkOrganize` の間は、引いてある選択肢を返さない(まだ提示していない乱数の結果を返さない。[produce-domain.md](produce-domain.md) 6章)
 - **RPC**: `IProduceService` に `DiscardDrinkAsync`(要求は次の操作番号と枠番号。応答は `ProduceStateResponse`。型の名前は [naming.md](naming.md) に合わせて計画で決める)を足す。手順は、ほかの操作の RPC と同じ([produce-server.md](server/produce-server.md) 5章)。ドリンクを使う操作は、既にある `ExecuteLessonActionAsync`(`LessonActionKind.UseDrink` と `DrinkSlotIndex`)で受ける
 - エラーの reason は足さない(局面が違えば `PRODUCE_UNEXPECTED_PHASE`、枠番号が範囲の外なら引数のエラー。[api-design.md](api-design.md) 2章)
 
@@ -158,11 +158,11 @@ updated: 2026-12-24
 ### 6.6 計画の分け方と確かめ方
 
 - 計画は 3 本を目安にする [決定。2026-12-19]: (1) マスタと、`Uta.Shared.Domain` の定義・カタログ・レッスンのエンジン(6.1・6.2 の「保存」以外。プロデュースのエンジンがまだ使わないので、挙動は変わらない)、(2) プロデュースのエンジンとサーバー(6.2 の「保存」・6.3・6.4)、(3) クライアントの画面(6.5)。**プロデュースのエンジンがドリンク・育成アイテムを状態に持つ変更と、サーバーの保存の変更は、同じ PR に入れる**(片方だけ入ると、保存で項目が落ちる)
-- (2) が入ってから (3) が入るまでの間、クライアントは局面 `DrinkOrganize` で先へ進めない(Editor で初級以上を遊ぶと起きうる)。最短シナリオをスキップだけで通す PlayMode のテストは、ドリンクを得ないので通る見込み(推測。(2) の計画の受け入れで、実際に回して確かめる)
+- (2) が入ってから (3) が入るまでの間、クライアントは局面 `DrinkOrganize` で先へ進めない(Editor で初級以上を遊ぶと起きうる)。最短シナリオをスキップだけで通す PlayMode のテストは、ドリンクを得ないので通る(2026-12-24 に (2) の変更で回して確かめた。PlayMode の全 4 件、失敗 0)
 - 確かめ方: 効果・回数制限・発動条件・順番(育成アイテム → 持続効果)・整理・捨てる・使う・再挑戦で戻ることは `Uta.Shared.Domain` の単体テスト、同じシードと操作列での再生の一致は 8章と同じ方法(操作列にドリンクの操作を混ぜる)、保存の往復とマスタとの一致・RPC の通しはサーバーのテスト、画面はクライアントの EditMode・PlayMode のテスト
 - **既存のテストの期待値** [決定。2026-12-19。ユーザーの判断]: 既存のテストは本物のマスタを読む(`TestProduceMaster`、サーバーの結合テスト)。固有育成アイテムとドリンクをマスタに足すと、既存のプロデュースのテストでも発動・入手が起き、期待値が変わりうる(どれだけ変わるかは未確認)。**計画を書くときに下調べをして、変わるテストと期待値を列挙し、計画の「ユーザーの確認が要ること」に載せる。承認をもらってから書き換える**。次の 3 件は、仕様が変わるので必ず載せる: ドリンクを使う・捨てる操作が拒否されることを確かめている `ProduceEngineLessonTests.Lesson_Command_UseDrink_Rejected`、`ProduceEngineWeekTests` の `DiscardDrink` の拒否、`ProduceOperationTests.ExecuteLessonAction_UseDrink_InvalidArgument`
 - テストの自動操作(`ProduceBot`、サーバーのテストの `ProduceDriver`)が、局面 `DrinkOrganize` を進められるようにすることも、(2) の計画に入れる
-- 実装したら直すページ(計画の wiki の更新対象に入れる): [lesson-domain-types.md](lesson-domain-types.md)(`LessonCommand` の「ドリンクを使う」。実際の入口は `UseDrink`)、[produce-domain.md](produce-domain.md) 8章(`Phase` の値に `DrinkOrganize`)、[api-design.md](api-design.md) 1.3 と [produce-server.md](server/produce-server.md) 5章(操作の RPC に `DiscardDrinkAsync`)、[master/README.md](master/README.md) の索引
+- 実装したら直すページ(計画の wiki の更新対象に入れる): [lesson-domain-types.md](lesson-domain-types.md)(`LessonCommand` の「ドリンクを使う」。実際の入口は `UseDrink`)、[produce-domain.md](produce-domain.md) 8章(`Phase` の値に `DrinkOrganize`)、[api-design.md](api-design.md) 1.3 と [produce-server.md](server/produce-server.md) 5章(操作の RPC に `DiscardDrinkAsync`)、[master/README.md](master/README.md) の索引。api-design.md 1.3 の表は、クライアントが `DiscardDrinkAsync` を呼ぶ (3) で直す
 
 ## 7. フェーズ6: 試験
 
