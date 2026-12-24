@@ -1,6 +1,6 @@
 ---
 title: 実装計画: ドリンク・育成アイテム 1/3 マスタとレッスンのエンジン
-status: ready
+status: in-progress
 updated: 2026-12-24
 spec: ../wiki/systems/produce.md, ../wiki/systems/lesson-card.md
 ---
@@ -2017,3 +2017,8 @@ PlayMode のテストは足さない。画面・遷移・通信のコードを�
 ## 6. 未決事項
 
 なし。
+
+## 7. 実装メモ
+
+| タスク | 状態 | コミット | 計画とのズレ・確認できていないこと |
+|---|---|---|---|
