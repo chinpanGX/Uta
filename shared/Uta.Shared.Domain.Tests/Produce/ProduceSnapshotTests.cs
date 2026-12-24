@@ -86,6 +86,27 @@ namespace Uta.Shared.Domain.Tests.Produce
         }
 
         [Theory]
+        [InlineData(2, 1)]
+        [InlineData(2, 2)]
+        [InlineData(3, 3)]
+        [InlineData(4, 4)]
+        public void RoundTrip_UseDrinks_SameState(int scenario, int idol)
+        {
+            var engine = new ProduceEngine(Catalog);
+            var streams = new TestRandomStreamSource(1);
+            var state = engine.Start(new ProduceStartInput(scenario, idol, 1, new SupportCardInput[0]), streams);
+
+            while (state.Phase != ProducePhase.Finished)
+            {
+                var command = ProduceBot.Next(engine, Catalog, state, useDrinks: true);
+                Assert.Equal(ProduceApplyResultKind.Accepted, engine.Apply(state, command, streams));
+                AssertSameState(state, RoundTrip(state));
+            }
+
+            Assert.Contains(state.Operations, x => x.Command.Kind == OperationKind.UseDrink);
+        }
+
+        [Theory]
         [MemberData(nameof(Cases))]
         public void Resume_EveryOperation_SameFinalState(int scenario, int idol, int seed)
         {
