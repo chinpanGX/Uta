@@ -1502,4 +1502,5 @@ namespace Uta.Client.Tests
 | 1. 応答の写しと捨てる操作 | 410c6ee | `unity recompile` エラー 0。EditMode 633 件、失敗 0 | ズレなし |
 | 2. 支給・試験結果・一覧 | 63afe25 | `unity recompile` エラー 0。EditMode 651 件、失敗 0 | ズレなし |
 | 3. ドリンクの整理のモーダル | b3a418e・8c33e3f | `unity recompile` エラー 0。`BuildAll` は `built 36`。EditMode 663 件、失敗 0。PlayMode の `Smoke` 3 件、失敗 0 | ズレなし。`Smoke` の 1 回目は、スクリプトの再読み込みと重なって始まらなかった。回し直して通った |
-| 4. レッスン・試験の画面 | この行を足したコミット | `unity recompile` エラー 0。`BuildAll` は `built 36`。EditMode 676 件、失敗 0。PlayMode の全件 5 件、失敗 0 | ズレなし。EditMode の直後の PlayMode は、結果のファイルができないことがあった。回し直して通った |
+| 4. レッスン・試験の画面 | 758adb2 | `unity recompile` エラー 0。`BuildAll` は `built 36`。EditMode 676 件、失敗 0。PlayMode の全件 5 件、失敗 0 | ズレなし。EditMode の直後の PlayMode は、結果のファイルができないことがあった。回し直して通った |
+| 5. 通信を通すテスト | この行を足したコミット | `unity recompile` エラー 0。PlayMode の全件 6 件、失敗 0（2 回） | ズレなし。再コンパイルやスクリプトの再読み込み、EditMode の全件の直後に、PlayMode の結果のファイルができないことが、タスク 3〜5 で 1 回ずつあった。ログではテストは最後まで進んでいた。原因は分かっていない。結果が出なかった回の合否は数えていない |
