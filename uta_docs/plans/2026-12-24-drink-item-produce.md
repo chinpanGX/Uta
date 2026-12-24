@@ -22,75 +22,18 @@ spec: ../wiki/systems/produce.md, ../wiki/systems/lesson-card.md
 9. **要求の型は `DiscardDrinkRequest`（`OperationNumber`・`SlotIndex`）。** RPC の名前から `Async` を除いて `Request` を付ける規則による
 10. **1 本目のコードレビューで見つかったテストの不足を、タスク 4 で埋める。** `Plan` が `Nothing`、`LimitPerLesson` が負、発動条件が不正、カードを引く効果を持つドリンクと育成アイテムの再生、サーバーで読んだ定義の中身
 11. **この計画のコードと件数は、2026-12-24 に `main`（da5b065）へ試しに当てて確かめた。** タスク 1〜5 のどの切れ目でも、ビルドは警告 0、`Uta.Shared.Domain.Tests` と `Uta.Server.Tests`（Docker の結合テストを含む）は失敗 0。タスク 4 の時点で、`unity recompile` はエラー 0、EditMode は 629 件・失敗 0。PlayMode と IL2CPP は回していない。試したコードは戻した
-
-本文は、下の「ユーザーの確認が要ること」の推奨のとおりに書いた。答えが推奨と違えば、挙げた節を直す。
+12. **既存のテストの期待値は、次の 2 行だけを書き換える**（2026-12-24。ユーザーの判断）。`ProduceStartTests.Start_InitialHoldings_ReturnsWeekSelect` の `state_version` を 1 → 2、`rule_version` を 4 → 5 にする。ほかの期待値を変える必要が出たら、止まって確認する
+    - `ProduceEngineLessonTests.Lesson_Command_UseDrink_Rejected`、`ProduceEngineWeekTests.Choose_UnsupportedKind_Rejected` の `DiscardDrink` の行、`ProduceOperationTests.ExecuteLessonAction_UseDrink_InvalidArgument` は、期待値が変わらない。どれもドリンクを持たない状態で枠 0 を指すので、枠番号が範囲の外として同じ拒否が返る
+    - 呼び出しの形だけを直すもの: `ProduceSnapshotTests`・`ProduceStateSerializerTests`（渡すカタログを `ProduceCatalog` にする。`ProduceSnapshotTests` は `CardId` を `OriginId` にする）、`ProduceMapperTests` と偽の `TestProduce`・`FakeProduceService`（DTO の引数と `DiscardDrinkAsync` を足す）
+13. **`EffectGroupBuilder` を `EffectGroupFactory` に改名する。** [naming.md](../wiki/architecture/naming.md) 7章の「組み立て = `<名詞>Factory`」に合わせる（タスク 5）
+14. **`ProduceStateResponse` の新しい 3 項目をキー 18〜20 に入れ、`Common` を 18 → 21 に動かす**（2026-12-24。ユーザーの判断）。`Common` はコンストラクターの引数に無いので、その後ろに引数を足すとビルドが `MsgPack007` で落ちる。lesson-phases.md 6.4 の「どれもキーの末尾に足す」も直す（3.12）
+15. **プロデュースが終わったとき、残ったドリンクを状態から消さない**（2026-12-24。ユーザーの判断）。最後の所持を、保存した状態から調べられるようにするため。次のプロデュースには持ち越さない。終わったときの応答の `DrinkMasterIds` にも残るので、3 本目の結果の画面では並べない
+16. **この計画と実装を 1 つの PR にする**（2026-12-24。ユーザーの判断）。ブランチは `claude/drink-item-produce`。計画が `main` にないので `gate` は不合格になる。lesson-card.md（ゲームの仕様）も直すので `needs-human` も付く。自動マージは予約しない。ユーザーが確かめてマージする
+17. **3 本目が入るまで、クライアントは局面 `DrinkOrganize` で先へ進めない。** 「この局面の画面は準備中です」と出て、ホームへ戻る。ドリンクを 3 つ持って 4 つ目を得ると起きる。lesson-phases.md 6.6 のとおりで、対応は足さない
 
 ## ユーザーの確認が要ること
 
-### 確認 1. 既存のテストの期待値の書き換え
-
-書き換えが要るのは、次の 2 行だけ。試しに全部を当て、全件のテストを回して調べた。
-
-| テスト | 項目 | 今の期待値 | 新しい期待値 | 理由 |
-|---|---|---|---|---|
-| `ProduceStartTests.Start_InitialHoldings_ReturnsWeekSelect` | `state_version` | 1 | 2 | 保存の形が変わるので `StateVersion` を上げる |
-| 同じ | `rule_version` | 4 | 5 | プロデュースのルールが変わるので `RuleVersion` を上げる |
-
-設計書が必ず載せると決めた次の 3 件は、**期待値が変わらない**。どのテストもドリンクを 1 つも持たない状態で枠 0 を指すので、枠番号が範囲の外になり、同じ拒否が返る。変わるのは拒否の理由だけ（「未対応」→「枠番号が範囲の外」）。
-
-| テスト | 今の期待値 | 新しい期待値 |
-|---|---|---|
-| `ProduceEngineLessonTests.Lesson_Command_UseDrink_Rejected` | `InvalidArgument`、状態は変わらない | 同じ |
-| `ProduceEngineWeekTests.Choose_UnsupportedKind_Rejected` の `DiscardDrink` の行 | `InvalidArgument` | 同じ |
-| `ProduceOperationTests.ExecuteLessonAction_UseDrink_InvalidArgument` | `PRODUCE_INVALID_ARGUMENT` | 同じ |
-
-次のテストは、期待値を変えずに、呼び出しの形だけを直す。
-
-| テスト | 直すこと |
-|---|---|
-| `ProduceSnapshotTests` | `From`・`ToState` に渡すカタログを `ProduceCatalog` にする。`CardId` を `OriginId` にする |
-| `ProduceStateSerializerTests` | `From` に渡すカタログを `ProduceCatalog` にする |
-| `ProduceMapperTests`、偽の `TestProduce`・`FakeProduceService`（EditMode） | DTO のコンストラクターに引数を足す。`DiscardDrinkAsync` を足す |
-
-- **推奨**: 上の 2 行を書き換える。名指しの 3 件は変えない
-- 別案: 名指しの 3 件のうち `Choose_UnsupportedKind_Rejected` から `DiscardDrink` の行を外す。「未対応」という名前と合わなくなるため。失敗する条件: 確かめる内容が 1 つ減る。枠番号が範囲の外の拒否は、足すテストでも確かめる
-
-### 確認 2. `EffectGroupBuilder` の名前
-
-[naming.md](../wiki/architecture/naming.md) 7章は、`<名詞>Builder` を Editor の生成だけに使う。例外は、型の中の private の組み立て役だけ。`EffectGroupBuilder` は `Uta.Shared.Domain` の `internal` の型なので、規則と合わない。
-
-| 案 | 中身 | 得失 | 失敗する条件 |
-|---|---|---|---|
-| A（**推奨**） | `EffectGroupFactory` に改名する | 7章の「組み立て = `<名詞>Factory`」に合い、規則を変えずに済む。直すのは 3 ファイルと `.meta` と wiki の 1 行 | 7章の Factory を「呼ぶたびに 1 つ作る static の型」に限りたいとき。この型は、行を先に受け取って持つ |
-| B | naming.md の例外を「`Uta.Shared.Domain` の `internal` の組み立て役」まで広げる | コードは変わらない | 例外が増え、`Builder` と `Factory` の選び方があいまいになる。開発のルールの変更になる |
-
-本文は案 A で書いた（タスク 5）。案 B なら、タスク 5 を naming.md の変更に替え、0.4 に naming.md を足す。
-
-### 確認 3. `ProduceStateResponse` のキーの番号
-
-今は `Common`（共通レスポンス項目）がキー 18 で、最後にある。`Common` は基盤が後から入れるので、コンストラクターの引数に無い。MessagePack の検査は、引数の位置とキーの番号が同じことを求める。このため、`Common` の後ろに引数を足すと、ビルドが `MsgPack007` で落ちる。
-
-| 案 | 中身 | 得失 | 失敗する条件 |
-|---|---|---|---|
-| A（**推奨**） | 新しい 3 項目を 18〜20 に入れ、`Common` を 21 に動かす | どの DTO も `Common` が最後、という今の形を保つ。リリース前なので、番号を振り直した前例がある | 古いクライアントと新しいサーバーを混ぜて動かすとき。`Common` を別の項目として読む |
-| B | `Common` を 18 のまま引数に加え、新しい 3 項目を 19〜21 に足す | 今ある番号が動かない | `Common` を引数で渡す DTO がこれ 1 つだけになり、ほかの DTO と形が分かれる |
-
-設計書（lesson-phases.md 6.4）は「どれもキーの末尾に足す」と書いている。案 A は、`Common` の番号が動く点でこれと少し違う。案 A にするなら、設計書の文も直す（3.12）。
-
-### 確認 4. プロデュースが終わったときに残ったドリンク
-
-仕様は「プロデュースが終わったとき、残ったドリンクは無くなる」と決めている。どちらの案でも、次のプロデュースには持ち越さない。違うのは、終わった状態の中に残るかだけ。
-
-| 案 | 中身 | 得失 | 失敗する条件 |
-|---|---|---|---|
-| A（**推奨**） | 状態から消さない | コードを足さない。最後に何を持っていたかを、保存した状態から調べられる | 終わったときの応答の `DrinkMasterIds` を、結果の画面がそのまま並べるとき。無くなるはずのドリンクが見える |
-| B | `FinishProduce` で空にする | 応答でも 0 個になり、仕様の文のとおりに見える | 終わったときの所持を後から調べたくなったとき。操作の記録の再生が要る |
-
-### 確認 5. 進め方で知っておいてほしいこと
-
-- **この PR は、ゲートが必ず `needs-human` を付ける。** [lesson-card.md](../wiki/systems/lesson-card.md)（ゲームの仕様）の「実装はまだ」を直すため。マージはユーザーが行う。自動マージにしたいなら、この 2 行の修正だけを別の PR に分ける。推奨は、分けずに一緒に直す（コードと仕様の記述が食い違う時間を作らないため）
-- **3 本目が入るまで、クライアントは局面 `DrinkOrganize` で先へ進めない。** 「この局面の画面は準備中です」と出て、ホームへ戻る。ドリンクを 3 つ持って 4 つ目を得ると起きる。lesson-phases.md 6.6 に書いてある内容で、対応は足さない
-- **「計画と実装を 1 つの PR にする」進め方は、今の決まりと合わない。** CLAUDE.md は、実装の PR が `main` に入った計画を指すことを求めている。どちらにするかの判断を待つ。決まるまで、この計画の PR は作らない
+なし
 
 ## 0. ゲート（自動マージの判定）
 
@@ -127,12 +70,12 @@ client/uta/Assets/Tests/EditMode/Fakes/**
 
 ### 0.3 止まる条件
 
-`lesson-card.md` を直すので、PR は必ず人に返る（確認 5）。それ以外の条件は次のとおり。
+`lesson-card.md` を直すので、PR は必ず人に返る（決めたこと 16）。それ以外の条件は次のとおり。
 
 ```gate-stop
 - 仕様・ADR と食い違った、仕様に書いていない挙動を決める必要が出た
 - テストを消す・緩める・スキップする、許容値を緩めたくなった
-- 確認 1 の表の 2 行のほかに、既存のテストの期待値を変える必要が出た
+- 決めたこと 12 の 2 行のほかに、既存のテストの期待値を変える必要が出た
 - 変更してよい範囲（0.2）の外を変える必要が出た
 - 受け入れ条件（0.1）が、直しても通らない
 ```
@@ -870,7 +813,7 @@ uta_docs/wiki/architecture/server/produce-server.md
 
 ### 3.3 タスク 1 のテスト
 
-`ProduceStartTests` の 2 行は、確認 1 の期待値の書き換え。
+`ProduceStartTests` の 2 行は、決めたこと 12 の期待値の書き換え。
 
 ```diff
 # server/Uta.Server.Tests/Infrastructure/ProduceStateSerializerTests.cs
@@ -2699,7 +2642,7 @@ PlayMode のテストは足さない。クライアントの画面と遷移の�
 
 ## 6. 未決事項
 
-「ユーザーの確認が要ること」の確認 1〜4 と、確認 5 の PR の進め方。答えが出るまで `ready` にしない。
+なし
 
 ## 7. 実装メモ
 
