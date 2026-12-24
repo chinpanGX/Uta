@@ -1,7 +1,7 @@
 ---
 title: マスタデータの定義・生成・配信（実装設計書 マスター設計編）
 status: draft
-updated: 2026-11-16
+updated: 2026-12-25
 ---
 
 # マスタデータの定義・生成・配信（実装設計書 マスター設計編）
@@ -98,7 +98,7 @@ masterdata/csv/*.csv               … スプレッドシートから書き出�
 - グループの ID も、マスタの ID の方針どおり**採番の規則は作らない**（[repository-layout.md](../repository-layout.md) 10.1）。手で振る
 - コストはカードにしかない（ドリンク・育成アイテムはコストを持たない）ので、グループにせず `CardCost` のままにする
 - **入れ子の深さは 1** [決定。2026-10-31。ユーザーの判断]: 子のグループ（`AddPersistent`・`ScheduleEffect` の `RefEffectGroupId` の先）には、`AddPersistent`・`ScheduleEffect` を置かない（今のコードの `CardDefinitionValidator` と同じ）。これでグループの循環も起きない。マスタは `IValidatable` で、Domain は `CardDefinitionValidator` で検証する（[lesson-enums.md](../lesson-enums.md) 1章）
-- メリット: 効果内条件を複数持てる。同じ `Effect` / `Condition` を育成アイテム・ドリンク（[lesson-phases.md](../lesson-phases.md) 6章）からも使える。アビリティの枠 1 は専用のテーブルにした（[idol-support.md](../../systems/idol-support.md) 2.3）。枠 2〜6 で流用するかは idol-support.md の未決事項
+- メリット: 効果内条件を複数持てる。同じ `Effect` / `Condition` を育成アイテム・ドリンク（[lesson-domain-types.md](../lesson-domain-types.md) 2.2）からも使える。アビリティの枠 1 は専用のテーブルにした（[idol-support.md](../../systems/idol-support.md) 2.3）。枠 2〜6 で流用するかは idol-support.md の未決事項
 - デメリット: 1枚のカードが CSV の複数の表に分かれ、読みにくい。代替の「カードごとの表に `ParentOrder` と条件の列を足す」案は、効果内条件が1つに限られ、アイテム・アビリティで同じ表を作り直すことになるため採らない
 
 - **効果は汎用列＋型付きの列で表す** [決定]
