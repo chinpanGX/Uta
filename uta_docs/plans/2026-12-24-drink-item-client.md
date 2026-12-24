@@ -1,6 +1,6 @@
 ---
 title: 実装計画: ドリンク・育成アイテム 3/3 クライアントの画面
-status: ready
+status: in-progress
 updated: 2026-12-25
 spec: ../wiki/systems/produce.md, ../wiki/architecture/screen-design.md
 ---
@@ -1497,4 +1497,5 @@ namespace Uta.Client.Tests
 
 ## 7. 実装メモ
 
-（実装を始めるときに書く）
+| タスク | コミット | 確かめ | ズレ・確認できていないこと |
+|---|---|---|---|
