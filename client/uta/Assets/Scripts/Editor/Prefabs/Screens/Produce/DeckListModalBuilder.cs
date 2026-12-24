@@ -4,7 +4,7 @@ using Uta.Client.Presentation.Produce;
 
 namespace Uta.Client.Editor.Prefabs.Screens
 {
-    /// <summary>山札・捨札・除外の一覧のモーダル（Screens/Produce/DeckListModal.prefab）を作る。Addressables の Screens に登録する。</summary>
+    /// <summary>育成アイテム・山札・捨札・除外の一覧のモーダル（Screens/Produce/DeckListModal.prefab）を作る。Addressables の Screens に登録する。</summary>
     public sealed class DeckListModalBuilder : IPrefabBuilder
     {
         public int Order => 2000;
@@ -16,7 +16,7 @@ namespace Uta.Client.Editor.Prefabs.Screens
             var modal = PrefabBuildUtil.CreateModal<DeckListModal>(session, "DeckListModal", out var panel);
 
             // 固定の文言（View のフィールドにしない）
-            ScreenLayout.AddLabel(panel, "TitleText", "山札・捨札・除外", ScreenLayout.Title, 84f);
+            ScreenLayout.AddLabel(panel, "TitleText", "育成アイテム・山札・捨札・除外", ScreenLayout.Title, 84f);
             var content = PrefabBuildUtil.AddScrollList(panel, "ListScroll", out var scroll);
             PrefabBuildUtil.SetLayout(scroll.gameObject, minHeight: 1200f, preferredHeight: 1200f);
             // Content に付いている VLG をそのまま使い、spacing を 24 から 8 にする

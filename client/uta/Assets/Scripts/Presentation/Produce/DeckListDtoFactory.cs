@@ -3,7 +3,7 @@ using Uta.Client.Application.Produce;
 
 namespace Uta.Client.Presentation.Produce
 {
-    /// <summary>山札・捨札・除外の一覧のモーダルの表示の値と文字を作る。</summary>
+    /// <summary>育成アイテム・山札・捨札・除外の一覧のモーダルの表示の値と文字を作る。</summary>
     public sealed class DeckListDtoFactory
     {
         private readonly LessonCardDtoFactory lessonCardDtoFactory;

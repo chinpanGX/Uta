@@ -665,7 +665,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6087166522937150057, guid: 9e9ea739be613a74fa768d7dc3870c2c, type: 3}
       propertyPath: m_text
-      value: "\u5C71\u672D\u30FB\u6368\u672D\u30FB\u9664\u5916"
+      value: "\u80B2\u6210\u30A2\u30A4\u30C6\u30E0\u30FB\u5C71\u672D\u30FB\u6368\u672D\u30FB\u9664\u5916"
       objectReference: {fileID: 0}
     - target: {fileID: 6087166522937150057, guid: 9e9ea739be613a74fa768d7dc3870c2c, type: 3}
       propertyPath: m_fontSize
