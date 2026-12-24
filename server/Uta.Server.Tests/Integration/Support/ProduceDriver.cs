@@ -80,6 +80,9 @@ public sealed class ProduceDriver(PlayerClient player, bool skipOnly = false, bo
                 return Accept(await CallAsync(x => x.ExecuteLessonActionAsync(new ExecuteLessonActionRequest(op, LessonActionKind.Skip, 0, 0))));
             }
 
+            case ProducePhase.DrinkOrganize:
+                return Accept(await CallAsync(x => x.DiscardDrinkAsync(new DiscardDrinkRequest(op, 0))));
+
             case ProducePhase.ExamResult:
                 return Accept(await CallAsync(x => x.DecideExamRetryAsync(new DecideExamRetryRequest(op, false))));
 

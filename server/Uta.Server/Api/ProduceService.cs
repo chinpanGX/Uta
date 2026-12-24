@@ -91,6 +91,13 @@ public sealed class ProduceService(
         return await RunOperationAsync(playerId, appVersion, request.OperationNumber, command);
     }
 
+    public async UnaryResult<ProduceStateResponse> DiscardDrinkAsync(DiscardDrinkRequest request)
+    {
+        var playerId = Context.GetAuthContext().PlayerId;
+        var appVersion = AppVersionHeader.Require(Context);
+        return await RunOperationAsync(playerId, appVersion, request.OperationNumber, ProduceCommand.DiscardDrink(request.SlotIndex));
+    }
+
     private Task<ProduceStateResponse> RunOperationAsync(Ulid playerId, int appVersion, int operationNumber, ProduceCommand command) =>
         transactions.RunAsync(Context, async tx =>
             ProduceResponseMapper.ToStateResponse(await operation.ExecuteAsync(tx, playerId, appVersion, operationNumber, command)));

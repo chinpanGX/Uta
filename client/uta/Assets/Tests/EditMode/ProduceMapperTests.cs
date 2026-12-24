@@ -14,7 +14,7 @@ namespace Uta.Client.Tests
         {
             var lesson = new LessonDto(LessonKind.MidExam, ParamKind.Singing, 6, 0, 0, new[] { new ExamTurnDto(ParamKind.Rhythm, 150) },
                 2, 3, 1, 0, new[] { 11, 12 }, new int[0], new int[0], new int[0], new int[0], new ParamBonusDto[0], new PersistentDto[0],
-                new int[0], new[] { 900, 800, 700 }, new[] { true, false });
+                new int[0], new[] { 900, 800, 700 }, new[] { true, false }, new int[0]);
             var examResult = new ExamResultDto(ExamKind.Mid, 2, 1234, 1, new[] { 1000, 900, 800 }, true);
             var result = new ProduceResultResponse(ProduceEnding.Completed, ExamResultKind.FinalPassed, 5000, ProduceRank.B, 4321, 2, 300, 1500, 40, 120, 30);
             var response = TestProduce.StateResponse(
@@ -69,8 +69,8 @@ namespace Uta.Client.Tests
         [Test]
         public void ToStateResult_NullArrays_BecomeEmpty()
         {
-            var lesson = new LessonDto(LessonKind.Normal, ParamKind.Singing, 6, 0, 0, null, 1, 0, 0, 0, null, null, null, null, null, null, null, null, null, null);
-            var response = new ProduceStateResponse(0, ProducePhase.Lesson, 1, 1, 1, 0, 0, 0, 0, 0, 0, null, null, null, null, lesson, null, null);
+            var lesson = new LessonDto(LessonKind.Normal, ParamKind.Singing, 6, 0, 0, null, 1, 0, 0, 0, null, null, null, null, null, null, null, null, null, null, null);
+            var response = new ProduceStateResponse(0, ProducePhase.Lesson, 1, 1, 1, 0, 0, 0, 0, 0, 0, null, null, null, null, lesson, null, null, null, 0, null);
 
             var state = ProduceMapper.ToStateResult(response);
 

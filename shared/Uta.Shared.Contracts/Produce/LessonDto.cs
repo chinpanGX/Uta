@@ -7,7 +7,7 @@ namespace Uta.Shared.Contracts.Produce
     public sealed class LessonDto
     {
         [SerializationConstructor]
-        public LessonDto(LessonKind kind, ParamKind targetParam, int maxTurns, int clearTarget, int perfectTarget, ExamTurnDto[] examTurns, int turn, int shield, int usesLeft, int paramGained, int[] hand, int[] drawPile, int[] discard, int[] exiled, int[] statusValues, ParamBonusDto[] paramBonuses, PersistentDto[] persistents, int[] lessonEnhanced, int[] npcScores, bool[] usableHand)
+        public LessonDto(LessonKind kind, ParamKind targetParam, int maxTurns, int clearTarget, int perfectTarget, ExamTurnDto[] examTurns, int turn, int shield, int usesLeft, int paramGained, int[] hand, int[] drawPile, int[] discard, int[] exiled, int[] statusValues, ParamBonusDto[] paramBonuses, PersistentDto[] persistents, int[] lessonEnhanced, int[] npcScores, bool[] usableHand, int[] produceItemRemainingCounts)
         {
             Kind = kind;
             TargetParam = targetParam;
@@ -29,6 +29,7 @@ namespace Uta.Shared.Contracts.Produce
             LessonEnhanced = lessonEnhanced;
             NpcScores = npcScores;
             UsableHand = usableHand;
+            ProduceItemRemainingCounts = produceItemRemainingCounts;
         }
 
         [Key(0)]
@@ -90,5 +91,9 @@ namespace Uta.Shared.Contracts.Produce
 
         [Key(19)]
         public bool[] UsableHand { get; }
+
+        /// <summary>育成アイテムの残り回数。ProduceStateResponse.ProduceItemMasterIds と同じ順。-1 は制限なし</summary>
+        [Key(20)]
+        public int[] ProduceItemRemainingCounts { get; }
     }
 }

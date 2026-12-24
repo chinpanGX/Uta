@@ -9,7 +9,7 @@ namespace Uta.Shared.Contracts.Produce
     public sealed class ProduceStateResponse : IApiResponse<AppCommonDto>
     {
         [SerializationConstructor]
-        public ProduceStateResponse(int operationNumber, ProducePhase phase, int scenarioMasterId, int idolMasterId, int week, int singing, int rhythm, int expression, int hp, int maxHp, int examRetryLeft, DeckCardDto[] deck, WeekActionDto[] weekActions, ClassOptionDto[] classOptions, int[] cardChoiceMasterIds, LessonDto lesson, ExamResultDto examResult, ProduceResultResponse result)
+        public ProduceStateResponse(int operationNumber, ProducePhase phase, int scenarioMasterId, int idolMasterId, int week, int singing, int rhythm, int expression, int hp, int maxHp, int examRetryLeft, DeckCardDto[] deck, WeekActionDto[] weekActions, ClassOptionDto[] classOptions, int[] cardChoiceMasterIds, LessonDto lesson, ExamResultDto examResult, ProduceResultResponse result, int[] drinkMasterIds, int pendingDrinkMasterId, int[] produceItemMasterIds)
         {
             OperationNumber = operationNumber;
             Phase = phase;
@@ -29,6 +29,9 @@ namespace Uta.Shared.Contracts.Produce
             Lesson = lesson;
             ExamResult = examResult;
             Result = result;
+            DrinkMasterIds = drinkMasterIds;
+            PendingDrinkMasterId = pendingDrinkMasterId;
+            ProduceItemMasterIds = produceItemMasterIds;
         }
 
         [Key(0)]
@@ -73,6 +76,7 @@ namespace Uta.Shared.Contracts.Produce
         [Key(13)]
         public ClassOptionDto[] ClassOptions { get; }
 
+        /// <summary>Phase が CardOffer のときだけ値あり</summary>
         [Key(14)]
         public int[] CardChoiceMasterIds { get; }
 
@@ -85,8 +89,20 @@ namespace Uta.Shared.Contracts.Produce
         [Key(17)]
         public ProduceResultResponse Result { get; }
 
-        /// <summary>共通レスポンス項目。基盤が入れる。</summary>
+        /// <summary>持っているドリンク。添字が枠番号</summary>
         [Key(18)]
+        public int[] DrinkMasterIds { get; }
+
+        /// <summary>受け取ろうとした 4 つ目のドリンク。無ければ 0</summary>
+        [Key(19)]
+        public int PendingDrinkMasterId { get; }
+
+        /// <summary>持っている育成アイテム（入手順）</summary>
+        [Key(20)]
+        public int[] ProduceItemMasterIds { get; }
+
+        /// <summary>共通レスポンス項目。基盤が入れる。</summary>
+        [Key(21)]
         public AppCommonDto Common { get; set; }
     }
 }
