@@ -10,7 +10,8 @@ namespace Uta.Client.Application.Produce
             IReadOnlyList<ProduceExamTurn> examTurns, int turn, int shield, int usesLeft, int paramGained,
             IReadOnlyList<int> hand, IReadOnlyList<bool> usableHand, IReadOnlyList<int> drawPile, IReadOnlyList<int> discard, IReadOnlyList<int> exiled,
             IReadOnlyList<int> statusValues, IReadOnlyList<ProduceParamBonus> paramBonuses, IReadOnlyList<ProducePersistent> persistents,
-            IReadOnlyList<int> lessonEnhanced, IReadOnlyList<int> npcScores)
+            IReadOnlyList<int> lessonEnhanced, IReadOnlyList<int> npcScores,
+            IReadOnlyList<int> produceItemRemainingCounts)
         {
             Kind = kind;
             TargetParam = targetParam;
@@ -32,6 +33,7 @@ namespace Uta.Client.Application.Produce
             Persistents = persistents ?? throw new ArgumentNullException(nameof(persistents));
             LessonEnhanced = lessonEnhanced ?? throw new ArgumentNullException(nameof(lessonEnhanced));
             NpcScores = npcScores ?? throw new ArgumentNullException(nameof(npcScores));
+            ProduceItemRemainingCounts = produceItemRemainingCounts ?? throw new ArgumentNullException(nameof(produceItemRemainingCounts));
         }
 
         public LessonKind Kind { get; }
@@ -56,6 +58,9 @@ namespace Uta.Client.Application.Produce
         public IReadOnlyList<ProducePersistent> Persistents { get; }
         public IReadOnlyList<int> LessonEnhanced { get; }
         public IReadOnlyList<int> NpcScores { get; }
+
+        /// <summary>このレッスンで発動できる残り回数。ProduceStateResult.ProduceItems と同じ順。-1 は制限なし。</summary>
+        public IReadOnlyList<int> ProduceItemRemainingCounts { get; }
 
         /// <summary>Kind が MidExam か FinalExam のとき true。</summary>
         public bool IsExam

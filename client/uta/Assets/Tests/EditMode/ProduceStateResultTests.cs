@@ -12,7 +12,7 @@ namespace Uta.Client.Tests
         {
             return new ProduceLesson(kind, ParamKind.Singing, 6, 0, 0, new List<ProduceExamTurn>(), 1, 0, 0, 0,
                 new List<int>(), new List<bool>(), new List<int>(), new List<int>(), new List<int>(),
-                new List<int>(), new List<ProduceParamBonus>(), new List<ProducePersistent>(), new List<int>(), new List<int>());
+                new List<int>(), new List<ProduceParamBonus>(), new List<ProducePersistent>(), new List<int>(), new List<int>(), new List<int>());
         }
 
         [Test]
@@ -45,7 +45,7 @@ namespace Uta.Client.Tests
         public void Constructor_NullArray_Throws()
         {
             Assert.Throws<ArgumentNullException>(() => new ProduceStateResult(0, Uta.Shared.Domain.Produce.ProducePhase.WeekSelect, 1, 1, 1, 0, 0, 0, 0, 0, 0,
-                null, new List<ProduceWeekAction>(), new List<ProduceClassOption>(), new List<int>(), null, null, null));
+                null, new List<ProduceWeekAction>(), new List<ProduceClassOption>(), new List<int>(), null, null, null, new List<int>(), 0, new List<int>()));
         }
     }
 }

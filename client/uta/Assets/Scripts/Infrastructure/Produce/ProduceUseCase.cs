@@ -138,6 +138,12 @@ namespace Uta.Client.Infrastructure.Produce
                 .ExecuteLessonActionAsync(new ExecuteLessonActionRequest(op, LessonActionKind.UseDrink, 0, drinkSlotIndex)).ToResult());
         }
 
+        public UniTask<ProduceStepResultKind> DiscardDrinkAsync(int slotIndex)
+        {
+            return RunAsync(op => produce.WithHandledCodes(StepHandled)
+                .DiscardDrinkAsync(new DiscardDrinkRequest(op, slotIndex)).ToResult());
+        }
+
         public UniTask<ProduceStepResultKind> SkipLessonTurnAsync()
         {
             return RunAsync(op => produce.WithHandledCodes(StepHandled)

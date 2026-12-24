@@ -83,6 +83,38 @@ namespace Uta.Client.Tests
         }
 
         [Test]
+        public void ToStateResult_MapsDrinksAndItems()
+        {
+            var state = ProduceMapper.ToStateResult(TestProduce.StateResponse(drinks: new[] { 3, 1 }, pendingDrinkId: 4, produceItems: new[] { 301, 2 }));
+
+            CollectionAssert.AreEqual(new[] { 3, 1 }, state.Drinks);
+            Assert.AreEqual(4, state.PendingDrinkId);
+            CollectionAssert.AreEqual(new[] { 301, 2 }, state.ProduceItems);
+        }
+
+        [Test]
+        public void ToStateResult_MapsItemRemainingCounts()
+        {
+            var lesson = new LessonDto(LessonKind.Normal, ParamKind.Singing, 6, 0, 0, null, 1, 0, 0, 0, null, null, null, null, null, null, null, null, null, null, new[] { 1, -1 });
+
+            var state = ProduceMapper.ToStateResult(TestProduce.StateResponse(phase: ProducePhase.Lesson, lesson: lesson));
+
+            CollectionAssert.AreEqual(new[] { 1, -1 }, state.Lesson.ProduceItemRemainingCounts);
+        }
+
+        [Test]
+        public void ToStateResult_NullDrinksAndItems_BecomeEmpty()
+        {
+            var response = new ProduceStateResponse(0, ProducePhase.WeekSelect, 1, 1, 1, 0, 0, 0, 0, 0, 0, null, null, null, null, null, null, null, null, 0, null);
+
+            var state = ProduceMapper.ToStateResult(response);
+
+            Assert.IsEmpty(state.Drinks);
+            Assert.AreEqual(0, state.PendingDrinkId);
+            Assert.IsEmpty(state.ProduceItems);
+        }
+
+        [Test]
         public void ToEndResult_MapsEndKind()
         {
             var end = ProduceMapper.ToEndResult(TestProduce.ResultResponse(ProduceEnding.Abandoned));
