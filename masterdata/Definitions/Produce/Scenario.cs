@@ -21,6 +21,8 @@ namespace Uta.MasterData
 
         public int RestStartWeek { get; init; }
 
+        public int ClearDrinkRatePerTenThousand { get; init; }
+
         void IValidatable<Scenario>.Validate(IValidator<Scenario> validator)
         {
             validator.Validate(x => x.Difficulty != Difficulty.Nothing, "scenario: Difficulty が Nothing");
@@ -28,6 +30,9 @@ namespace Uta.MasterData
             validator.Validate(x => x.ParamCap >= 1, "scenario: ParamCap が 1 未満");
             validator.Validate(x => x.RetryCount >= 0, "scenario: RetryCount が負");
             validator.Validate(x => x.RestStartWeek >= 1, "scenario: RestStartWeek が 1 未満");
+            validator.Validate(
+                x => x.ClearDrinkRatePerTenThousand >= 0 && x.ClearDrinkRatePerTenThousand <= 10000,
+                "scenario: ClearDrinkRatePerTenThousand が 0〜10000 の外");
         }
     }
 }

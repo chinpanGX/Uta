@@ -87,6 +87,41 @@ namespace Uta.Shared.Domain.Lesson
         public bool IsExpired => RemainingTurns == 0 || RemainingCount == 0;
     }
 
+    /// <summary>レッスン・試験に持ち込んだ育成アイテム（produce.md 3.7）。レッスンの間は増えも減りもしない。</summary>
+    public sealed class LessonItem
+    {
+        /// <param name="remainingCount">このレッスンで発動できる残り回数。<see cref="PersistentEffect.Unlimited"/> は無制限</param>
+        public LessonItem(
+            int itemId,
+            PersistentTrigger trigger,
+            IReadOnlyList<ConditionDef> conditions,
+            IReadOnlyList<EffectDef> effects,
+            int remainingCount)
+        {
+            if (remainingCount < PersistentEffect.Unlimited)
+            {
+                throw new ArgumentOutOfRangeException(nameof(remainingCount));
+            }
+
+            ItemId = itemId;
+            Trigger = trigger;
+            Conditions = conditions ?? throw new ArgumentNullException(nameof(conditions));
+            Effects = effects ?? throw new ArgumentNullException(nameof(effects));
+            RemainingCount = remainingCount;
+        }
+
+        public int ItemId { get; }
+        public PersistentTrigger Trigger { get; }
+
+        /// <summary>発動条件。すべて満たすときだけ発動する</summary>
+        public IReadOnlyList<ConditionDef> Conditions { get; }
+
+        public IReadOnlyList<EffectDef> Effects { get; }
+
+        /// <summary>残り回数。発動したときだけ減る。<see cref="PersistentEffect.Unlimited"/> は無制限</summary>
+        public int RemainingCount { get; internal set; }
+    }
+
     /// <summary>
     /// 1回のレッスン・試験の状態。エンジンがその場で書き換える。
     /// サーバーが保存の形に変換できるよう、全部の値を読めて、全部の値から作り直せる（produce.md 10.5）。
@@ -99,9 +134,11 @@ namespace Uta.Shared.Domain.Lesson
         private readonly List<ScheduledEffect> scheduled;
         private readonly List<PersistentEffect> persistents;
         private readonly SortedSet<int> lessonEnhanced;
+        private readonly List<LessonItem> items;
 
         /// <summary>これから始めるレッスンの状態。</summary>
-        public LessonState(LessonSetup setup, IReadOnlyList<CardInstance> deck, int hp, int maxHp)
+        /// <param name="items">育成アイテム（入手順）。null は無し</param>
+        public LessonState(LessonSetup setup, IReadOnlyList<CardInstance> deck, int hp, int maxHp, IEnumerable<LessonItem> items = null)
             : this(
                 setup,
                 deck,
@@ -118,11 +155,13 @@ namespace Uta.Shared.Domain.Lesson
                 0,
                 0,
                 0,
-                0)
+                0,
+                items)
         {
         }
 
         /// <summary>保存した状態から作り直す。</summary>
+        /// <param name="items">育成アイテム（入手順）。null は無し</param>
         public LessonState(
             LessonSetup setup,
             IReadOnlyList<CardInstance> deck,
@@ -139,7 +178,8 @@ namespace Uta.Shared.Domain.Lesson
             int shield,
             int usesLeft,
             int paramGained,
-            long nextGrantOrder)
+            long nextGrantOrder,
+            IEnumerable<LessonItem> items = null)
         {
             if (maxHp <= 0 || hp < 0 || hp > maxHp)
             {
@@ -160,6 +200,7 @@ namespace Uta.Shared.Domain.Lesson
             this.scheduled = new List<ScheduledEffect>(scheduled);
             this.persistents = new List<PersistentEffect>(persistents);
             this.lessonEnhanced = new SortedSet<int>(lessonEnhanced);
+            this.items = items == null ? new List<LessonItem>() : new List<LessonItem>(items);
             Turn = turn;
             Phase = phase;
             Hp = hp;
@@ -180,6 +221,9 @@ namespace Uta.Shared.Domain.Lesson
         public IReadOnlyList<ParamBonusEntry> ParamBonuses => paramBonuses;
         public IReadOnlyList<ScheduledEffect> Scheduled => scheduled;
         public IReadOnlyList<PersistentEffect> Persistents => persistents;
+
+        /// <summary>育成アイテム（入手順。同じタイミングではこの順に発動する）</summary>
+        public IReadOnlyList<LessonItem> Items => items;
 
         /// <summary>レッスン中強化したカードのインスタンス ID（昇順）</summary>
         public IReadOnlyCollection<int> LessonEnhanced => lessonEnhanced;

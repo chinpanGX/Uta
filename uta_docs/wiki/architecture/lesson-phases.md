@@ -8,7 +8,7 @@ updated: 2026-12-24
 
 [lesson-card.md](../systems/lesson-card.md)（レッスンのゲームの仕様）を、どの順番で、どのコードを変えて作るかを書いた実装設計書。カード・効果・計算式・ターン処理順の正は lesson-card.md、実装の順番・フェーズごとに変えるコード・テストの置き場・完了条件の正はこのページ。2026-10-31 に lesson-card.md の 15章を移した（中身は変えていない）。型は [lesson-domain-types.md](lesson-domain-types.md)、enum は [lesson-enums.md](lesson-enums.md)。
 
-仕組みは最初から全ステータス分を用意し、カードとして動かす範囲を段階的に広げる。順番: 好印象 → 元気 → 好調 → 集中 → 試験 → 育成アイテム・ドリンク。この章は範囲の定義だけを書き、進み具合は実装メモと `uta_docs/plans/` に書く(フェーズ 0〜4・6 は実装済み。フェーズ 5 は未着手で、作り方は 6章に書いた(2026-12-19)。[2026-11-01-shared-lesson-phases.md](../../plans/2026-11-01-shared-lesson-phases.md))。
+仕組みは最初から全ステータス分を用意し、カードとして動かす範囲を段階的に広げる。順番: 好印象 → 元気 → 好調 → 集中 → 試験 → 育成アイテム・ドリンク。この章は範囲の定義だけを書き、進み具合は実装メモと `uta_docs/plans/` に書く(フェーズ 0〜4・6 は実装済み。フェーズ 5 は一部を実装済みで、範囲と作り方は 6章。[2026-11-01-shared-lesson-phases.md](../../plans/2026-11-01-shared-lesson-phases.md))。
 
 **先に入れるものと後で足すものの基準** [決定。2026-10-31]: enum の値・ステータスの入れ物・式の項は、参考作品の構造で形が決まっているものを先に全部入れる(集中強化・好印象強化・低下状態無効・パラメータ上昇量増加・発動予約を含む)。カードに置いて動かすのはフェーズごと。式の形が決まっていないもの(低下状態の追加の項。[lesson-card.md](../systems/lesson-card.md) 8章)と、細則の多いプリミティブ([lesson-card.md](../systems/lesson-card.md) 7.6)だけは、使うカードを採用するときに足す
 
@@ -86,7 +86,7 @@ updated: 2026-12-24
 | 育成アイテム | ルールは [produce.md](../systems/produce.md) 3.7 |
 
 - MVP では作らない([game-spec.md](../overview/game-spec.md))。上級の次に作る [決定。2026-12-19。ユーザーの判断]
-- この章は、ドリンク・育成アイテムの作り方の正 [決定。2026-12-19。実装はまだ。型・メソッドの名前は、実装計画でコードを読んで変えてよい]。ルール(処理順・回数の数え方・入手)は produce.md 3.6・3.7、マスタの表は [produce-tables.md](master/produce-tables.md)。実装したら、[lesson-domain-types.md](lesson-domain-types.md)・[produce-domain.md](produce-domain.md)・[api-design.md](api-design.md)・[produce-server.md](server/produce-server.md) の該当の節を、この章から移して直す
+- この章は、ドリンク・育成アイテムの作り方の正 [決定。2026-12-19。6.1 と 6.2 は実装済み。ただし 6.2 の「保存」を除く([2026-12-24 の計画](../../plans/2026-12-24-drink-item-domain.md))。ほかの実装はまだ。型・メソッドの名前は、実装計画でコードを読んで変えてよい]。ルール(処理順・回数の数え方・入手)は produce.md 3.6・3.7、マスタの表は [produce-tables.md](master/produce-tables.md)。実装したら、[lesson-domain-types.md](lesson-domain-types.md)・[produce-domain.md](produce-domain.md)・[api-design.md](api-design.md)・[produce-server.md](server/produce-server.md) の該当の節を、この章から移して直す
 
 ### 6.1 定義の型とカタログ(`Uta.Shared.Domain`)
 

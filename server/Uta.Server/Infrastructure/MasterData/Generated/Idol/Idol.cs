@@ -28,6 +28,7 @@ namespace Uta.MasterData
         public ParamKind SecondParam { get; init; }
         public ParamKind ThirdParam { get; init; }
         public int UniqueCardId { get; init; }
+        public int UniqueItemId { get; init; }
 
         void IValidatable<Idol>.Validate(IValidator<Idol> validator)
         {
@@ -35,6 +36,7 @@ namespace Uta.MasterData
             validator.Validate(x => x.Plan == Plan.Sense || x.Plan == Plan.Logic, "idol: Plan が Sense でも Logic でもない");
             validator.Validate(x => (x.Plan == Plan.Sense && (x.Recommend == RecommendKind.GoodCondition || x.Recommend == RecommendKind.Focus)) || (x.Plan == Plan.Logic && (x.Recommend == RecommendKind.Impression || x.Recommend == RecommendKind.Motivation)), "idol: Recommend が Nothing か、Plan と合わない");
             validator.Validate(x => x.MaxHp >= 1, "idol: MaxHp が 1 未満");
+            validator.Validate(x => x.UniqueItemId != 0, "idol: UniqueItemId が 0");
             validator.Validate(x => x.InitialSinging >= 0 && x.InitialRhythm >= 0 && x.InitialExpression >= 0 && x.BonusSingingPerThousand >= 0 && x.BonusRhythmPerThousand >= 0 && x.BonusExpressionPerThousand >= 0, "idol: 初期パラメータかボーナスが負");
             validator.Validate(x => x.FirstParam != ParamKind.Nothing && x.SecondParam != ParamKind.Nothing && x.ThirdParam != ParamKind.Nothing && x.FirstParam != x.SecondParam && x.FirstParam != x.ThirdParam && x.SecondParam != x.ThirdParam, "idol: FirstParam・SecondParam・ThirdParam が Nothing か、互いに異ならない");
         }

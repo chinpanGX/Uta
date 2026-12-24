@@ -1,7 +1,7 @@
 ---
 title: プロデュースのマスタ
 status: draft
-updated: 2026-12-19
+updated: 2026-12-24
 ---
 
 # プロデュースのマスタ
@@ -14,7 +14,7 @@ updated: 2026-12-19
 
 | テーブル | 主キー | 列 |
 |---|---|---|
-| `Scenario` | `ScenarioId` | `Name`、`Difficulty`(enum: `Nothing` / `Beginner` / `Intermediate` / `Advanced`)、`WeekCount`、`ParamCap`(パラメータ上限)、`RetryCount`(再挑戦の回数。3)、`RestStartWeek`(休むを選べる最初の週。1 ＝制限なし。上級は 6。[produce.md](../../systems/produce.md) 3.2.2) [2026-12-12 に足した]、`ClearDrinkRatePerTenThousand`(レッスンのクリア報酬でドリンクが出る率。万分率。0〜10000。[produce.md](../../systems/produce.md) 3.6。どのシナリオも仮に 5000) [2026-12-19 に決定。実装はまだ] |
+| `Scenario` | `ScenarioId` | `Name`、`Difficulty`(enum: `Nothing` / `Beginner` / `Intermediate` / `Advanced`)、`WeekCount`、`ParamCap`(パラメータ上限)、`RetryCount`(再挑戦の回数。3)、`RestStartWeek`(休むを選べる最初の週。1 ＝制限なし。上級は 6。[produce.md](../../systems/produce.md) 3.2.2) [2026-12-12 に足した]、`ClearDrinkRatePerTenThousand`(レッスンのクリア報酬でドリンクが出る率。万分率。0〜10000。[produce.md](../../systems/produce.md) 3.6。どのシナリオも仮に 5000) [2026-12-24 の計画で足した] |
 | `ScenarioWeek` | `ScenarioId` + `Week` | `Kind`(enum: `Nothing` / `Action` / `Finishing` / `MidExam` / `FinalExam`)。その週のレッスン・試験の設定: `TurnsSense`、`TurnsLogic`(育成アイドルのプランで使い分ける。共通プランのアイドルはいない)、`ClearTarget`、`PerfectTarget`(レッスンの枠がない週と試験の週は、この 4 つが 0)、`ExamEarlyEndScore`(中間試験の早期終了。0 ＝なし)、`RivalBaseScore`([produce.md](../../systems/produce.md) 5.3 の R。試験の週だけ。中間の R は [produce.md](../../systems/produce.md) 5.3 の値(初級・中級は早期終了スコアと同じ値。上級は早期終了なしで 1,800)を入れ、[produce.md](../../systems/produce.md) 8章で別々に調整できるよう列を分ける) |
 | `WeekActionSlot` | `ScenarioId` + `Week` + `Order` | `Kind`(enum `ActionKind`: `Nothing` / `Lesson` / `Class` / `Supply` / `Outing` / `Consult`)。週の行動の枠(画面の並び)。休むは枠に書かない(下) |
 | `ClassOption` | `ScenarioId` + `Week` + `Order` | `HpCost`(0＝コストなし)、`ParamGain`、`GivesCard`(`bool`) |
@@ -26,8 +26,8 @@ updated: 2026-12-19
 | `EvaluationRankReward` | `Rank` | `GachaCurrency`、`Gold`、`SupportPoints`、`Exp`([produce.md](../../systems/produce.md) 6.1 の報酬) |
 | `OfferRarityWeight` | `Rarity` | `Weight`([produce.md](../../systems/produce.md) 8章) |
 | `PlayerLevelExp` | `Level` | `FromExp`・`ToExp`(この Lv である経験値の累計の範囲。両端を含む。[produce.md](../../systems/produce.md) 7章) [決定。2026-11-09。ユーザーの判断。それまでは `RequiredExp`(Level → Level+1 に要る経験値)] |
-| `Drink` [2026-12-19 に決定。実装はまだ] | `DrinkId` | `Name`(`string`。空でない。重複不可)、`Plan`(enum。`Nothing` は不可)、`EffectGroupId`(`Effect` のグループ。空欄不可)、`Description`(`string`。効果の説明文。空でない)。[produce.md](../../systems/produce.md) 3.6 の 12 種 |
-| `ProduceItem` [2026-12-19 に決定。実装はまだ] | `ProduceItemId` | `Name`・`Plan`(`Drink` と同じ規則)、`Trigger`(enum `PersistentTrigger`。`Nothing`・`EveryNTurns` は不可)、`ConditionGroupId`(発動条件。`Condition` のグループ。空欄＝条件なし)、`EffectGroupId`(`Effect` のグループ。空欄不可)、`LimitPerLesson`(レッスン内の回数。0 ＝制限なし)、`InExamPool`(`bool`。中間試験の合格の抽選に入るか)、`Description`(空でない)。[produce.md](../../systems/produce.md) 3.7 の 10 種 |
+| `Drink` | `DrinkId` | `Name`(`string`。空でない。重複不可)、`Plan`(enum。`Nothing` は不可)、`EffectGroupId`(`Effect` のグループ。空欄不可)、`Description`(`string`。効果の説明文。空でない)。[produce.md](../../systems/produce.md) 3.6 の 12 種 |
+| `ProduceItem` | `ProduceItemId` | `Name`・`Plan`(`Drink` と同じ規則)、`Trigger`(enum `PersistentTrigger`。`Nothing`・`EveryNTurns` は不可)、`ConditionGroupId`(発動条件。`Condition` のグループ。空欄＝条件なし)、`EffectGroupId`(`Effect` のグループ。空欄不可)、`LimitPerLesson`(レッスン内の回数。0 ＝制限なし)、`InExamPool`(`bool`。中間試験の合格の抽選に入るか)、`Description`(空でない)。[produce.md](../../systems/produce.md) 3.7 の 10 種 |
 
 - **`PlayerLevelExp` の範囲** [決定。2026-11-09。ユーザーが From/To の形を決め、両端を含むことと最大 Lv の行の書き方は Claude が決めた]: 行は Lv 1 から最大 Lv まで 1 行ずつ(初期値は 100 行)。Lv 1 の `FromExp` は 0。最大 Lv でない行は `FromExp` < `ToExp` で、`ToExp` = 次の行の `FromExp` − 1。最大 Lv の行(最後の行)は `FromExp` = `ToExp` で、この値が経験値の累計の上限([produce.md](../../systems/produce.md) 7章の「上限に達したら経験値は増やさない」)。初期値は Lv L の `FromExp` = `20 × L × (L − 1)`、L < 100 の `ToExp` = `20 × L × (L + 1) − 1`、Lv 100 は 198000 / 198000
 - 区分 [決定。2026-10-31]: `EvaluationRankReward` だけ ServerOnly(報酬の付与はサーバー専用。[api-design.md](../api-design.md) 4章)。ほかは Common。`ScenarioWeek`(NPC のスコア `RivalBaseScore` を含む)を Common にするのは、試験中の順位の表示と順位の判定を `Uta.Shared.Domain` で行うため(NPC のスコアはクライアントにも見える)
@@ -37,7 +37,7 @@ updated: 2026-12-19
 - 休むの回復量(最大体力の 70%)はルールの値として `Uta.Shared.Domain` の定数に置く(行動ごとの差がない)
 - **休むを選べる最初の週はマスタ(`Scenario.RestStartWeek`)に置く** [決定。2026-12-12]。シナリオごとに違う値(上級だけ 6)で、`Difficulty` で分けるとシナリオを足したときにコードを変えることになるため。休むが選べるのは「`Action` の週で、週番号が `RestStartWeek` 以上で、体力が最大体力より少ない」とき(`ProduceEngine.GetWeekChoices`)。検証は `RestStartWeek` が 1 以上
 - [produce.md](../../systems/produce.md) 5.3 の NPC の割合(80 / 65 / 50 / 35 / 20%)、休む・仕上げの回復率(70%)、パーフェクトの回復(残りターン × 2)、[produce.md](../../systems/produce.md) 6章のパラメータ分の倍率(2300 / 1000)と順位分(1700 / 900 / 500)、[lesson-card.md](../../systems/lesson-card.md) 4.1 のレッスンルールの値は `Uta.Shared.Domain` の定数に置く
-- **ドリンク・育成アイテムの表** [決定。2026-12-19。実装はまだ。作り方は [lesson-phases.md](../lesson-phases.md) 6章]
+- **ドリンク・育成アイテムの表** [決定。2026-12-19。作り方は [lesson-phases.md](../lesson-phases.md) 6章]
   - テーブルの名前は `[MemoryTable("drink")]`・`[MemoryTable("produceItem")]`、CSV は `masterdata/csv/drink.csv`・`produceItem.csv`。定義の置き場は `masterdata/Definitions/Produce/`
   - 区分は Common(名前・説明文の表示と、`Uta.Shared.Domain` の定義に使う)。育成アイドルの固有育成アイテムは `Idol.UniqueItemId`([idol-support-tables.md](idol-support-tables.md))
   - 仕様の「プラン区分が共通」は `Plan.Free`。固有育成アイテムの `Plan` は、その育成アイドルと同じ(`Sense` か `Logic`)
@@ -56,7 +56,7 @@ updated: 2026-12-19
 
 ## 実装メモ
 
-- 実装 [2026-11-01。計画 `plans/2026-11-01-masterdata-rest.md`]: `masterdata/Definitions/Produce/`（2026-11-03 に 1 型 1 ファイルに分けた）、CSV 12 ファイル。MVP はシナリオ 2 つ（最短 3 週、初級 13 週）。2026-12 に中級（シナリオ 3。16 週）を足した。2026-12 に上級（シナリオ 4。18 週）と `Scenario.RestStartWeek` を足した
+- 実装 [2026-11-01。計画 `plans/2026-11-01-masterdata-rest.md`]: `masterdata/Definitions/Produce/`（2026-11-03 に 1 型 1 ファイルに分けた）、CSV 12 ファイル。MVP はシナリオ 2 つ（最短 3 週、初級 13 週）。2026-12 に中級（シナリオ 3。16 週）を足した。2026-12 に上級（シナリオ 4。18 週）と `Scenario.RestStartWeek` を足した。2026-12-24 に `drink.csv`・`produceItem.csv` と、`Scenario.ClearDrinkRatePerTenThousand` を足した
 - この計画で名前を付けた enum（メンバーは 0 の `Nothing` のあと、書かれた順に 1 から）: `Difficulty`（`Beginner` / `Intermediate` / `Advanced`）、`WeekKind`（`Action` / `Finishing` / `MidExam` / `FinalExam`）、`ActionKind`（`Lesson` / `Class` / `Supply` / `Outing` / `Consult`）、`ExamKind`（`Mid` / `Final`）、`ProduceRank`（`F` / `E` / `D` / `C` / `CPlus` / `B` / `BPlus` / `A` / `APlus` / `S` / `SPlus` / `SS` / `SSPlus` = 1〜13）。`Uta.Shared.Domain` に元の enum を作るときはこの名前・数値に合わせる
 - 検証の置き場: 行の検査は `IValidatable`、表をまたぐ検査はサーバーのテスト（`MasterDataInvariantTests`）。上の検証に加えて次を検査する: `FinalExam` は `ExamEarlyEndScore` も 0、`ExamPattern` の比率の合計 100(`IValidatable` で、比率がそれぞれ 0 以上、`FirstPercent` が 45 以上なら `FirstTurnSecondRatePerTenThousand` が 0 も検査する)、`EvaluationScoreBand` は `Order` が 1 から連続で `MinScore` が単調増加、`EvaluationRank` は 13 ランクがそろい `MinValue` が単調増加、`EvaluationRankReward` も 13 ランクがそろう、`ExamRankReward` は `Mid`・`Final` それぞれに Rank 1〜3、`PlayerLevelExp` は `Level` が 1 から連続で、Lv 1 の `FromExp` が 0、各行が `FromExp` ≤ `ToExp`、最後の行でない行は `FromExp` < `ToExp` かつ次の行の `FromExp` = `ToExp` + 1、最後の行は `FromExp` = `ToExp`(`IValidatable` で行ごとに `FromExp` ≥ 0 と `FromExp` ≤ `ToExp` も検査する。2026-11-09)
 - `EvaluationRankReward.Rank` には `[Exists]` を付けない（ServerOnly の表から Common の表への `[Exists]` は未確認。[repository-layout.md](../repository-layout.md) 8章）。13 ランクがそろうことはテストで確かめる

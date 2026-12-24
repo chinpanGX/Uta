@@ -10,9 +10,6 @@ namespace Uta.Shared.Domain.Lesson
     /// </summary>
     public sealed class CardCatalog : ICardCatalog
     {
-        // 効果のグループをたどる深さの上限（面から呼ぶ最初のグループを 1 と数え、これに入ろうとしたらエラー）
-        private const int MaxEffectDepth = 5;
-
         private readonly Dictionary<int, CardDefinition> cards;
 
         private CardCatalog(Dictionary<int, CardDefinition> cards)
@@ -112,8 +109,7 @@ namespace Uta.Shared.Domain.Lesson
         {
             private readonly Dictionary<int, List<CardFaceRow>> facesByCard = new Dictionary<int, List<CardFaceRow>>();
             private readonly Dictionary<long, List<CardCostRow>> costsByFace = new Dictionary<long, List<CardCostRow>>();
-            private readonly Dictionary<int, List<EffectRow>> effectsByGroup = new Dictionary<int, List<EffectRow>>();
-            private readonly Dictionary<int, List<ConditionRow>> conditionsByGroup = new Dictionary<int, List<ConditionRow>>();
+            private readonly EffectGroupBuilder groups;
 
             public Builder(
                 IReadOnlyList<CardFaceRow> faces,
@@ -131,15 +127,7 @@ namespace Uta.Shared.Domain.Lesson
                     Add(costsByFace, FaceKey(row.CardId, row.Face), row);
                 }
 
-                foreach (var row in effects)
-                {
-                    Add(effectsByGroup, row.EffectGroupId, row);
-                }
-
-                foreach (var row in conditions)
-                {
-                    Add(conditionsByGroup, row.ConditionGroupId, row);
-                }
+                groups = new EffectGroupBuilder(effects, conditions, AddError);
             }
 
             public List<string> Errors { get; } = new List<string>();
@@ -235,7 +223,7 @@ namespace Uta.Shared.Domain.Lesson
                 IReadOnlyList<ConditionDef> useConditions = new ConditionDef[0];
                 if (row.UseConditionGroupId != 0)
                 {
-                    var built = BuildConditions(row.UseConditionGroupId);
+                    var built = groups.BuildConditions(row.UseConditionGroupId);
                     if (built == null)
                     {
                         return null;
@@ -244,72 +232,13 @@ namespace Uta.Shared.Domain.Lesson
                     useConditions = built;
                 }
 
-                var effects = BuildEffects(row.EffectGroupId, 1);
+                var effects = groups.BuildEffects(row.EffectGroupId);
                 if (effects == null)
                 {
                     return null;
                 }
 
                 return new CardFace(costs, useConditions, effects);
-            }
-
-            private IReadOnlyList<ConditionDef> BuildConditions(int groupId)
-            {
-                if (!conditionsByGroup.TryGetValue(groupId, out var rows) || rows.Count == 0)
-                {
-                    AddError("条件グループ " + groupId + " がない");
-                    return null;
-                }
-
-                var result = new List<ConditionDef>();
-                foreach (var row in rows.OrderBy(x => x.Order))
-                {
-                    result.Add(new ConditionDef(row.Subject, row.Comparator, row.Value));
-                }
-
-                return result;
-            }
-
-            private IReadOnlyList<EffectDef> BuildEffects(int groupId, int depth)
-            {
-                if (depth >= MaxEffectDepth)
-                {
-                    AddError("効果グループ " + groupId + ": 入れ子が深すぎる（循環の疑い）");
-                    return null;
-                }
-
-                if (!effectsByGroup.TryGetValue(groupId, out var rows) || rows.Count == 0)
-                {
-                    AddError("効果グループ " + groupId + " がない");
-                    return null;
-                }
-
-                var result = new List<EffectDef>();
-                var failed = false;
-                foreach (var row in rows.OrderBy(x => x.Order))
-                {
-                    var conditions = row.RefConditionGroupId == 0 ? null : BuildConditions(row.RefConditionGroupId);
-                    var children = row.RefEffectGroupId == 0 ? null : BuildEffects(row.RefEffectGroupId, depth + 1);
-                    if ((row.RefConditionGroupId != 0 && conditions == null) || (row.RefEffectGroupId != 0 && children == null))
-                    {
-                        failed = true;
-                        continue;
-                    }
-
-                    result.Add(new EffectDef(
-                        row.Op,
-                        row.Status,
-                        row.Trigger,
-                        row.Value,
-                        row.Arg1,
-                        row.Arg2,
-                        row.Arg3,
-                        row.RefCardId,
-                        conditions,
-                        children));
-                }
-
-                return failed ? null : result;
             }
         }
     }

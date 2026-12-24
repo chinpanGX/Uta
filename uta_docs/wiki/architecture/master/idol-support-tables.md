@@ -1,7 +1,7 @@
 ---
 title: 育成アイドル・サポートカードのマスタ
 status: draft
-updated: 2026-12-19
+updated: 2026-12-24
 ---
 
 # 育成アイドル・サポートカードのマスタ
@@ -14,7 +14,7 @@ updated: 2026-12-19
 
 | テーブル | 主キー | 列 | 区分 |
 |---|---|---|---|
-| `Idol` | `IdolId` | `Name`、`Rarity`(enum)、`Plan`(enum)、`Recommend`(enum: `Nothing` / `GoodCondition` / `Focus` / `Impression` / `Motivation`)、`MaxHp`、`InitialSinging` / `InitialRhythm` / `InitialExpression`、`BonusSingingPerThousand` / `BonusRhythmPerThousand` / `BonusExpressionPerThousand`、`ExamPatternId`、`FirstParam` / `SecondParam` / `ThirdParam`(`ParamKind`。審査比率の 1〜3 番)、`UniqueCardId`、`UniqueItemId`(固有育成アイテム。`ProduceItem` の ID。空欄不可。`IdolId` 1〜4 に 301〜304。CSV の列は `UniqueCardId` の次。[produce-tables.md](produce-tables.md)。2026-12-19 に決定。実装はまだ) | Common |
+| `Idol` | `IdolId` | `Name`、`Rarity`(enum)、`Plan`(enum)、`Recommend`(enum: `Nothing` / `GoodCondition` / `Focus` / `Impression` / `Motivation`)、`MaxHp`、`InitialSinging` / `InitialRhythm` / `InitialExpression`、`BonusSingingPerThousand` / `BonusRhythmPerThousand` / `BonusExpressionPerThousand`、`ExamPatternId`、`FirstParam` / `SecondParam` / `ThirdParam`(`ParamKind`。審査比率の 1〜3 番)、`UniqueCardId`、`UniqueItemId`(固有育成アイテム。`ProduceItem` の ID。空欄不可。`IdolId` 1〜4 に 301〜304。CSV の列は `UniqueCardId` の次。[produce-tables.md](produce-tables.md)。2026-12-19 に決定) | Common |
 | `IdolRecommendDeck` | `Recommend` + `Order` | `CardId`([idol-support.md](../../systems/idol-support.md) 1.3 の表。1 つのおすすめ効果に 3 行。同じカードは 2 行) | Common |
 | `SupportCard` | `SupportCardId` | `Name`、`Rarity`、`Type`(enum `SupportType`: `Nothing` / `Singing` / `Rhythm` / `Expression` / `Assist`)、`Plan` | Common |
 | `SupportAbility` | `SupportCardId` + `Order` | `Kind`(enum `SupportAbilityKind`: `Nothing` / `InitialParam` / `ParamBonus` / `MaxHp`)、`Param`(`ParamKind`。`MaxHp` の行は `Nothing`)、`ValueAtLv1`、`ValueAtMax`(`ParamBonus` は千分率) | Common |

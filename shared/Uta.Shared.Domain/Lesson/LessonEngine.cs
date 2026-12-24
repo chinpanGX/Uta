@@ -29,6 +29,10 @@ namespace Uta.Shared.Domain.Lesson
 
             // L1. 「レッスン開始時」効果
             TriggerDispatcher.Fire(state, random, PersistentTrigger.LessonStart);
+            if (state.IsFinished)
+            {
+                return;
+            }
 
             // L2. 山札のシャッフルと、開始時手札カードの配置（produce.md 10.3）
             PlaceInitialCards(state, random);
@@ -106,11 +110,31 @@ namespace Uta.Shared.Domain.Lesson
                     EndTurn(state, random, true);
                     return LessonApplyResultKind.Accepted;
                 case LessonCommandKind.UseDrink:
-                    // ドリンクはフェーズ5
+                    // 枠番号だけではドリンクの効果が分からないので、呼び出し側が効果を引いて UseDrink を呼ぶ
                     return LessonApplyResultKind.NotSupported;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(command));
             }
+        }
+
+        /// <summary>
+        /// ドリンクの効果を処理する（P2 と P6 だけ。lesson-card.md 10章）。使用数を減らさず、ターンも終えない。
+        /// Accepted 以外を返したときは、状態を変えていない。
+        /// </summary>
+        public LessonApplyResultKind UseDrink(LessonState state, IReadOnlyList<EffectDef> effects, IRandom random)
+        {
+            if (effects == null)
+            {
+                throw new ArgumentNullException(nameof(effects));
+            }
+
+            if (state.Phase != LessonPhase.Player)
+            {
+                return LessonApplyResultKind.NotPlayerPhase;
+            }
+
+            EffectExecutor.ExecuteAll(state, effects, random);
+            return LessonApplyResultKind.Accepted;
         }
 
         private LessonApplyResultKind UseCard(LessonState state, int instanceId, IRandom random)

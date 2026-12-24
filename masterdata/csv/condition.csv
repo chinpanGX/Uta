@@ -1,5 +1,5 @@
 Condition,,,,
-出典: uta_docs/wiki/systems/lesson-card.md 14章,,,,
+出典: uta_docs/wiki/systems/lesson-card.md 14章・produce.md 3.6・3.7,,,,
 int,int,ConditionSubject,Comparator,int
 ConditionGroupId,Order,Subject,Comparator,Value
 512,1,HpPercent,GreaterOrEqual,50
@@ -16,3 +16,11 @@ ConditionGroupId,Order,Subject,Comparator,Value
 11422,1,Focus,GreaterOrEqual,3
 20211,1,Impression,GreaterOrEqual,1
 20221,1,Impression,GreaterOrEqual,1
+600021,1,HpPercent,LessOrEqual,50
+601011,1,GoodConditionTurns,GreaterOrEqual,1
+601021,1,Focus,GreaterOrEqual,5
+602011,1,Impression,GreaterOrEqual,6
+603011,1,GoodConditionTurns,GreaterOrEqual,1
+603021,1,Impression,GreaterOrEqual,3
+603031,1,Focus,GreaterOrEqual,3
+603041,1,Motivation,GreaterOrEqual,3

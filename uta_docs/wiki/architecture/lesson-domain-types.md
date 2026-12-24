@@ -1,7 +1,7 @@
 ---
 title: レッスンの Shared.Domain の型（Uta.Shared.Domain）
 status: draft
-updated: 2026-11-16
+updated: 2026-12-24
 ---
 
 # レッスンの Shared.Domain の型（Uta.Shared.Domain）
@@ -66,6 +66,7 @@ updated: 2026-11-16
 | `StatusSet` | 8章のステータスの値と、「プレイヤー操作中に初めて付与したか」の印（11章）。添字は `(int)StatusKind` で、添字 0（`Nothing`）は使わない（長さ 13。作り直すときに 0 番目が 0 でなければ例外） |
 | `ParamBonusEntry` | パラメータ上昇量増加の、% と残りターンと「プレイヤー操作中に初めて付与したか」の印 |
 | `ScheduledEffect` / `PersistentEffect` | 発動予約と持続効果。付与した順番を持つ |
+| `LessonItem` | レッスンに持ち込んだ育成アイテム。ID・トリガー・発動条件・効果・残り回数を持つ |
 | `LessonPhase` | レッスン開始 / ターン開始 / プレイヤー操作 / ターン終了 / 終了 |
 | `LessonState` | 上のすべてと、ターン・体力・最大体力・元気・残りの使用数・レッスン中強化・得たパラメータ。サーバーが保存の形に変換できるよう、全部の値を読めて、全部の値から作り直せる |
 
@@ -90,11 +91,12 @@ updated: 2026-11-16
 | 型 | 責務 |
 |---|---|
 | `LessonFormulas` | 9.1 最終消費量、9.2 パラメータ上昇値、9.3 元気、9.4 好印象（9.5 試験スコアは `ExamScore`(試験の実装時)） |
-| `LessonCommand` | カードを使う / ドリンクを使う / スキップ |
+| `LessonCommand` | カードを使う / ドリンクを使う（`Apply` は `NotSupported` を返す。入口は `LessonEngine.UseDrink`） / スキップ |
 | `UseCheckResultKind` / `LessonApplyResultKind` | 使用可否と、操作を受け付けたか |
 | `LessonResult` / `LessonEndReason` | レッスンの出力(lesson-card.md 10.1): `LessonResult(int gained, int lastTurn, LessonEndReason reason, int hp)`。`LessonEngine.GetResult(LessonState)` で作る。終了理由は状態から導く(lesson-card.md 10.1)。フェーズ 6 で足す。`LessonResult` は `readonly struct`(プロパティ `Gained`・`LastTurn`・`Reason`・`Hp`)。`LessonEndReason` は `Nothing = 0`・`TurnsOver = 1`・`Perfect = 2`・`EarlyEnd = 3`(lesson-card.md 10.1)。`GetResult` は `public static`。レッスンが終わっていない(`IsFinished` でない)状態を渡したら `InvalidOperationException`。`LastTurn` は `state.Turn` [Uta案。2026-11-01] |
-| `LessonEngine` | `Start`（L1・L2 と1ターン目の T1〜T7）、`CanUse`（乱数なし。サーバーが `LessonDto.UsableHand` を作るのに使う。**MVP のクライアントは使用可否もサーバーの `UsableHand` を使い、`CanUse` を呼ばない** 決定。2026-11-03。[screen-design.md 6章](screen-design.md)。効果の見込みは出さない [決定。2026-11-01。ユーザーの判断]）、`Apply`（P1〜P8、ターンが終われば E1〜E6 と次のターンの T1〜T7。入力待ちまで進める） |
+| `LessonEngine` | `Start`（L1・L2 と1ターン目の T1〜T7。L1 の効果でパーフェクトに届いたら、L2 へ進まずに終わる。このとき `Turn` と `LessonResult.LastTurn` は 0）、`CanUse`（乱数なし。サーバーが `LessonDto.UsableHand` を作るのに使う。**MVP のクライアントは使用可否もサーバーの `UsableHand` を使い、`CanUse` を呼ばない** 決定。2026-11-03。[screen-design.md 6章](screen-design.md)。効果の見込みは出さない [決定。2026-11-01。ユーザーの判断]）、`Apply`（P1〜P8、ターンが終われば E1〜E6 と次のターンの T1〜T7。入力待ちまで進める）、`UseDrink`（ドリンクの効果を処理する。P2 と P6 だけ） |
 | `LessonStateComparer` | 再生した状態の比べ方([produce-domain.md](produce-domain.md) 7章)。`Describe(LessonState)` は状態の全部の値を `項目=値` の文字列の並びにし、`Diff(LessonState expected, LessonState actual)` は食い違った項目だけを返す(同じなら空)。.NET の単体テストと IL2CPP の確認で同じ関数を使う。形は [フェーズごとの実装計画](../../plans/2026-11-01-shared-lesson-phases.md) 3.2 [Uta案。2026-11-01]。今の `LessonEngineTests` の `Summarize` はこれに置き換える |
+| `EffectGroupBuilder` | 効果・条件のグループを定義に組み立てる。`CardCatalog` と `ProduceCatalog` で共用する（`internal`） |
 | `EffectExecutor` | `Op` ごとの `switch` で効果を処理する |
 | `ConditionEvaluator` | 条件の判定（P1・P2） |
 | `TriggerDispatcher` | 同じタイミングの発動を、10章の順（サポートアビリティ → 育成アイテム → 持続効果）で並べて処理する |

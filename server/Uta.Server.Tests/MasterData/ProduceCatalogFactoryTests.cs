@@ -1,4 +1,5 @@
 ﻿using Uta.Server.Infrastructure;
+using Uta.Shared.Domain.Lesson;
 using Uta.Shared.Domain.Produce;
 using Uta.Shared.Domain.Tests.Produce;
 
@@ -17,6 +18,13 @@ public class ProduceCatalogFactoryTests
         Assert.Equal(18, Catalog.GetScenario(4).WeekCount);
         Assert.Equal(6, Catalog.GetScenario(4).RestStartWeek);
         Assert.NotNull(Catalog.GetIdol(1));
+        Assert.Equal(12, Catalog.DrinkIds.Count);
+        Assert.Equal(10, Catalog.ProduceItemIds.Count);
+        Assert.Equal(301, Catalog.GetIdol(1).UniqueItemId);
+        Assert.Equal(5000, Catalog.GetScenario(1).ClearDrinkRatePerTenThousand);
+        Assert.Equal(PersistentTrigger.TurnStart, Catalog.GetProduceItem(2).Trigger);
+        Assert.Equal(2, Catalog.GetProduceItem(2).LimitPerLesson);
+        Assert.True(Catalog.GetProduceItem(2).InExamPool);
     }
 
     [Theory]

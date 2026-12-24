@@ -22,6 +22,8 @@ namespace Uta.Shared.Domain.Produce
         private readonly Dictionary<long, int> examRankParamAll;
         private readonly int scoreBonusA;
         private readonly int[] scoreBonusB;
+        private readonly Dictionary<int, DrinkDefinition> drinks;
+        private readonly Dictionary<int, ProduceItemDefinition> produceItems;
 
         private ProduceCatalog(
             ICardCatalog cards,
@@ -36,7 +38,9 @@ namespace Uta.Shared.Domain.Produce
             int scoreBonusA,
             int[] scoreBonusB,
             IReadOnlyList<EvaluationScoreBandRow> scoreBands,
-            IReadOnlyList<EvaluationRankRow> evaluationRanks)
+            IReadOnlyList<EvaluationRankRow> evaluationRanks,
+            Dictionary<int, DrinkDefinition> drinks,
+            Dictionary<int, ProduceItemDefinition> produceItems)
         {
             Cards = cards;
             this.scenarios = scenarios;
@@ -51,6 +55,10 @@ namespace Uta.Shared.Domain.Produce
             this.scoreBonusB = scoreBonusB;
             EvaluationScoreBands = scoreBands;
             EvaluationRanks = evaluationRanks;
+            this.drinks = drinks;
+            this.produceItems = produceItems;
+            DrinkIds = drinks.Keys.OrderBy(x => x).ToArray();
+            ProduceItemIds = produceItems.Keys.OrderBy(x => x).ToArray();
         }
 
         public ICardCatalog Cards { get; }
@@ -66,6 +74,12 @@ namespace Uta.Shared.Domain.Produce
 
         /// <summary>MinValue の昇順（F から SSPlus）</summary>
         public IReadOnlyList<EvaluationRankRow> EvaluationRanks { get; }
+
+        /// <summary>全ドリンクの ID。昇順</summary>
+        public IReadOnlyList<int> DrinkIds { get; }
+
+        /// <summary>全育成アイテムの ID。昇順</summary>
+        public IReadOnlyList<int> ProduceItemIds { get; }
 
         /// <summary>行から組み立てる。問題があれば InvalidOperationException（メッセージに問題を全部、改行区切りで入れる）。</summary>
         public static ProduceCatalog Create(ProduceMasterRows rows, ICardCatalog cards)
@@ -101,6 +115,16 @@ namespace Uta.Shared.Domain.Produce
         public ExamPatternDefinition GetExamPattern(int examPatternId)
         {
             return examPatterns[examPatternId];
+        }
+
+        public DrinkDefinition GetDrink(int drinkId)
+        {
+            return drinks[drinkId];
+        }
+
+        public ProduceItemDefinition GetProduceItem(int produceItemId)
+        {
+            return produceItems[produceItemId];
         }
 
         /// <summary>OfferRarityWeight の Weight</summary>
@@ -186,10 +210,12 @@ namespace Uta.Shared.Domain.Produce
                 var weightRows = Index(rows.OfferRarityWeights, r => r.Rarity, k => "OfferRarityWeight " + k);
                 var bandRows = Index(rows.EvaluationScoreBands, r => r.Order, k => "EvaluationScoreBand " + k);
                 var rankRows = Index(rows.EvaluationRanks, r => r.Rank, k => "EvaluationRank " + k);
+                var drinkRows = Index(rows.Drinks, r => r.DrinkId, k => "Drink " + k);
+                var itemRows = Index(rows.ProduceItems, r => r.ProduceItemId, k => "ProduceItem " + k);
 
                 var patterns = BuildExamPatterns(patternRows);
                 var scenarios = BuildScenarios(scenarioRows, weekRows, slotRows, optionRows);
-                var idols = BuildIdols(idolRows, recommendRows, patternRows);
+                var idols = BuildIdols(idolRows, recommendRows, patternRows, itemRows);
                 var supports = BuildSupportCards(supportRows, abilityRows, capRows);
                 var maxLevels = BuildMaxLevels(capRows);
                 var commonDeck = BuildCommonDeck(commonRows);
@@ -198,6 +224,9 @@ namespace Uta.Shared.Domain.Produce
                 var scoreBonus = CheckScoreBonus();
                 var bands = BuildBands(bandRows);
                 var ranks = BuildRanks(rankRows);
+                var groups = new EffectGroupBuilder(rows.Effects, rows.Conditions, Problem);
+                var drinks = BuildDrinks(drinkRows, groups);
+                var produceItems = BuildProduceItems(itemRows, groups);
 
                 if (problems.Count > 0)
                 {
@@ -217,7 +246,9 @@ namespace Uta.Shared.Domain.Produce
                     scoreBonus.APerThousand,
                     new[] { scoreBonus.BFirst, scoreBonus.BSecond, scoreBonus.BThird },
                     bands,
-                    ranks);
+                    ranks,
+                    drinks,
+                    produceItems);
             }
 
             private void Problem(string message)
@@ -379,6 +410,11 @@ namespace Uta.Shared.Domain.Produce
                         Problem(name + ": RestStartWeek が 1 未満");
                     }
 
+                    if (scenario.ClearDrinkRatePerTenThousand < 0 || scenario.ClearDrinkRatePerTenThousand > 10000)
+                    {
+                        Problem(name + ": ClearDrinkRatePerTenThousand が 0〜10000 の外");
+                    }
+
                     var weeks = new List<WeekDefinition>();
                     for (var w = 1; w <= scenario.WeekCount; w++)
                     {
@@ -400,7 +436,7 @@ namespace Uta.Shared.Domain.Produce
 
                     result.Add(
                         scenario.ScenarioId,
-                        new ScenarioDefinition(scenario.ScenarioId, scenario.Name, scenario.Difficulty, scenario.WeekCount, scenario.ParamCap, scenario.RetryCount, scenario.RestStartWeek, weeks));
+                        new ScenarioDefinition(scenario.ScenarioId, scenario.Name, scenario.Difficulty, scenario.WeekCount, scenario.ParamCap, scenario.RetryCount, scenario.RestStartWeek, scenario.ClearDrinkRatePerTenThousand, weeks));
                 }
 
                 return result;
@@ -485,7 +521,8 @@ namespace Uta.Shared.Domain.Produce
             private Dictionary<int, IdolDefinition> BuildIdols(
                 Dictionary<int, IdolRow> idolRows,
                 Dictionary<long, IdolRecommendDeckRow> recommendRows,
-                Dictionary<int, ExamPatternRow> patternRows)
+                Dictionary<int, ExamPatternRow> patternRows,
+                Dictionary<int, ProduceItemRow> itemRows)
             {
                 var result = new Dictionary<int, IdolDefinition>();
                 foreach (var idol in idolRows.Values)
@@ -532,6 +569,11 @@ namespace Uta.Shared.Domain.Produce
                         Problem(name + ": UniqueCardId " + idol.UniqueCardId + " がカードにない");
                     }
 
+                    if (!itemRows.ContainsKey(idol.UniqueItemId))
+                    {
+                        Problem(name + ": UniqueItemId " + idol.UniqueItemId + " が育成アイテムにない");
+                    }
+
                     var recommend = new List<int>();
                     for (var o = 1; o <= 3; o++)
                     {
@@ -563,12 +605,98 @@ namespace Uta.Shared.Domain.Produce
                             idol.SecondParam,
                             idol.ThirdParam,
                             idol.UniqueCardId,
+                            idol.UniqueItemId,
                             recommend,
                             new[] { idol.InitialSinging, idol.InitialRhythm, idol.InitialExpression },
                             new[] { idol.BonusSingingPerThousand, idol.BonusRhythmPerThousand, idol.BonusExpressionPerThousand }));
                 }
 
                 return result;
+            }
+
+            private Dictionary<int, DrinkDefinition> BuildDrinks(Dictionary<int, DrinkRow> drinkRows, EffectGroupBuilder groups)
+            {
+                var result = new Dictionary<int, DrinkDefinition>();
+                foreach (var row in drinkRows.Values)
+                {
+                    var name = "Drink " + row.DrinkId;
+                    if (row.Plan == Plan.Nothing)
+                    {
+                        Problem(name + ": Plan が Nothing");
+                    }
+
+                    var effects = groups.BuildEffects(row.EffectGroupId);
+                    if (effects == null)
+                    {
+                        Problem(name + ": 効果を組み立てられない");
+                        continue;
+                    }
+
+                    AddProblems(CardDefinitionValidator.ValidateEffects(effects, name + ": "));
+                    result.Add(row.DrinkId, new DrinkDefinition(row.DrinkId, row.Plan, effects));
+                }
+
+                return result;
+            }
+
+            private Dictionary<int, ProduceItemDefinition> BuildProduceItems(Dictionary<int, ProduceItemRow> itemRows, EffectGroupBuilder groups)
+            {
+                var result = new Dictionary<int, ProduceItemDefinition>();
+                foreach (var row in itemRows.Values)
+                {
+                    var name = "ProduceItem " + row.ProduceItemId;
+                    if (row.Plan == Plan.Nothing)
+                    {
+                        Problem(name + ": Plan が Nothing");
+                    }
+
+                    if (!CardDefinitionValidator.IsPersistentTrigger(row.Trigger))
+                    {
+                        Problem(name + ": トリガーが不正");
+                    }
+
+                    if (row.LimitPerLesson < 0)
+                    {
+                        Problem(name + ": LimitPerLesson が負");
+                    }
+
+                    var conditions = row.ConditionGroupId == 0 ? new ConditionDef[0] : groups.BuildConditions(row.ConditionGroupId);
+                    var effects = groups.BuildEffects(row.EffectGroupId);
+                    if (conditions == null || effects == null)
+                    {
+                        Problem(name + ": 発動条件か効果を組み立てられない");
+                        continue;
+                    }
+
+                    AddProblems(CardDefinitionValidator.ValidateConditions(conditions, name + ": "));
+                    AddProblems(CardDefinitionValidator.ValidateEffects(effects, name + ": "));
+                    foreach (var effect in effects)
+                    {
+                        if (effect.Op == EffectOp.AddPersistent || effect.Op == EffectOp.ScheduleEffect)
+                        {
+                            Problem(name + ": 育成アイテムの効果に " + effect.Op + " は置けない");
+                        }
+
+                        if (row.Trigger == PersistentTrigger.LessonStart && CardDefinitionValidator.IsZoneOp(effect.Op))
+                        {
+                            Problem(name + ": レッスン開始時の効果が " + effect.Op + " でゾーンを操作している");
+                        }
+                    }
+
+                    result.Add(
+                        row.ProduceItemId,
+                        new ProduceItemDefinition(row.ProduceItemId, row.Plan, row.Trigger, conditions, effects, row.LimitPerLesson, row.InExamPool));
+                }
+
+                return result;
+            }
+
+            private void AddProblems(IReadOnlyList<string> messages)
+            {
+                foreach (var message in messages)
+                {
+                    Problem(message);
+                }
             }
 
             // V6

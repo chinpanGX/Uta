@@ -88,7 +88,8 @@ namespace Uta.Shared.Domain.Tests.Lesson
                 s.Shield,
                 s.UsesLeft,
                 s.ParamGained,
-                s.NextGrantOrder);
+                s.NextGrantOrder,
+                s.Items.Select(x => new LessonItem(x.ItemId, x.Trigger, x.Conditions, x.Effects, x.RemainingCount)).ToList());
         }
 
         public static Xoshiro256StarStar NewRandom()

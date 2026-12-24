@@ -44,8 +44,8 @@ public class MasterDataTests
         Assert.Equal(36, Db.CardTable.Count);
         Assert.Equal(72, Db.CardFaceTable.Count);
         Assert.Equal(72, Db.CardCostTable.Count);
-        Assert.Equal(129, Db.EffectTable.Count);
-        Assert.Equal(14, Db.ConditionTable.Count);
+        Assert.Equal(155, Db.EffectTable.Count);
+        Assert.Equal(22, Db.ConditionTable.Count);
     }
 
     [Fact]
@@ -86,16 +86,17 @@ public class MasterDataTests
     }
 
     [Theory]
-    [InlineData(EffectOp.GainParam, 26, 329)]
-    [InlineData(EffectOp.GainParamByImpression, 6, 840)]
+    [InlineData(EffectOp.GainParam, 29, 348)]
+    [InlineData(EffectOp.GainParamByImpression, 8, 990)]
     [InlineData(EffectOp.GainParamByShield, 8, 890)]
     [InlineData(EffectOp.GainParamByMotivation, 2, 270)]
-    [InlineData(EffectOp.AddShield, 24, 98)]
-    [InlineData(EffectOp.AddStatus, 53, 148)]
-    [InlineData(EffectOp.AddCardUses, 2, 2)]
+    [InlineData(EffectOp.AddShield, 29, 125)]
+    [InlineData(EffectOp.RecoverHp, 2, 9)]
+    [InlineData(EffectOp.AddStatus, 64, 170)]
+    [InlineData(EffectOp.AddCardUses, 3, 3)]
     [InlineData(EffectOp.DrawCards, 2, 4)]
     [InlineData(EffectOp.ScaleShield, 2, 100)]
-    [InlineData(EffectOp.AddPersistent, 4, 0)]
+    [InlineData(EffectOp.AddPersistent, 6, 0)]
     public void Effects_CountAndValueSumByOp(EffectOp op, int count, int valueSum)
     {
         var rows = Db.EffectTable.All.Where(x => x.Op == op).ToList();
@@ -197,6 +198,8 @@ public class MasterDataTests
         Assert.Equal(13, Db.EvaluationRankRewardTable.Count);
         Assert.Equal(4, Db.OfferRarityWeightTable.Count);
         Assert.Equal(100, Db.PlayerLevelExpTable.Count);
+        Assert.Equal(12, Db.DrinkTable.Count);
+        Assert.Equal(10, Db.ProduceItemTable.Count);
     }
 
     [Fact]

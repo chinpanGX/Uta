@@ -133,10 +133,123 @@ namespace Uta.Shared.Domain.Tests.Produce
         {
             var rows = TestProduceMaster.LoadRows();
             rows.Scenarios = rows.Scenarios
-                .Select(s => s.ScenarioId == 1 ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, s.ParamCap, s.RetryCount, 0) : s)
+                .Select(s => s.ScenarioId == 1 ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, s.ParamCap, s.RetryCount, 0, s.ClearDrinkRatePerTenThousand) : s)
                 .ToArray();
 
             AssertThrowsContaining(rows, "Scenario 1", "RestStartWeek");
+        }
+
+        [Fact]
+        public void Create_RealMaster_DrinksAndItems()
+        {
+            Assert.Equal(new[] { 1, 2, 3, 4, 101, 102, 103, 104, 201, 202, 203, 204 }, Catalog.DrinkIds.ToArray());
+            Assert.Equal(new[] { 1, 2, 101, 102, 201, 202, 301, 302, 303, 304 }, Catalog.ProduceItemIds.ToArray());
+
+            var cafeMocha = Catalog.GetDrink(104);
+            Assert.Equal(Plan.Sense, cafeMocha.Plan);
+            var persistent = Assert.Single(cafeMocha.Effects);
+            Assert.Equal(EffectOp.AddPersistent, persistent.Op);
+            Assert.Equal(PersistentTrigger.TurnEnd, persistent.Trigger);
+            Assert.Equal(StatusKind.Focus, Assert.Single(persistent.Children).Status);
+
+            var bottle = Catalog.GetProduceItem(2);
+            Assert.Equal(Plan.Free, bottle.Plan);
+            Assert.Equal(PersistentTrigger.TurnStart, bottle.Trigger);
+            Assert.Equal(2, bottle.LimitPerLesson);
+            Assert.True(bottle.InExamPool);
+            var condition = Assert.Single(bottle.Conditions);
+            Assert.Equal(ConditionSubject.HpPercent, condition.Subject);
+            Assert.Equal(Comparator.LessOrEqual, condition.Comparator);
+            Assert.Equal(50, condition.Value);
+
+            Assert.Empty(Catalog.GetProduceItem(1).Conditions);
+            Assert.Equal(new[] { 301, 302, 303, 304 }, new[] { 1, 2, 3, 4 }.Select(x => Catalog.GetIdol(x).UniqueItemId).ToArray());
+            Assert.All(new[] { 1, 2, 3, 4 }, x => Assert.Equal(5000, Catalog.GetScenario(x).ClearDrinkRatePerTenThousand));
+        }
+
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(10001)]
+        public void Create_ClearDrinkRateOutOfRange_Throws(int rate)
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.Scenarios = rows.Scenarios
+                .Select(s => s.ScenarioId == 1 ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, s.ParamCap, s.RetryCount, s.RestStartWeek, rate) : s)
+                .ToArray();
+
+            AssertThrowsContaining(rows, "Scenario 1", "ClearDrinkRatePerTenThousand");
+        }
+
+        [Fact]
+        public void Create_UnknownUniqueItem_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.ProduceItems = rows.ProduceItems.Where(x => x.ProduceItemId != 301).ToList();
+
+            AssertThrowsContaining(rows, "Idol 1", "UniqueItemId");
+        }
+
+        [Theory]
+        [InlineData(EffectOp.ScheduleEffect, "未対応の効果")]
+        [InlineData(EffectOp.CreateCard, "未対応の効果")]
+        public void Create_DrinkWithUnsupportedOp_Throws(EffectOp op, string word)
+        {
+            var rows = TestProduceMaster.LoadRows();
+            AddEffect(rows, 900001, op, PersistentTrigger.Nothing, 0);
+            rows.Drinks = rows.Drinks.Concat(new[] { new DrinkRow(900, Plan.Free, 900001) }).ToList();
+
+            AssertThrowsContaining(rows, "Drink 900", word);
+        }
+
+        [Fact]
+        public void Create_DrinkWithMissingEffectGroup_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.Drinks = rows.Drinks.Concat(new[] { new DrinkRow(900, Plan.Free, 900001) }).ToList();
+
+            AssertThrowsContaining(rows, "Drink 900", "効果グループ 900001 がない");
+        }
+
+        [Fact]
+        public void Create_ItemWithPersistent_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            AddEffect(rows, 900001, EffectOp.AddPersistent, PersistentTrigger.TurnEnd, 500021);
+            AddItem(rows, PersistentTrigger.TurnEnd, 0);
+
+            AssertThrowsContaining(rows, "ProduceItem 900", "AddPersistent は置けない");
+        }
+
+        [Fact]
+        public void Create_LessonStartItemDrawsCards_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            AddEffect(rows, 900001, EffectOp.DrawCards, PersistentTrigger.Nothing, 0);
+            AddItem(rows, PersistentTrigger.LessonStart, 0);
+
+            AssertThrowsContaining(rows, "ProduceItem 900", "ゾーンを操作");
+        }
+
+        [Theory]
+        [InlineData(PersistentTrigger.Nothing)]
+        [InlineData(PersistentTrigger.EveryNTurns)]
+        public void Create_ItemWithInvalidTrigger_Throws(PersistentTrigger trigger)
+        {
+            var rows = TestProduceMaster.LoadRows();
+            AddEffect(rows, 900001, EffectOp.AddShield, PersistentTrigger.Nothing, 0);
+            AddItem(rows, trigger, 0);
+
+            AssertThrowsContaining(rows, "ProduceItem 900", "トリガーが不正");
+        }
+
+        [Fact]
+        public void Create_ItemWithMissingConditionGroup_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            AddEffect(rows, 900001, EffectOp.AddShield, PersistentTrigger.Nothing, 0);
+            AddItem(rows, PersistentTrigger.TurnEnd, 900001);
+
+            AssertThrowsContaining(rows, "ProduceItem 900", "条件グループ 900001 がない");
         }
 
         [Fact]
@@ -232,13 +345,28 @@ namespace Uta.Shared.Domain.Tests.Produce
             rows.WeekActionSlots = rows.WeekActionSlots.Concat(new[] { new WeekActionSlotRow(2, 2, 3, ActionKind.Outing) }).ToList();
         }
 
+        private static void AddEffect(ProduceMasterRows rows, int groupId, EffectOp op, PersistentTrigger trigger, int refEffectGroupId)
+        {
+            rows.Effects = rows.Effects
+                .Concat(new[] { new EffectRow(groupId, 1, op, StatusKind.Nothing, trigger, 1, 0, 0, 0, 0, refEffectGroupId, 0) })
+                .ToList();
+        }
+
+        // 効果のグループは 900001
+        private static void AddItem(ProduceMasterRows rows, PersistentTrigger trigger, int conditionGroupId)
+        {
+            rows.ProduceItems = rows.ProduceItems
+                .Concat(new[] { new ProduceItemRow(900, Plan.Free, trigger, conditionGroupId, 900001, 0, true) })
+                .ToList();
+        }
+
         private static IdolRow WithIdol(IdolRow x, ParamKind? secondParam = null, int? uniqueCardId = null)
         {
             return new IdolRow(
                 x.IdolId, x.Name, x.Rarity, x.Plan, x.Recommend, x.MaxHp,
                 x.InitialSinging, x.InitialRhythm, x.InitialExpression,
                 x.BonusSingingPerThousand, x.BonusRhythmPerThousand, x.BonusExpressionPerThousand,
-                x.ExamPatternId, x.FirstParam, secondParam ?? x.SecondParam, x.ThirdParam, uniqueCardId ?? x.UniqueCardId);
+                x.ExamPatternId, x.FirstParam, secondParam ?? x.SecondParam, x.ThirdParam, uniqueCardId ?? x.UniqueCardId, x.UniqueItemId);
         }
     }
 }

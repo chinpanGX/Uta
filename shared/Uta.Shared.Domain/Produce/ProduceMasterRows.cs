@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Uta.Shared.Domain.Lesson;
 
 namespace Uta.Shared.Domain.Produce
 {
@@ -24,5 +25,14 @@ namespace Uta.Shared.Domain.Produce
         public IReadOnlyList<SupportAbilityRow> SupportAbilities { get; set; } = new SupportAbilityRow[0];
         public IReadOnlyList<SupportLevelCapRow> SupportLevelCaps { get; set; } = new SupportLevelCapRow[0];
         public IReadOnlyList<CommonDeckCardRow> CommonDeckCards { get; set; } = new CommonDeckCardRow[0];
+
+        /// <summary>CardCatalog.Create に渡すものと同じ行（ドリンク・育成アイテムの効果を引くため）</summary>
+        public IReadOnlyList<EffectRow> Effects { get; set; } = new EffectRow[0];
+
+        /// <summary>CardCatalog.Create に渡すものと同じ行</summary>
+        public IReadOnlyList<ConditionRow> Conditions { get; set; } = new ConditionRow[0];
+
+        public IReadOnlyList<DrinkRow> Drinks { get; set; } = new DrinkRow[0];
+        public IReadOnlyList<ProduceItemRow> ProduceItems { get; set; } = new ProduceItemRow[0];
     }
 }
