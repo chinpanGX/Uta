@@ -1,6 +1,6 @@
 ---
 title: 実装計画: ドリンク・育成アイテム 2/3 プロデュースのエンジンとサーバー
-status: draft
+status: ready
 updated: 2026-12-24
 spec: ../wiki/systems/produce.md, ../wiki/systems/lesson-card.md
 ---
@@ -27,9 +27,11 @@ spec: ../wiki/systems/produce.md, ../wiki/systems/lesson-card.md
     - 呼び出しの形だけを直すもの: `ProduceSnapshotTests`・`ProduceStateSerializerTests`（渡すカタログを `ProduceCatalog` にする。`ProduceSnapshotTests` は `CardId` を `OriginId` にする）、`ProduceMapperTests` と偽の `TestProduce`・`FakeProduceService`（DTO の引数と `DiscardDrinkAsync` を足す）
 13. **`EffectGroupBuilder` を `EffectGroupFactory` に改名する。** [naming.md](../wiki/architecture/naming.md) 7章の「組み立て = `<名詞>Factory`」に合わせる（タスク 5）
 14. **`ProduceStateResponse` の新しい 3 項目をキー 18〜20 に入れ、`Common` を 18 → 21 に動かす**（2026-12-24。ユーザーの判断）。`Common` はコンストラクターの引数に無いので、その後ろに引数を足すとビルドが `MsgPack007` で落ちる。lesson-phases.md 6.4 の「どれもキーの末尾に足す」も直す（3.12）
-15. **プロデュースが終わったとき、残ったドリンクを状態から消さない**（2026-12-24。ユーザーの判断）。最後の所持を、保存した状態から調べられるようにするため。次のプロデュースには持ち越さない。終わったときの応答の `DrinkMasterIds` にも残るので、3 本目の結果の画面では並べない
-16. **この計画と実装を 1 つの PR にする**（2026-12-24。ユーザーの判断）。ブランチは `claude/drink-item-produce`。計画が `main` にないので `gate` は不合格になる。lesson-card.md（ゲームの仕様）も直すので `needs-human` も付く。自動マージは予約しない。ユーザーが確かめてマージする
-17. **3 本目が入るまで、クライアントは局面 `DrinkOrganize` で先へ進めない。** 「この局面の画面は準備中です」と出て、ホームへ戻る。ドリンクを 3 つ持って 4 つ目を得ると起きる。lesson-phases.md 6.6 のとおりで、対応は足さない
+15. **プロデュースが終わったとき、残ったドリンクを状態から消さない**（2026-12-24。ユーザーの判断）。最後の所持を、保存した状態から調べられるようにするため。次のプロデュースには持ち越さない。終わったときの応答の `DrinkMasterIds` にも残るので、3 本目の結果の画面では並べない。produce.md 3.6 の「残ったドリンクは無くなる」も、この判断に合わせて直す（3.12）
+16. **この計画と実装を 1 つの PR にする**（2026-12-24。ユーザーの判断）。ブランチは `claude/drink-item-produce`。計画が `main` にないので `gate` は不合格になる。lesson-card.md と produce.md（ゲームの仕様）も直すので `needs-human` も付く。自動マージは予約しない。ユーザーが確かめてマージする
+17. **3 本目が入るまで、クライアントは局面 `DrinkOrganize` で先へ進めない。** 「この局面の画面は準備中です」と出て、ホームへ戻る。ドリンクを 3 つ持って 4 つ目を得ると起きる。lesson-phases.md 6.6 のとおりで、対応は足さない。ドリンクの入手と育成アイテムの発動も、3 本目まで画面に出ない。screen-design.md の「支給は値が変わらないので結果を出さない」（2 か所）は 3 本目で直す
+18. **3章の差分は `git diff` の形で書く。** `#` の行はファイルのパス。行番号は、前のタスクまでを当てた後のもの。文脈が合わなければ、行番号ではなく前後の行で場所を決める。`.cs` の 1 行目にある BOM は、差分に書いていない
+19. **レビューの後に、`ExamBackup.Drinks` の復元の検査とそのテストを足した**（3.1 の `ProduceSnapshot.cs` と 3.3）。足した後のタスク 1 を試しに当て、ビルドの警告 0、`Uta.Shared.Domain.Tests` 573 件、`Uta.Server.Tests` 328 件の通過を確かめた。タスク 2 以降は、足した後には回し直していない
 
 ## ユーザーの確認が要ること
 
@@ -70,13 +72,13 @@ client/uta/Assets/Tests/EditMode/Fakes/**
 
 ### 0.3 止まる条件
 
-`lesson-card.md` を直すので、PR は必ず人に返る（決めたこと 16）。それ以外の条件は次のとおり。
+`lesson-card.md` と `produce.md` を直すので、PR は必ず人に返る（決めたこと 16）。それ以外の条件は次のとおり。
 
 ```gate-stop
 - 仕様・ADR と食い違った、仕様に書いていない挙動を決める必要が出た
 - テストを消す・緩める・スキップする、許容値を緩めたくなった
 - 決めたこと 12 の 2 行のほかに、既存のテストの期待値を変える必要が出た
-- 変更してよい範囲（0.2）の外を変える必要が出た
+- 変更してよい範囲（0.2。この計画のファイルと 0.4 のページは含む）の外を変える必要が出た
 - 受け入れ条件（0.1）が、直しても通らない
 ```
 
@@ -84,6 +86,7 @@ client/uta/Assets/Tests/EditMode/Fakes/**
 
 ```gate-wiki
 uta_docs/wiki/systems/lesson-card.md
+uta_docs/wiki/systems/produce.md
 uta_docs/wiki/architecture/lesson-phases.md
 uta_docs/wiki/architecture/lesson-domain-types.md
 uta_docs/wiki/architecture/produce-domain.md
@@ -119,7 +122,7 @@ uta_docs/wiki/architecture/server/produce-server.md
 | 改名 | `shared/Uta.Shared.Domain/Lesson/EffectGroupBuilder.cs` → `EffectGroupFactory.cs`（`.meta` も） | 3.11 | 5 |
 | 変更 | `shared/Uta.Shared.Domain/Lesson/CardCatalog.cs`、`shared/Uta.Shared.Domain/Produce/ProduceCatalog.cs` | 3.11 | 5 |
 | 作成（生成） | `shared/Uta.Shared.Contracts/Produce/DiscardDrinkRequest.cs.meta` | Unity が作る | 6 |
-| 変更 | 0.4 の wiki 6 ページ | 3.12 | 6 |
+| 変更 | 0.4 の wiki 7 ページ | 3.12 | 6 |
 
 ## 3. 型とシグネチャ
 
@@ -130,7 +133,7 @@ uta_docs/wiki/architecture/server/produce-server.md
 - 足す enum の値: `ProducePhase.DrinkOrganize = 7`、`PersistentOriginKind { Nothing = 0, Card = 1, Drink = 2 }`
 - `ProduceState` に足す: `Drinks`（添字が枠番号）、`PendingDrinkId`（無ければ 0）、`ProduceItems`（入手順）
 - 持続効果の由来は、参照の一致で探す。順はカードの面 → ドリンク。見つからなければ `InvalidOperationException`
-- 復元のとき、カタログに無い ID・由来の種類が不正なら `ArgumentException`
+- 復元のとき、カタログに無い ID（`ExamBackup.Drinks` を含む）・由来の種類が不正なら `ArgumentException`
 
 ```diff
 # shared/Uta.Shared.Domain/Produce/LessonSnapshot.cs
@@ -507,7 +510,7 @@ uta_docs/wiki/architecture/server/produce-server.md
 +            LessonSnapshot.RequireNotNull(ProduceItems, nameof(ProduceItems));
              LessonSnapshot.RequireNotNull(Operations, nameof(Operations));
              LessonSnapshot.RequireNoNullElement(SupportCards, nameof(SupportCards));
-@@ -234,13 +244,30 @@ namespace Uta.Shared.Domain.Produce
+@@ -234,13 +244,36 @@ namespace Uta.Shared.Domain.Produce
              state.SetClassOptionParams(ClassOptionParams);
              state.SetOfferCards(OfferCards);
 +            foreach (var id in Drinks)
@@ -536,6 +539,12 @@ uta_docs/wiki/architecture/server/produce-server.md
  
              if (ExamBackup != null)
              {
++                LessonSnapshot.RequireNotNull(ExamBackup.Drinks, nameof(ExamBackup) + "." + nameof(ExamBackup.Drinks));
++                foreach (var id in ExamBackup.Drinks)
++                {
++                    LessonSnapshot.RequireId(catalog.DrinkIds, id, nameof(ExamBackup) + "." + nameof(ExamBackup.Drinks));
++                }
++
 -                state.ExamBackup = new ExamBackup(ExamBackup.Parameters, ExamBackup.Hp, LessonSnapshot.ToInstances(ExamBackup.Deck), ExamBackup.NextInstanceId);
 +                state.ExamBackup = new ExamBackup(ExamBackup.Parameters, ExamBackup.Hp, LessonSnapshot.ToInstances(ExamBackup.Deck), ExamBackup.NextInstanceId, ExamBackup.Drinks);
              }
@@ -953,7 +962,7 @@ uta_docs/wiki/architecture/server/produce-server.md
 +            var effects = catalog.Cards.Get(cardId).Base.Effects;
              var index = -1;
              for (var i = 0; i < effects.Count; i++)
-@@ -363,10 +363,102 @@ namespace Uta.Shared.Domain.Tests.Produce
+@@ -363,10 +363,106 @@ namespace Uta.Shared.Domain.Tests.Produce
          {
              var (catalog, _, snapshot) = PersistentSnapshotSource();
 -            var noEnhanced = catalog.CardIds.First(id => catalog.Get(id).Enhanced == null);
@@ -1043,6 +1052,10 @@ uta_docs/wiki/architecture/server/produce-server.md
 +            var (catalog, _, lesson) = PersistentSnapshotSource();
 +            lesson.Items = new[] { new LessonItemSnapshot { ItemId = 999, RemainingCount = 1 } };
 +            Assert.Throws<ArgumentException>(() => lesson.ToState(catalog));
++
++            var backup = StartSnapshot();
++            backup.ExamBackup = new ExamBackupSnapshot { Parameters = new int[3], Hp = 1, NextInstanceId = 1, Drinks = new[] { 999 } };
++            Assert.Throws<ArgumentException>(() => backup.ToState(Catalog));
 +        }
 +
 +        [Theory]
@@ -2517,13 +2530,14 @@ namespace Uta.Shared.Domain.Tests.Produce
 | ページ | 直すこと |
 |---|---|
 | `systems/lesson-card.md` | 10章の「ドリンク使用は、P2…」の項目の「。実装はまだ]」を「]」にする。実装メモの末尾に、日付と「ドリンクと育成アイテムを実装した（この計画へのリンク）。クライアントの画面はまだ」の項目を足す |
-| `architecture/lesson-phases.md` | 6章の冒頭の「[決定。2026-12-19。6.1 と 6.2 は実装済み。…ほかの実装はまだ。」を「[決定。2026-12-19。6.1〜6.4 は実装済み（1 本目とこの計画へのリンク）。6.5 の実装はまだ。」にする。6.4 の「DTO」の「どれもキーの末尾に足す」を「`LessonDto` はキーの末尾に足す。`ProduceStateResponse` は 18〜20 に入れ、`Common` を最後の 21 に動かす（`Common` はコンストラクターの引数に無く、その後ろに引数を足せないため）」にする |
+| `systems/produce.md` | 3.6「使う」の「プロデュースが終わったとき、残ったドリンクは無くなる(次のプロデュースへ持ち越さない)」を「プロデュースが終わったとき、残ったドリンクは次のプロデュースへ持ち越さない。終わったときの状態には、最後の所持として残す(2026-12-24)」にする |
+| `architecture/lesson-phases.md` | 6章の冒頭の「[決定。2026-12-19。6.1 と 6.2 は実装済み。…ほかの実装はまだ。」を「[決定。2026-12-19。6.1〜6.4 は実装済み（1 本目とこの計画へのリンク）。6.5 の実装はまだ。」にする。6.4 の「DTO」の「どれもキーの末尾に足す」を「`LessonDto` はキーの末尾に足す。`ProduceStateResponse` は 18〜20 に入れ、`Common` を最後の 21 に動かす（`Common` はコンストラクターの引数に無く、その後ろに引数を足せないため）」にする。6.4 の「バージョン」の「(`RuleVersion`)を「今の値 + 1」(今は 4)に上げる」を「(`RuleVersion`)を 4 → 5 に上げた」にする。6.6 の PlayMode の「通る見込み(推測。…)」を、タスク 6 で回した結果（日付と件数）に替える。6.6 の「実装したら直すページ」の項目に「api-design.md 1.3 の表は、クライアントが `DiscardDrinkAsync` を呼ぶ (3) で直す」を足す |
 | `architecture/lesson-domain-types.md` | 5章の表の `EffectGroupBuilder` を `EffectGroupFactory` にする |
-| `architecture/produce-domain.md` | 4章の「ドリンク・育成アイテム」の見出しから「実装はまだ。」を消す。5章の「MVP で受ける操作」の項目の「（2026-12-19。実装はまだ）」を「（2026-12-19。実装済み）」にし、次の項目の「（MVP の後）」を消す。6章の「上の表は MVP で持つもの」の項目の「（2026-12-19。実装はまだ）」を「（2026-12-19。実装済み）」にする |
-| 同じページの 6.1 | 「次の 10 個」を「次の 11 個」にする。表に `LessonItemSnapshot`（`ItemId`、`RemainingCount`）の行を足す。`ExamBackupSnapshot` に `Drinks`（`int[]`）を足す。`PersistentSnapshot` の `CardId` を `OriginKind`（`PersistentOriginKind`）・`OriginId` に替え、「中身は由来の定義（カードの面、またはドリンク）の `Effects[EffectIndex]` から復元する」にする。`LessonSnapshot` の `LessonEnhanced` の後に `Items`（`LessonItemSnapshot[]`、入手順）を足す。`ProduceSnapshot` の `OfferCards` の後に `Drinks`（`int[]`）・`PendingDrinkId`・`ProduceItems`（`int[]`）を足す。「作成と復元」と「持続効果の由来の見つけ方」の `ICardCatalog` を `ProduceCatalog` にし、探す順に「カードの面 → ドリンク」を書く |
-| 同じページの 8章・実装メモ | IF のコードに `DiscardDrinkAsync(DiscardDrinkRequest request)` を足し、「MVP では宣言しない」の並びから `DiscardDrinkAsync` を消す。`DiscardDrinkRequest` の「（MVP の後）」を消す。`Phase` の値の並びに `DrinkOrganize` を足す。`ProduceStateResponse` の表に `DrinkMasterIds`（`int[]`、枠の順）・`PendingDrinkMasterId`（`int`、無ければ 0）・`ProduceItemMasterIds`（`int[]`、入手順）の行を足す。実装メモの「`Apply` は、レッスン・試験の…」の「（手札にない・使用数なし・条件を満たさない・ドリンク）」の「ドリンク」を「ドリンクの枠番号が範囲の外」にする |
+| `architecture/produce-domain.md` | 3章の表の `Week` の「クリア報酬のドリンク」を「支給とクリア報酬のドリンク、中間試験の合格の育成アイテム」にする。4章の「ドリンク・育成アイテム」の見出しから「実装はまだ。」を消す。5章の「MVP で受ける操作」の項目の「(2026-12-19。実装はまだ)」を「(2026-12-19。実装済み)」にし、同じ項目の「相談中・ドリンクの整理・ドリンクを使う / 捨てるは MVP の後」を「相談中は MVP の後」にする。次の項目の「(MVP の後)」を消す。6章の「上の表は MVP で持つもの」の項目の「(2026-12-19。実装はまだ)」を「(2026-12-19。実装済み)」にする |
+| 同じページの 6.1 | 「次の 10 個」を「次の 11 個」にする。表に `LessonItemSnapshot`（`ItemId`、`RemainingCount`）の行を足す。`ExamBackupSnapshot` に `Drinks`（`int[]`）を足す。`PersistentSnapshot` の `CardId` を `OriginKind`（`PersistentOriginKind`）・`OriginId` に替え、「中身は由来の定義（カードの面、またはドリンク）の `Effects[EffectIndex]` から復元する」にする。`Enhanced` の説明に「ドリンクでは偽」を足し、`EffectIndex` の「その面の」を「由来の定義の」にする。`LessonSnapshot` の `LessonEnhanced` の後に `Items`（`LessonItemSnapshot[]`、入手順）を足す。`ProduceSnapshot` の `OfferCards` の後に `Drinks`（`int[]`）・`PendingDrinkId`・`ProduceItems`（`int[]`）を足す。「作成と復元」の `ICardCatalog` を `ProduceCatalog` にする（引数の名前は `catalog`）。「持続効果の由来の見つけ方」は、「カード定義の」を「カードかドリンクの定義の」に、「カード ID の昇順に、通常版 → 強化版の順で面を見て」を「カード ID の昇順に通常版 → 強化版の順で面を見て、次にドリンク ID の昇順にドリンクを見て」に、`(CardId, Enhanced, EffectIndex)` を `(OriginKind, OriginId, Enhanced, EffectIndex)` にする |
+| 同じページの 8章・実装メモ | 状態の表の `Lesson` の中身に「育成アイテムの残り回数」を足す。IF のコードに `DiscardDrinkAsync(DiscardDrinkRequest request)` を足し、「MVP では宣言しない」の並びから `DiscardDrinkAsync` を消す。`DiscardDrinkRequest` の「(MVP の後)」を消す。`Phase` の値の並びに `DrinkOrganize` を足す。`ProduceStateResponse` の表に `DrinkMasterIds`（`int[]`、枠の順）・`PendingDrinkMasterId`（`int`、無ければ 0）・`ProduceItemMasterIds`（`int[]`、入手順）の行を足す。実装メモの「`Apply` は、レッスン・試験の…」の拒否の並びから「・ドリンク」を消し、その文の後に「ドリンクの枠番号が範囲の外のときも、`ProduceEngine` が `InvalidArgument` を返す」を足す |
 | `architecture/api-design.md` | 1章の「MVP で作らない RPC」の並びから `DiscardDrinkAsync` を消す。1.2 の後の「`StartAsync`・操作の 4 つ」を「操作の 5 つ」にする。1.3 の表の「操作の 4 つ（…・レッスンの行動）」の行は、クライアントがまだ呼ばないので変えない |
-| `architecture/server/produce-server.md` | 3章の「バージョンの定数」を `StateVersion = 2`・`RuleVersion = 5` にし、履歴の並びに「ドリンク・育成アイテムを足したときに 4 → 5（`StateVersion` は 1 → 2）」を足す。「10 個の型」を「11 個の型」にし、「2026-12-24 に足した項目は、Blob では末尾に置く（既存のキーを動かさないため）」を足す。5章の見出し「操作の RPC」の並びに `DiscardDrinkAsync` を足す。6章の Request の表に `DiscardDrinkRequest`（`OperationNumber`、`SlotIndex`）の行を足す。`ProduceStateResponse` の `Result` の後に 3 項目を足し、`CardChoiceMasterIds` に「`Phase` が `CardOffer` のときだけ」を足す。`LessonDto` の末尾に `ProduceItemRemainingCounts`（`int[]`、`ProduceItemMasterIds` と同じ順、-1 は制限なし、キー 20）を足す |
+| `architecture/server/produce-server.md` | 3章の「バージョンの定数」を `StateVersion = 2`・`RuleVersion = 5` にし、履歴の並びに「ドリンク・育成アイテムを足したときに 4 → 5（`StateVersion` は 1 → 2）」を足す。「10 個の型」を「11 個の型」にし、「2026-12-24 に足した項目は、Blob では末尾に置く（既存のキーを動かさないため）」を足す。5章の見出し「操作の RPC」の並びに `DiscardDrinkAsync` を足す。6章の Request の表に `DiscardDrinkRequest`（`OperationNumber`、`SlotIndex`）の行を足す。`ProduceStateResponse` の `Result` の後に 3 項目を足し、`CardChoiceMasterIds` に「`Phase` が `CardOffer` のときだけ」を足す。`LessonDto` の末尾に `ProduceItemRemainingCounts`（`int[]`、`ProduceItemMasterIds` と同じ順、-1 は制限なし、キー 20）を足す。`UsableHand` の「Key は末尾の 19」を「Key は 19」にする。実装メモの「スナップショットの置き場」の「`From` に渡すカードのカタログは、エンジンの `ProduceCatalog.Cards` と同じインスタンス」を「`From` に渡すカタログは、エンジンの `ProduceCatalog` と同じインスタンス」にする |
 
 ## 4. タスク
 
@@ -2537,6 +2551,8 @@ namespace Uta.Shared.Domain.Tests.Produce
 
 境界の扱い: ドリンクと育成アイテムが 0 個なら空の配列を保存する。4 つ目が無ければ 0。残り回数 0 と -1 は、そのまま往復させる。`ProduceSnapshot.From` に渡すカタログは、エンジンに渡したものと同じインスタンスにする。
 
+確かめ方: 5.1 のタスク 1 の行。
+
 ### タスク 2: 育成アイテムを持たせて発動させる
 
 参照: 3.4・3.5。
@@ -2546,6 +2562,8 @@ namespace Uta.Shared.Domain.Tests.Produce
 
 境界の扱い: 候補が 0 なら、乱数を引かずに得ない。残り回数は、レッスン・試験・再挑戦のたびに上限へ戻る。`LimitPerLesson` が 0 なら -1 を渡す。
 
+確かめ方: 5.1 のタスク 2 の行。
+
 ### タスク 3: DTO と RPC を足す
 
 参照: 3.6・3.7。DTO の引数を変えると、サーバー・クライアントのテストが同時にビルドで落ちるので、1 タスクにまとめる。
@@ -2554,6 +2572,8 @@ namespace Uta.Shared.Domain.Tests.Produce
 2. 3.7 のファイルを作り、差分を当てる
 
 境界の扱い: 進行中のセッションが無い応答は、配列を空、4 つ目を 0 にする。`CardChoiceMasterIds` は、局面が `CardOffer` でなければ空にする。この時点の `DiscardDrinkAsync` は、エンジンが受けないので `PRODUCE_INVALID_ARGUMENT` を返す。
+
+確かめ方: 5.1 のタスク 3 の行。
 
 ### タスク 4: ドリンクを得る・使う・捨てる
 
@@ -2577,6 +2597,8 @@ namespace Uta.Shared.Domain.Tests.Produce
 
 テストが落ちたら、期待値を変えずに止まって報告する。
 
+確かめ方: 5.1 のタスク 4 の行（「4・5」）。
+
 ### タスク 5: `EffectGroupBuilder` を改名する
 
 参照: 3.11。
@@ -2585,6 +2607,8 @@ namespace Uta.Shared.Domain.Tests.Produce
 2. 3.11 の差分を当てる
 
 境界の扱い: 動きは変えない。`.meta` の GUID を変えない。
+
+確かめ方: 5.1 のタスク 5 の行（「4・5」）。
 
 ### タスク 6: Unity の確認と wiki
 
@@ -2595,6 +2619,8 @@ namespace Uta.Shared.Domain.Tests.Produce
 3. ローカルのサーバーを、この変更のコードで起動する。手順は [unity7-evaluation.md](../wiki/architecture/unity7-evaluation.md) 4章
 4. PlayMode のテストを全件回し、サーバーを止める
 5. 3.12 のとおり wiki を直す
+
+確かめ方: 5.1 のタスク 6 の行。
 
 ## 5. 動作検証
 
