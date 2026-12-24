@@ -27,7 +27,13 @@ public static class CardCatalogFactory
         var costs = db.CardCostTable.All
             .Select(x => new CardCostRow(x.CardId, (CardFaceKind)(int)x.Face, x.Order, (CostKind)(int)x.Kind, x.Value))
             .ToList();
-        var effects = db.EffectTable.All
+        return CardCatalog.Create(cards, faces, costs, CreateEffectRows(db), CreateConditionRows(db));
+    }
+
+    /// <summary>カードと、プロデュースのドリンク・育成アイテムで同じ行を使う。</summary>
+    internal static IReadOnlyList<EffectRow> CreateEffectRows(Uta.MasterData.MemoryDatabase db)
+    {
+        return db.EffectTable.All
             .Select(x => new EffectRow(
                 x.EffectGroupId,
                 x.Order,
@@ -42,7 +48,11 @@ public static class CardCatalogFactory
                 x.RefEffectGroupId,
                 x.RefCardId))
             .ToList();
-        var conditions = db.ConditionTable.All
+    }
+
+    internal static IReadOnlyList<ConditionRow> CreateConditionRows(Uta.MasterData.MemoryDatabase db)
+    {
+        return db.ConditionTable.All
             .Select(x => new ConditionRow(
                 x.ConditionGroupId,
                 x.Order,
@@ -50,6 +60,5 @@ public static class CardCatalogFactory
                 (Comparator)(int)x.Comparator,
                 x.Value))
             .ToList();
-        return CardCatalog.Create(cards, faces, costs, effects, conditions);
     }
 }

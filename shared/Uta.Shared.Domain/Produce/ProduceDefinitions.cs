@@ -79,6 +79,7 @@ namespace Uta.Shared.Domain.Produce
             int paramCap,
             int retryCount,
             int restStartWeek,
+            int clearDrinkRatePerTenThousand,
             IReadOnlyList<WeekDefinition> weeks)
         {
             ScenarioId = scenarioId;
@@ -88,6 +89,7 @@ namespace Uta.Shared.Domain.Produce
             ParamCap = paramCap;
             RetryCount = retryCount;
             RestStartWeek = restStartWeek;
+            ClearDrinkRatePerTenThousand = clearDrinkRatePerTenThousand;
             Weeks = weeks;
         }
 
@@ -100,6 +102,9 @@ namespace Uta.Shared.Domain.Produce
 
         /// <summary>休むを選べる最初の週。1 なら制限なし（produce.md 3.2.2）</summary>
         public int RestStartWeek { get; }
+
+        /// <summary>レッスンのクリア報酬でドリンクが出る率（万分率。produce.md 3.6）</summary>
+        public int ClearDrinkRatePerTenThousand { get; }
 
         /// <summary>週 1 から</summary>
         public IReadOnlyList<WeekDefinition> Weeks { get; }
@@ -168,6 +173,7 @@ namespace Uta.Shared.Domain.Produce
             ParamKind secondParam,
             ParamKind thirdParam,
             int uniqueCardId,
+            int uniqueItemId,
             IReadOnlyList<int> recommendCardIds,
             int[] initialParams,
             int[] bonusPerThousand)
@@ -183,6 +189,7 @@ namespace Uta.Shared.Domain.Produce
             SecondParam = secondParam;
             ThirdParam = thirdParam;
             UniqueCardId = uniqueCardId;
+            UniqueItemId = uniqueItemId;
             RecommendCardIds = recommendCardIds;
             this.initialParams = initialParams;
             this.bonusPerThousand = bonusPerThousand;
@@ -199,6 +206,9 @@ namespace Uta.Shared.Domain.Produce
         public ParamKind SecondParam { get; }
         public ParamKind ThirdParam { get; }
         public int UniqueCardId { get; }
+
+        /// <summary>固有育成アイテム</summary>
+        public int UniqueItemId { get; }
 
         /// <summary>おすすめデッキ。Order の昇順</summary>
         public IReadOnlyList<int> RecommendCardIds { get; }
@@ -281,5 +291,63 @@ namespace Uta.Shared.Domain.Produce
 
         /// <summary>同じレアの SupportLevelCap の LimitBreak = 4 の MaxLevel</summary>
         public int MaxLevelAtFullLimitBreak { get; }
+    }
+
+    /// <summary>ドリンク（produce.md 3.6）。</summary>
+    public sealed class DrinkDefinition
+    {
+        internal DrinkDefinition(int drinkId, Plan plan, IReadOnlyList<EffectDef> effects)
+        {
+            DrinkId = drinkId;
+            Plan = plan;
+            Effects = effects;
+        }
+
+        public int DrinkId { get; }
+
+        /// <summary>Free は全プラン共通</summary>
+        public Plan Plan { get; }
+
+        public IReadOnlyList<EffectDef> Effects { get; }
+    }
+
+    /// <summary>育成アイテム（produce.md 3.7）。</summary>
+    public sealed class ProduceItemDefinition
+    {
+        internal ProduceItemDefinition(
+            int produceItemId,
+            Plan plan,
+            PersistentTrigger trigger,
+            IReadOnlyList<ConditionDef> conditions,
+            IReadOnlyList<EffectDef> effects,
+            int limitPerLesson,
+            bool inExamPool)
+        {
+            ProduceItemId = produceItemId;
+            Plan = plan;
+            Trigger = trigger;
+            Conditions = conditions;
+            Effects = effects;
+            LimitPerLesson = limitPerLesson;
+            InExamPool = inExamPool;
+        }
+
+        public int ProduceItemId { get; }
+
+        /// <summary>Free は全プラン共通</summary>
+        public Plan Plan { get; }
+
+        public PersistentTrigger Trigger { get; }
+
+        /// <summary>発動条件。空なら条件なし</summary>
+        public IReadOnlyList<ConditionDef> Conditions { get; }
+
+        public IReadOnlyList<EffectDef> Effects { get; }
+
+        /// <summary>レッスン内で発動できる回数。0 は制限なし</summary>
+        public int LimitPerLesson { get; }
+
+        /// <summary>中間試験の合格の抽選に入るか。固有育成アイテムは偽</summary>
+        public bool InExamPool { get; }
     }
 }

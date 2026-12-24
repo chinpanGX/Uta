@@ -21,7 +21,7 @@ namespace Uta.Shared.Domain.Tests.Produce
             return new ProduceMasterRows
             {
                 Scenarios = Read(dir, "scenario", c => new ScenarioRow(
-                    Int(c, 0), c[1], Enum<Difficulty>(c, 2), Int(c, 3), Int(c, 4), Int(c, 5), Int(c, 6))),
+                    Int(c, 0), c[1], Enum<Difficulty>(c, 2), Int(c, 3), Int(c, 4), Int(c, 5), Int(c, 6), Int(c, 7))),
                 ScenarioWeeks = Read(dir, "scenarioWeek", c => new ScenarioWeekRow(
                     Int(c, 0), Int(c, 1), Enum<WeekKind>(c, 2), Int(c, 3), Int(c, 4), Int(c, 5), Int(c, 6), Int(c, 7), Int(c, 8))),
                 WeekActionSlots = Read(dir, "weekActionSlot", c => new WeekActionSlotRow(
@@ -44,7 +44,7 @@ namespace Uta.Shared.Domain.Tests.Produce
                 Idols = Read(dir, "idol", c => new IdolRow(
                     Int(c, 0), c[1], Enum<Rarity>(c, 2), Enum<Plan>(c, 3), Enum<RecommendKind>(c, 4), Int(c, 5),
                     Int(c, 6), Int(c, 7), Int(c, 8), Int(c, 9), Int(c, 10), Int(c, 11), Int(c, 12),
-                    Enum<ParamKind>(c, 13), Enum<ParamKind>(c, 14), Enum<ParamKind>(c, 15), Int(c, 16))),
+                    Enum<ParamKind>(c, 13), Enum<ParamKind>(c, 14), Enum<ParamKind>(c, 15), Int(c, 16), Int(c, 17))),
                 IdolRecommendDecks = Read(dir, "idolRecommendDeck", c => new IdolRecommendDeckRow(
                     Enum<RecommendKind>(c, 0), Int(c, 1), Int(c, 2))),
                 SupportCards = Read(dir, "supportCard", c => new SupportCardRow(
@@ -55,6 +55,15 @@ namespace Uta.Shared.Domain.Tests.Produce
                     Enum<Rarity>(c, 0), Int(c, 1), Int(c, 2))),
                 CommonDeckCards = Read(dir, "commonDeckCard", c => new CommonDeckCardRow(
                     Int(c, 0), Int(c, 1))),
+                Effects = Read(dir, "effect", c => new EffectRow(
+                    Int(c, 0), Int(c, 1), Enum<EffectOp>(c, 2), Enum<StatusKind>(c, 3), Enum<PersistentTrigger>(c, 4),
+                    Int(c, 5), Int(c, 6), Int(c, 7), Int(c, 8), Int(c, 9), Int(c, 10), Int(c, 11))),
+                Conditions = Read(dir, "condition", c => new ConditionRow(
+                    Int(c, 0), Int(c, 1), Enum<ConditionSubject>(c, 2), Enum<Comparator>(c, 3), Int(c, 4))),
+                Drinks = Read(dir, "drink", c => new DrinkRow(
+                    Int(c, 0), Enum<Plan>(c, 2), Int(c, 3))),
+                ProduceItems = Read(dir, "produceItem", c => new ProduceItemRow(
+                    Int(c, 0), Enum<Plan>(c, 2), Enum<PersistentTrigger>(c, 3), Int(c, 4), Int(c, 5), Int(c, 6), Bool(c, 7))),
             };
         }
 

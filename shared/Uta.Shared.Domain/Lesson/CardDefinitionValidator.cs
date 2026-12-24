@@ -49,6 +49,45 @@ namespace Uta.Shared.Domain.Lesson
             return errors;
         }
 
+        /// <summary>カード以外（ドリンク・育成アイテム）の効果の並びを検査する。問題には prefix を付ける。</summary>
+        internal static IReadOnlyList<string> ValidateEffects(IReadOnlyList<EffectDef> effects, string prefix)
+        {
+            var errors = new List<string>();
+            foreach (var effect in effects)
+            {
+                ValidateEffect(effect, prefix, errors, false);
+            }
+
+            return errors;
+        }
+
+        /// <summary>カード以外（育成アイテム）の条件の並びを検査する。問題には prefix を付ける。</summary>
+        internal static IReadOnlyList<string> ValidateConditions(IReadOnlyList<ConditionDef> conditions, string prefix)
+        {
+            var errors = new List<string>();
+            foreach (var condition in conditions)
+            {
+                ValidateCondition(condition, prefix, errors);
+            }
+
+            return errors;
+        }
+
+        /// <summary>ゾーンを操作する Op か。レッスン開始時（L1）はゾーンが空なので置けない。</summary>
+        internal static bool IsZoneOp(EffectOp op)
+        {
+            return op == EffectOp.DrawCards || op == EffectOp.ReplaceHand
+                || op == EffectOp.EnhanceHand || op == EffectOp.CreateCard;
+        }
+
+        /// <summary>持続効果・育成アイテムのトリガーに使えるか。</summary>
+        internal static bool IsPersistentTrigger(PersistentTrigger value)
+        {
+            return value >= PersistentTrigger.LessonStart
+                && value <= PersistentTrigger.TurnEnd
+                && value != PersistentTrigger.EveryNTurns;
+        }
+
         private static void ValidateFace(CardDefinition card, CardFace face, string faceName, List<string> errors)
         {
             var prefix = "カード " + card.Id + " の" + faceName + ": ";
@@ -145,8 +184,7 @@ namespace Uta.Shared.Domain.Lesson
                 {
                     foreach (var child in effect.Children)
                     {
-                        if (child.Op == EffectOp.DrawCards || child.Op == EffectOp.ReplaceHand
-                            || child.Op == EffectOp.EnhanceHand || child.Op == EffectOp.CreateCard)
+                        if (IsZoneOp(child.Op))
                         {
                             errors.Add(prefix + "レッスン開始時の効果が " + child.Op + " でゾーンを操作している");
                         }
@@ -167,13 +205,6 @@ namespace Uta.Shared.Domain.Lesson
                 && value <= StatusKind.DebuffGuard
                 && value != StatusKind.FocusBoost
                 && value != StatusKind.ImpressionBoost;
-        }
-
-        private static bool IsPersistentTrigger(PersistentTrigger value)
-        {
-            return value >= PersistentTrigger.LessonStart
-                && value <= PersistentTrigger.TurnEnd
-                && value != PersistentTrigger.EveryNTurns;
         }
 
         private static bool IsDefined(CostKind value)

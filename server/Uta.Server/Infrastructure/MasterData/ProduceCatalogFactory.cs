@@ -14,7 +14,8 @@ public static class ProduceCatalogFactory
         var rows = new ProduceMasterRows
         {
             Scenarios = db.ScenarioTable.All
-                .Select(x => new ScenarioRow(x.ScenarioId, x.Name, (Difficulty)(int)x.Difficulty, x.WeekCount, x.ParamCap, x.RetryCount, x.RestStartWeek))
+                .Select(x => new ScenarioRow(x.ScenarioId, x.Name, (Difficulty)(int)x.Difficulty, x.WeekCount, x.ParamCap, x.RetryCount, x.RestStartWeek,
+                    x.ClearDrinkRatePerTenThousand))
                 .ToList(),
             ScenarioWeeks = db.ScenarioWeekTable.All
                 .Select(x => new ScenarioWeekRow(
@@ -53,7 +54,7 @@ public static class ProduceCatalogFactory
                     x.IdolId, x.Name, (Rarity)(int)x.Rarity, (Plan)(int)x.Plan, (RecommendKind)(int)x.Recommend, x.MaxHp,
                     x.InitialSinging, x.InitialRhythm, x.InitialExpression, x.BonusSingingPerThousand, x.BonusRhythmPerThousand,
                     x.BonusExpressionPerThousand, x.ExamPatternId, (ParamKind)(int)x.FirstParam, (ParamKind)(int)x.SecondParam,
-                    (ParamKind)(int)x.ThirdParam, x.UniqueCardId))
+                    (ParamKind)(int)x.ThirdParam, x.UniqueCardId, x.UniqueItemId))
                 .ToList(),
             IdolRecommendDecks = db.IdolRecommendDeckTable.All
                 .Select(x => new IdolRecommendDeckRow((RecommendKind)(int)x.Recommend, x.Order, x.CardId))
@@ -70,6 +71,16 @@ public static class ProduceCatalogFactory
                 .ToList(),
             CommonDeckCards = db.CommonDeckCardTable.All
                 .Select(x => new CommonDeckCardRow(x.Order, x.CardId))
+                .ToList(),
+            Effects = CardCatalogFactory.CreateEffectRows(db),
+            Conditions = CardCatalogFactory.CreateConditionRows(db),
+            Drinks = db.DrinkTable.All
+                .Select(x => new DrinkRow(x.DrinkId, (Plan)(int)x.Plan, x.EffectGroupId))
+                .ToList(),
+            ProduceItems = db.ProduceItemTable.All
+                .Select(x => new ProduceItemRow(
+                    x.ProduceItemId, (Plan)(int)x.Plan, (PersistentTrigger)(int)x.Trigger, x.ConditionGroupId, x.EffectGroupId,
+                    x.LimitPerLesson, x.InExamPool))
                 .ToList(),
         };
         return ProduceCatalog.Create(rows, cards);

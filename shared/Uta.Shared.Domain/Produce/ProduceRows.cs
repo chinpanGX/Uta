@@ -8,7 +8,7 @@ namespace Uta.Shared.Domain.Produce
     /// <summary>scenario テーブルの 1 行。</summary>
     public readonly struct ScenarioRow
     {
-        public ScenarioRow(int scenarioId, string name, Difficulty difficulty, int weekCount, int paramCap, int retryCount, int restStartWeek)
+        public ScenarioRow(int scenarioId, string name, Difficulty difficulty, int weekCount, int paramCap, int retryCount, int restStartWeek, int clearDrinkRatePerTenThousand)
         {
             ScenarioId = scenarioId;
             Name = name;
@@ -17,6 +17,7 @@ namespace Uta.Shared.Domain.Produce
             ParamCap = paramCap;
             RetryCount = retryCount;
             RestStartWeek = restStartWeek;
+            ClearDrinkRatePerTenThousand = clearDrinkRatePerTenThousand;
         }
 
         public int ScenarioId { get; }
@@ -26,6 +27,7 @@ namespace Uta.Shared.Domain.Produce
         public int ParamCap { get; }
         public int RetryCount { get; }
         public int RestStartWeek { get; }
+        public int ClearDrinkRatePerTenThousand { get; }
     }
 
     /// <summary>scenarioWeek テーブルの 1 行。</summary>
@@ -210,7 +212,7 @@ namespace Uta.Shared.Domain.Produce
     /// <summary>idol テーブルの 1 行。</summary>
     public readonly struct IdolRow
     {
-        public IdolRow(int idolId, string name, Rarity rarity, Plan plan, RecommendKind recommend, int maxHp, int initialSinging, int initialRhythm, int initialExpression, int bonusSingingPerThousand, int bonusRhythmPerThousand, int bonusExpressionPerThousand, int examPatternId, ParamKind firstParam, ParamKind secondParam, ParamKind thirdParam, int uniqueCardId)
+        public IdolRow(int idolId, string name, Rarity rarity, Plan plan, RecommendKind recommend, int maxHp, int initialSinging, int initialRhythm, int initialExpression, int bonusSingingPerThousand, int bonusRhythmPerThousand, int bonusExpressionPerThousand, int examPatternId, ParamKind firstParam, ParamKind secondParam, ParamKind thirdParam, int uniqueCardId, int uniqueItemId)
         {
             IdolId = idolId;
             Name = name;
@@ -229,6 +231,7 @@ namespace Uta.Shared.Domain.Produce
             SecondParam = secondParam;
             ThirdParam = thirdParam;
             UniqueCardId = uniqueCardId;
+            UniqueItemId = uniqueItemId;
         }
 
         public int IdolId { get; }
@@ -248,6 +251,7 @@ namespace Uta.Shared.Domain.Produce
         public ParamKind SecondParam { get; }
         public ParamKind ThirdParam { get; }
         public int UniqueCardId { get; }
+        public int UniqueItemId { get; }
     }
 
     /// <summary>idolRecommendDeck テーブルの 1 行。</summary>
@@ -331,5 +335,45 @@ namespace Uta.Shared.Domain.Produce
 
         public int Order { get; }
         public int CardId { get; }
+    }
+
+    /// <summary>drink テーブルの 1 行。名前と説明文は計算に使わないので持たない。</summary>
+    public readonly struct DrinkRow
+    {
+        public DrinkRow(int drinkId, Plan plan, int effectGroupId)
+        {
+            DrinkId = drinkId;
+            Plan = plan;
+            EffectGroupId = effectGroupId;
+        }
+
+        public int DrinkId { get; }
+        public Plan Plan { get; }
+        public int EffectGroupId { get; }
+    }
+
+    /// <summary>produceItem テーブルの 1 行。名前と説明文は計算に使わないので持たない。</summary>
+    public readonly struct ProduceItemRow
+    {
+        /// <param name="conditionGroupId">0 は発動条件なし</param>
+        /// <param name="limitPerLesson">0 は制限なし</param>
+        public ProduceItemRow(int produceItemId, Plan plan, PersistentTrigger trigger, int conditionGroupId, int effectGroupId, int limitPerLesson, bool inExamPool)
+        {
+            ProduceItemId = produceItemId;
+            Plan = plan;
+            Trigger = trigger;
+            ConditionGroupId = conditionGroupId;
+            EffectGroupId = effectGroupId;
+            LimitPerLesson = limitPerLesson;
+            InExamPool = inExamPool;
+        }
+
+        public int ProduceItemId { get; }
+        public Plan Plan { get; }
+        public PersistentTrigger Trigger { get; }
+        public int ConditionGroupId { get; }
+        public int EffectGroupId { get; }
+        public int LimitPerLesson { get; }
+        public bool InExamPool { get; }
     }
 }
