@@ -109,7 +109,7 @@ namespace Uta.Shared.Domain.Lesson
         {
             private readonly Dictionary<int, List<CardFaceRow>> facesByCard = new Dictionary<int, List<CardFaceRow>>();
             private readonly Dictionary<long, List<CardCostRow>> costsByFace = new Dictionary<long, List<CardCostRow>>();
-            private readonly EffectGroupBuilder groups;
+            private readonly EffectGroupFactory groups;
 
             public Builder(
                 IReadOnlyList<CardFaceRow> faces,
@@ -127,7 +127,7 @@ namespace Uta.Shared.Domain.Lesson
                     Add(costsByFace, FaceKey(row.CardId, row.Face), row);
                 }
 
-                groups = new EffectGroupBuilder(effects, conditions, AddError);
+                groups = new EffectGroupFactory(effects, conditions, AddError);
             }
 
             public List<string> Errors { get; } = new List<string>();
