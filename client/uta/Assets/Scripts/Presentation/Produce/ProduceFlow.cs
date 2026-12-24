@@ -90,6 +90,9 @@ namespace Uta.Client.Presentation.Produce
                 case ProducePhase.CardOffer:
                     await screenNavigator.PushModalAsync<CardOfferPresenter>(playAnimation: false);
                     return;
+                case ProducePhase.DrinkOrganize:
+                    await screenNavigator.PushModalAsync<DrinkOrganizePresenter>(playAnimation: false);
+                    return;
                 case ProducePhase.Lesson:
                 case ProducePhase.Exam:
                     await screenNavigator.PushPageAsync<LessonPresenter>(playAnimation: false);

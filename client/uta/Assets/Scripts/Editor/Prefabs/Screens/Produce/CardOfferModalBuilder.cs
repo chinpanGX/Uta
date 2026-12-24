@@ -16,7 +16,7 @@ namespace Uta.Client.Editor.Prefabs.Screens
             var modal = PrefabBuildUtil.CreateModal<CardOfferModal>(session, "CardOfferModal", out var panel);
 
             // 固定の文言（View のフィールドにしない）
-            ScreenLayout.AddLabel(panel, "TitleText", "スキルカードを1枚獲得", ScreenLayout.Title, 80f);
+            ScreenLayout.AddLabel(panel, "TitleText", "スキルカードを1枚獲得", ScreenLayout.Title, 84f);
             var cardList = ProduceLayout.AddRuntimeList(panel, "CardList", 24f);
             var deckCount = ScreenLayout.AddLabel(panel, "DeckCountText", "デッキ 0 枚",
                 new TextSpec(UiTheme.FontSmall, UiTheme.TextMuted, TextAlignmentOptions.MidlineLeft, false, true), 50f);

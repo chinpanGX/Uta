@@ -1499,3 +1499,5 @@ namespace Uta.Client.Tests
 
 | タスク | コミット | 確かめ | ズレ・確認できていないこと |
 |---|---|---|---|
+| 1. 応答の写しと捨てる操作 | 410c6ee | `unity recompile` エラー 0。EditMode 633 件、失敗 0 | ズレなし |
+| 2. 支給・試験結果・一覧 | 63afe25 | `unity recompile` エラー 0。EditMode 651 件、失敗 0 | ズレなし |
