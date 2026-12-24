@@ -1,7 +1,7 @@
 ---
 title: プロデュースのサーバー処理
 status: draft
-updated: 2026-12-12
+updated: 2026-12-24
 ---
 
 # プロデュースのサーバー処理
@@ -65,11 +65,11 @@ CREATE INDEX ix_produce_results_player ON produce_results (player_id, created_at
 - `week` / `turn`: 保存のたびに状態の `Week` と `Lesson?.Turn ?? 0` を入れる(調査用。判定には使わない)
 - `exam_outcome` / `produce_rank`: `ExamResultKind` / `ProduceRank` の数値(放棄・破棄は 0)。`final_score` / `final_rank`: 最終試験を受けていなければ 0
 - 楽観ロック: `UPDATE produce_sessions SET ..., version = version + 1, updated_at = now() WHERE session_id = @id AND version = @version`。0 行なら `PRODUCE_STALE_OPERATION`
-- **バージョンの定数**(`Uta.Server.Application.Produce.ProduceVersions`): `StateVersion = 1`(`state` の形を変えたら上げる)、`RuleVersion = 4`(2026-11-09 に 1 → 2(4.1)、中級シナリオを足したときに 2 → 3、上級シナリオを足したときに 3 → 4。[repository-layout.md](../repository-layout.md) 10.5。`Uta.Shared.Domain`・マスタ・サーバーのルールを変えたコミットで上げる)。セッションの 3 つのバージョン(`app_version`・`state_version`・`rule_version`)のどれかが今と違えば「古い」セッション。`state_version` が違うときは `state` を読まない。`state_version` が同じでも `state` が読めない(MessagePack の例外)ときは、`Data = null` にして古いセッションと同じに扱う(`SignInAsync` が起動できなくなるのを防ぐ)
+- **バージョンの定数**(`Uta.Server.Application.Produce.ProduceVersions`): `StateVersion = 2`(`state` の形を変えたら上げる)、`RuleVersion = 5`(2026-11-09 に 1 → 2(4.1)、中級シナリオを足したときに 2 → 3、上級シナリオを足したときに 3 → 4、ドリンク・育成アイテムを足したときに 4 → 5(`StateVersion` は 1 → 2)。[repository-layout.md](../repository-layout.md) 10.5。`Uta.Shared.Domain`・マスタ・サーバーのルールを変えたコミットで上げる)。セッションの 3 つのバージョン(`app_version`・`state_version`・`rule_version`)のどれかが今と違えば「古い」セッション。`state_version` が違うときは `state` を読まない。`state_version` が同じでも `state` が読めない(MessagePack の例外)ときは、`Data = null` にして古いセッションと同じに扱う(`SignInAsync` が起動できなくなるのを防ぐ)
 - **`state` の形**(`Uta.Server.Infrastructure.Produce` の `[MessagePackObject]` の型。整数キーは 0 から宣言順):
   - `ProduceStateBlob`: `MasterSeed`(`ulong`)、`Streams`(`RandomStreamBlob[]`)、`Snapshot`(`ProduceSnapshotBlob`)
   - `RandomStreamBlob`: `Kind`(`int`)、`Week`、`Attempt`、`S0` `S1` `S2` `S3`(`ulong`)、`DrawCount`(`long`)
-  - `ProduceSnapshot`([produce-domain.md](../produce-domain.md) 6.1)の 10 個の型それぞれに、同じ名前+`Blob` の型を作る。プロパティは同じ型・同じ順で、キーは 0 から宣言順。enum は `int`、`null` を許す型は `null` のまま。スナップショットとの変換はこの型のペアごとの手書きの関数で、`ProduceStateSerializer`(`Serialize(ProduceSessionData) → byte[]`、`Deserialize(byte[]) → ProduceSessionData`)にまとめる
+  - `ProduceSnapshot`([produce-domain.md](../produce-domain.md) 6.1)の 11 個の型それぞれに、同じ名前+`Blob` の型を作る。プロパティは同じ型・同じ順で、キーは 0 から宣言順。2026-12-24 に足した項目は、Blob では末尾に置く(既存のキーを動かさないため)。enum は `int`、`null` を許す型は `null` のまま。スナップショットとの変換はこの型のペアごとの手書きの関数で、`ProduceStateSerializer`(`Serialize(ProduceSessionData) → byte[]`、`Deserialize(byte[]) → ProduceSessionData`)にまとめる
 
 ## 4. 報酬とプレイヤーLv [決定。2026-11-03]
 
@@ -137,7 +137,7 @@ CREATE INDEX ix_produce_results_player ON produce_results (player_id, created_at
 
 進行中のセッションが無い、または古い(または古くて読めない)とき: `Phase` が `Nothing` で、ほかが空のレスポンス。あれば復元して返す。何も書かない。
 
-### 操作の RPC(`ChooseWeekActionAsync`・`ResolveCardOfferAsync`・`DecideExamRetryAsync`・`ExecuteLessonActionAsync`)
+### 操作の RPC(`ChooseWeekActionAsync`・`ResolveCardOfferAsync`・`DiscardDrinkAsync`・`DecideExamRetryAsync`・`ExecuteLessonActionAsync`)
 
 1. 進行中のセッションが無ければ `PRODUCE_NOT_IN_PROGRESS`。古ければ `PRODUCE_SESSION_DISCARDED`(**何も書かない**。業務エラーはトランザクションを巻き戻すため、破棄の書き込みは次の `SignInAsync` / `StartAsync` が行う [決定。2026-11-03。ユーザーの判断。api-design.md 5章を直した])
 2. 要求の `OperationNumber` が状態の `NextOperationNumber` と違えば `PRODUCE_STALE_OPERATION`
@@ -171,6 +171,7 @@ Request([produce-domain.md](../produce-domain.md) 8章のとおり):
 | `StartProduceRequest` | `IdolMasterId`(`int`)、`SupportCardUniqueIds`(`string[]`)、`RentalCandidateMasterId`(`int`)、`ScenarioMasterId`(`int`) |
 | `ChooseWeekActionRequest` | `OperationNumber`、`SlotIndex`、`OptionIndex`、`Param`(`ParamKind`) |
 | `ResolveCardOfferRequest` | `OperationNumber`、`Kind`(`CardOfferActionKind`)、`OfferIndex` |
+| `DiscardDrinkRequest` | `OperationNumber`、`SlotIndex` |
 | `DecideExamRetryRequest` | `OperationNumber`、`Retry`(`bool`) |
 | `ExecuteLessonActionRequest` | `OperationNumber`、`Kind`(`LessonActionKind`)、`CardInstanceId`、`DrinkSlotIndex` |
 
@@ -178,11 +179,11 @@ Response:
 
 | 型 | フィールド(宣言順) |
 |---|---|
-| `ProduceStateResponse` | `OperationNumber`、`Phase`(`ProducePhase`)、`ScenarioMasterId`、`IdolMasterId`、`Week`、`Singing`、`Rhythm`、`Expression`、`Hp`、`MaxHp`、`ExamRetryLeft`、`Deck`(`DeckCardDto[]`)、`WeekActions`(`WeekActionDto[]`)、`ClassOptions`(`ClassOptionDto[]`)、`CardChoiceMasterIds`(`int[]`)、`Lesson`(`LessonDto`。無ければ `null`)、`ExamResult`(`ExamResultDto`。無ければ `null`)、`Result`(`ProduceResultResponse`。無ければ `null`)、`Common`(`AppCommonDto`。基盤が入れる。変わったものが無ければ `null`。[server-foundation.md](server-foundation.md) 共通レスポンス項目) |
+| `ProduceStateResponse` | `OperationNumber`、`Phase`(`ProducePhase`)、`ScenarioMasterId`、`IdolMasterId`、`Week`、`Singing`、`Rhythm`、`Expression`、`Hp`、`MaxHp`、`ExamRetryLeft`、`Deck`(`DeckCardDto[]`)、`WeekActions`(`WeekActionDto[]`)、`ClassOptions`(`ClassOptionDto[]`)、`CardChoiceMasterIds`(`int[]`。`Phase` が `CardOffer` のときだけ)、`Lesson`(`LessonDto`。無ければ `null`)、`ExamResult`(`ExamResultDto`。無ければ `null`)、`Result`(`ProduceResultResponse`。無ければ `null`)、`DrinkMasterIds`(`int[]`。枠の順)、`PendingDrinkMasterId`(`int`。無ければ 0)、`ProduceItemMasterIds`(`int[]`。入手順)、`Common`(`AppCommonDto`。基盤が入れる。変わったものが無ければ `null`。[server-foundation.md](server-foundation.md) 共通レスポンス項目) |
 | `DeckCardDto` | `InstanceId`、`CardMasterId`、`Enhanced`(`bool`)。`Deck` は `InstanceId` の昇順 |
 | `WeekActionDto` | `SlotIndex`、`Kind`(`WeekChoiceKind`)、`Selectable`(`bool`)。`GetWeekChoices` の結果をそのまま |
 | `ClassOptionDto` | `Index`、`HpCost`、`Param`(`ParamKind`)、`ParamGain`、`GivesCard`(`bool`)、`Selectable`(`bool`)。`GetClassOptions` の結果をそのまま |
-| `LessonDto` | `Kind`(`LessonKind`)、`TargetParam`(`ParamKind`)、`MaxTurns`、`ClearTarget`、`PerfectTarget`、`ExamTurns`(`ExamTurnDto[]`。試験のときだけ。今のターンは添字 `Turn - 1`)、`Turn`、`Shield`、`UsesLeft`、`ParamGained`(試験ではスコア)、`Hand`(`int[]`。手札の並びのまま)、`UsableHand`(`bool[]`。`Hand` と同じ長さ・同じ順。`LessonEngine.CanUse` が Ok のとき true。レッスン・試験のとき。クライアントの手札のグレーアウトに使う。[screen-design.md](../screen-design.md) 6章。2026-11-03 追加。古いサーバーの応答(Key 19 が無い)では null になりうる。クライアントは null を空として扱う。**Key は末尾の 19**(既存のキーを動かさないため。表は意味の近さで `Hand` の次に置く))、`DrawPile` / `Discard` / `Exiled`(`int[]`。インスタンス ID の昇順。山札の並びは返さない)、`StatusValues`(`int[]`。`StatusKind` の数値が添字)、`ParamBonuses`(`ParamBonusDto[]`)、`Persistents`(`PersistentDto[]`)、`LessonEnhanced`(`int[]`)、`NpcScores`(`int[]`。試験のときだけ。`ProduceFormulas.NpcScores(週の RivalBaseScore)`)。体力は `ProduceStateResponse` の `Hp` / `MaxHp`(レッスン・試験の間は `LessonState` の値) |
+| `LessonDto` | `Kind`(`LessonKind`)、`TargetParam`(`ParamKind`)、`MaxTurns`、`ClearTarget`、`PerfectTarget`、`ExamTurns`(`ExamTurnDto[]`。試験のときだけ。今のターンは添字 `Turn - 1`)、`Turn`、`Shield`、`UsesLeft`、`ParamGained`(試験ではスコア)、`Hand`(`int[]`。手札の並びのまま)、`UsableHand`(`bool[]`。`Hand` と同じ長さ・同じ順。`LessonEngine.CanUse` が Ok のとき true。レッスン・試験のとき。クライアントの手札のグレーアウトに使う。[screen-design.md](../screen-design.md) 6章。2026-11-03 追加。古いサーバーの応答(Key 19 が無い)では null になりうる。クライアントは null を空として扱う。**Key は 19**(既存のキーを動かさないため。表は意味の近さで `Hand` の次に置く))、`DrawPile` / `Discard` / `Exiled`(`int[]`。インスタンス ID の昇順。山札の並びは返さない)、`StatusValues`(`int[]`。`StatusKind` の数値が添字)、`ParamBonuses`(`ParamBonusDto[]`)、`Persistents`(`PersistentDto[]`)、`LessonEnhanced`(`int[]`)、`NpcScores`(`int[]`。試験のときだけ。`ProduceFormulas.NpcScores(週の RivalBaseScore)`)、`ProduceItemRemainingCounts`(`int[]`。`ProduceItemMasterIds` と同じ順。-1 は制限なし。キー 20)。体力は `ProduceStateResponse` の `Hp` / `MaxHp`(レッスン・試験の間は `LessonState` の値) |
 | `ExamTurnDto` | `Param`(`ParamKind`)、`ScoreBonusPercent` |
 | `ParamBonusDto` | `Percent`、`RemainingTurns` |
 | `PersistentDto` | `Trigger`(`PersistentTrigger`)、`RemainingTurns`、`RemainingCount`(無制限は -1) |
@@ -212,7 +213,7 @@ Response:
 
 実装 [2026-11-03。計画 `plans/2026-11-03-produce-snapshot.md`・`server-produce-start.md`・`server-produce-play.md`]。設計とのズレと、設計に足したこと:
 
-- **スナップショットの置き場**: `LessonSnapshot` も `shared/Uta.Shared.Domain/Produce/LessonSnapshot.cs`(produce-domain.md 6.1)。`From` に渡すカードのカタログは、エンジンの `ProduceCatalog.Cards` と同じインスタンスでなければならない(持続効果の由来を参照一致で見つけるため。サーバーは `ProduceCatalog` を Singleton で 1 つ持つ)
+- **スナップショットの置き場**: `LessonSnapshot` も `shared/Uta.Shared.Domain/Produce/LessonSnapshot.cs`(produce-domain.md 6.1)。`From` に渡すカタログは、エンジンの `ProduceCatalog` と同じインスタンスでなければならない(持続効果の由来を参照一致で見つけるため。サーバーは `ProduceCatalog` を Singleton で 1 つ持つ)
 - **古いセッション**: `ProduceVersions.IsCurrent` は `Data != null` も条件に含む。`state_version` が違う・`state` が読めないときは `Data = null` で、`GetState` は `Nothing`、`SignInAsync`・`StartAsync` が破棄する。`ToState` が例外を投げる状態(マスタからカードが消えたなど)は、`rule_version` を上げる運用で防ぐ前提で、内部エラーのまま
 - **`[GameServiceFilter]`**: `AttributeUsage` を Class | Method に広げ、`PlayerService.SignInAsync` のメソッドにだけ付けた(`SignUpAsync` を弾かないため)。`ToErrorCode` は `internal static`
 - **操作の流れ**: `ProduceOperationUseCase`(古いセッション → 操作番号 → 復元 → 正規化 → `Apply` → 終了なら `ProduceCompletion` → 楽観ロックつき保存 → 応答)。`ExamResult` は `LastExam` の参照が変わったときと局面が `ExamResult` のときだけ。最後の応答(`DecideExamRetry` の応答)の `ExamResult` は `null`
