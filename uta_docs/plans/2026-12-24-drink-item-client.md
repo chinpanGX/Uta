@@ -1,6 +1,6 @@
 ---
 title: 実装計画: ドリンク・育成アイテム 3/3 クライアントの画面
-status: in-progress
+status: done
 updated: 2026-12-25
 spec: ../wiki/systems/produce.md, ../wiki/architecture/screen-design.md
 ---
@@ -1504,5 +1504,15 @@ namespace Uta.Client.Tests
 | 3. ドリンクの整理のモーダル | b3a418e・8c33e3f | `unity recompile` エラー 0。`BuildAll` は `built 36`。EditMode 663 件、失敗 0。PlayMode の `Smoke` 3 件、失敗 0 | ズレなし。`Smoke` の 1 回目は、スクリプトの再読み込みと重なって始まらなかった。回し直して通った |
 | 4. レッスン・試験の画面 | 758adb2 | `unity recompile` エラー 0。`BuildAll` は `built 36`。EditMode 676 件、失敗 0。PlayMode の全件 5 件、失敗 0 | ズレなし。EditMode の直後の PlayMode は、結果のファイルができないことがあった。回し直して通った |
 | 5. 通信を通すテスト | 9943417 | `unity recompile` エラー 0。PlayMode の全件 6 件、失敗 0（2 回） | ズレなし。再コンパイルやスクリプトの再読み込み、EditMode の全件の直後に、PlayMode の結果のファイルができないことが、タスク 3〜5 で 1 回ずつあった。ログではテストは最後まで進んでいた。原因は分かっていない。結果が出なかった回の合否は数えていない |
-| 6. wiki | この行を足したコミット | `lint_wiki.py` エラー 0、警告 0 | ズレなし |
+| 6. wiki | b5b1add | `lint_wiki.py` エラー 0、警告 0 | ズレなし |
 | 受け入れ（1 回目） | | `unity recompile` エラー 0、`BuildAll` は `built 36` で差分なし、EditMode 676 件・PlayMode 6 件、失敗 0 | 5.3 の 2（手動の確かめ）は未確認 |
+| コードレビュー（client、1 回目） | | Critical 0・Important 0・Minor 6。マージしてよい | 下の Minor を残した |
+
+コードレビューの Minor（直していない。1 つ目から順に M1〜M6）:
+
+- `LessonPresenterTests` の `RaiseDrinksClicked()` をどのテストも呼んでいない。破棄の後にドリンクのボタンのイベントを受けないことを、EditMode で確かめていない
+- 「 を捨てます。よろしいですか？」の文が、`LessonPresenter` と `DrinkOrganizeDtoFactory` の 2 か所にある
+- 整理のモーダルの「持てるのは 3 つまでです」は、`ProduceRules.DrinkLimit` を使わない固定の文。上限を 4 以上にすると、`ChooseAsync` のボタンの上限（4 つ）も超える
+- 一覧のモーダルの見出し（「山札・捨札・除外」）とボタンから、育成アイテムがあると分からない。文言はユーザーの判断が要る
+- `SkillCardRowView`・`SkillCardRowBuilder` のコメントの「手札・獲得の選択肢で共有」に、ドリンクの整理が入っていない
+- 「直前の結果」の行が長いと、最後に付く育成アイテムの発動から切れる（`screen-design.md` の実装メモにも書いた）
