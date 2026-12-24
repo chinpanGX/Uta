@@ -1,6 +1,6 @@
 ---
 title: 実装計画: ドリンク・育成アイテム 1/3 マスタとレッスンのエンジン
-status: in-progress
+status: done
 updated: 2026-12-24
 spec: ../wiki/systems/produce.md, ../wiki/systems/lesson-card.md
 ---
@@ -2025,4 +2025,13 @@ PlayMode のテストは足さない。画面・遷移・通信のコードを�
 | 1 | 完了 | `07cf077` | なし |
 | 2 | 完了 | `b9932f5` | なし |
 | 3 | 完了 | `cff3a93` | なし |
-| 4 | 完了 | このコミット | なし。EditMode は 629 件・失敗 0。`unity recompile` は Editor の起動時にコンパイルが済んでいたので `up_to_date`（エラー 0） |
+| 4 | 完了 | `5228507` | なし。EditMode は 629 件・失敗 0。`unity recompile` は Editor の起動時にコンパイルが済んでいたので `up_to_date`（エラー 0） |
+
+- 未確認: PlayMode のテスト、IL2CPP のプレイヤー（画面・遷移・通信のコードは変えていない）
+- コードレビュー（shared・server・client）: Critical 0・Important 0・Minor 7。文書の 2 件（lesson-phases.md 6章の冒頭の読み方、produce-tables.md の実装メモ）は直した。残りは 2 本目の計画で扱う:
+  - `LessonSnapshot.From` は、育成アイテムを持つ状態を写すと、エラーなしで落とす。2 本目で写しに足すまで、プロデュースのエンジンから育成アイテムを渡さない
+  - `LimitPerLesson` の 0（制限なし）は、`LessonItem` を作るときに `-1` へ変える。0 のまま渡すと発動しない
+  - `ProduceCatalog` の検証のうち、`Plan` が `Nothing`・`LimitPerLesson` が負・発動条件の中身が不正、を弾くテストが無い
+  - `DrawCards` を持つ育成アイテム・ドリンクで、同じシードなら同じ結果になることのテストが無い
+  - `ProduceCatalogFactoryTests` は、ドリンクと育成アイテムの効果・発動条件の中身を見ていない
+  - `EffectGroupBuilder` の名前が naming.md 7章（`Builder` は Editor 専用）と合わない。改名するか、naming.md に例外を足すかを決める

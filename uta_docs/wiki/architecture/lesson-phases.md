@@ -86,7 +86,7 @@ updated: 2026-12-24
 | 育成アイテム | ルールは [produce.md](../systems/produce.md) 3.7 |
 
 - MVP では作らない([game-spec.md](../overview/game-spec.md))。上級の次に作る [決定。2026-12-19。ユーザーの判断]
-- この章は、ドリンク・育成アイテムの作り方の正 [決定。2026-12-19。6.1 と、6.2 の「保存」以外は実装済み([2026-12-24 の計画](../../plans/2026-12-24-drink-item-domain.md))。ほかの実装はまだ。型・メソッドの名前は、実装計画でコードを読んで変えてよい]。ルール(処理順・回数の数え方・入手)は produce.md 3.6・3.7、マスタの表は [produce-tables.md](master/produce-tables.md)。実装したら、[lesson-domain-types.md](lesson-domain-types.md)・[produce-domain.md](produce-domain.md)・[api-design.md](api-design.md)・[produce-server.md](server/produce-server.md) の該当の節を、この章から移して直す
+- この章は、ドリンク・育成アイテムの作り方の正 [決定。2026-12-19。6.1 と 6.2 は実装済み。ただし 6.2 の「保存」を除く([2026-12-24 の計画](../../plans/2026-12-24-drink-item-domain.md))。ほかの実装はまだ。型・メソッドの名前は、実装計画でコードを読んで変えてよい]。ルール(処理順・回数の数え方・入手)は produce.md 3.6・3.7、マスタの表は [produce-tables.md](master/produce-tables.md)。実装したら、[lesson-domain-types.md](lesson-domain-types.md)・[produce-domain.md](produce-domain.md)・[api-design.md](api-design.md)・[produce-server.md](server/produce-server.md) の該当の節を、この章から移して直す
 
 ### 6.1 定義の型とカタログ(`Uta.Shared.Domain`)
 
