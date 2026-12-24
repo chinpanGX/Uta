@@ -16,7 +16,7 @@ spec: ../wiki/systems/produce.md, ../wiki/architecture/screen-design.md
 「ユーザーの判断」と書いていないものは、推奨案で進める。
 
 1. **3 本に分けた 3 本目。** `server/`・`shared/`・`masterdata/` は触らない
-2. **計画と実装は 1 つの PR にする**（2/3 と同じ）。base は `main`。計画が `main` に無いので、`gate` は不合格になる。`systems/`・`overview/` も直すので、`needs-human` も付く。自動マージは予約しない
+2. **計画と実装は 1 つの PR にする**（2026-12-24。ユーザーの判断）。base は `main`。計画が `main` に無いので、`gate` は不合格になる。`systems/`・`overview/` も直すので、`needs-human` も付く。自動マージは予約しない
 3. **1 本で進める。** タスク 3 の後でセッションを区切る
 4. **応答の新しい項目を Application の型に写す。** `ProduceStateResult` に `Drinks`・`PendingDrinkId`・`ProduceItems` を足す。`ProduceLesson` に `ProduceItemRemainingCounts` を足す。どれもコンストラクターの末尾に置く
 5. **ドリンクの予測は出さない**（2026-12-24。ユーザーの判断）。使えるかは局面だけで決める。局面が `Lesson` か `Exam` で、1 つ以上持っていれば押せる。使えたかの確定はサーバー
@@ -28,11 +28,11 @@ spec: ../wiki/systems/produce.md, ../wiki/architecture/screen-design.md
     - 再挑戦でドリンクが戻るのは入手ではない。この経路では比べない
 9. **育成アイテムの発動は、残り回数の減りで見つける**（2026-12-24。ユーザーの判断）。「直前の結果」の行に名前を出す。次の発動は出ない: 回数制限なし（今は「メトロノーム」だけ）、レッスンの開始時と 1 ターン目の開始時、レッスン・試験を終えた操作
 10. **育成アイテムの入手はダイアログで見せる。** 試験結果の「次へ」の後に出す
-11. **持っている育成アイテムは、一覧のモーダルの先頭に出す。** 0 個なら区分を出さない。週の画面には、ドリンクも育成アイテムも出さない
+11. **持っている育成アイテムは、一覧のモーダルの先頭に出す。** 0 個なら区分を出さない。週の画面には、ドリンクも育成アイテムも出さない。画面で作る範囲を、レッスン・試験と整理に決めてあるため（[lesson-phases.md](../wiki/architecture/lesson-phases.md) 6章。2026-12-19。ユーザーの判断）。サーバーは、仕様どおり終了以外のどの局面でも捨てる操作を受ける
 12. **プロデュース結果の画面では、残ったドリンクを並べない**（2026-12-24。ユーザーの判断）。`ProduceResultDtoFactory` は触らない
 13. **新しい DtoFactory は 3 つ。** `DrinkDtoFactory`（ドリンク 1 つの表示と入手の文）、`ProduceItemDtoFactory`（育成アイテムの表示・入手・発動の文）、`DrinkOrganizeDtoFactory`（整理の画面）。前の 2 つは画面の名前を持たない。[naming.md](../wiki/architecture/naming.md) 6章の `LessonCardDtoFactory` の例外と同じ扱いにする
 14. **文字が消える既存の不具合を、一緒に直す**（3.5）。`SkillCardRow` の名前とコスト、`CardOfferModal`・`DeckListModal` の見出しが、画面に出ていない。文字の枠が 1 行の高さより低く、`Ellipsis` の文字が全部消えるため。`SkillCardRow` を使う整理の画面でも、ドリンクの名前が見えない
-15. **lesson-phases.md 6章の本文を各ページへ移す。** 3 本が全部終わるため。移し先は 3.10
+15. **lesson-phases.md 6章の本文は、もう各ページへ移してある**（このブランチの、計画を直したコミット）。実装で残るのは、3.10 の直しだけ
 
 ## ユーザーの確認が要ること
 
@@ -71,7 +71,7 @@ client/uta/Assets/Tests/PlayMode/**
 - 仕様・ADR と食い違った、仕様に書いていない挙動を決める必要が出た
 - テストを消す・緩める・スキップする、許容値を緩めたくなった
 - 3.9 の「期待値の書き換え」の表に無い期待値を書き換える必要が出た
-- 変更してよい範囲（0.2）の外を変える必要が出た（server・shared・masterdata を含む）
+- 変更してよい範囲（0.2。この計画のファイルと 0.4 のページは含む）の外を変える必要が出た（server・shared・masterdata は範囲の外）
 - 受け入れ条件（0.1）が、直しても通らない
 ```
 
@@ -1268,6 +1268,8 @@ namespace Uta.Client.Tests
 - 組み立ての引数: `new DeckListDtoFactory(LessonTestData.Cards(), LessonTestData.Items())`（タスク 2。3 か所）、`new SupplyPresenter(…, navigator, session, LessonTestData.Drinks())`（タスク 2。`SetUp` の `new ProduceSessionState()` をフィールド `session` にして共用する）、`new ExamResultPresenter(view, session, new ExamResultDtoFactory(), LessonTestData.Items(), produce, flow, dialogs)`（タスク 2）、`new LessonDtoFactory(LessonTestData.Cards(), LessonTestData.Drinks(), LessonTestData.Items())`（タスク 4。2 か所）
 - `LessonPresenterTests.FakeLessonView`（タスク 4）: `public event Action DrinksClicked;` と、それを呼ぶ `RaiseDrinksClicked()` を足す
 
+- `ProducePrefabTests.LessonPage_FieldsPointToChildren`（タスク 4）: `pilesButton` の行の後に `ScreenPrefabAssert.FieldIsChild(view, "drinksButton", "Body/Main/ActionRow/DrinksButton");` を足す
+
 **期待値の書き換え**（2026-12-24。ユーザーが承認）。これ以外の期待値は変えない。
 
 | タスク | テスト | 今の値 | 新しい値 |
@@ -1281,17 +1283,20 @@ namespace Uta.Client.Tests
 
 **`screen-design.md`**
 
+- 2章の表の「レッスン」と「試験」の行: 機能 ID に「、PRD-10」、呼ぶ API に「、DiscardDrink」、マスタに「、ドリンク、育成アイテム」を足す。`DeckListModal` の行の「山札・捨札・除外の確認」は「山札・捨札・除外と、持っている育成アイテムの確認」にする
 - 2章の表の「スキルカード獲得」の行の後に足す: `| ドリンクの整理 | モーダル | PRD-10 | DiscardDrink | ドリンク |`
 - 6章の最後に足す: 「**ドリンクも、使う前の予測を出さない** [決定。2026-12-24。ユーザーの判断]: 使えるかは局面（レッスン・試験）だけで決め、確定はサーバーが返す」
 - 7.6 の局面の対応: 「`CardOffer` → スキルカード獲得（モーダル）」の後に「、`DrinkOrganize` → ドリンクの整理（モーダル）」を足す
 - 7.6 の「MVP の支給は値が変わらないので結果を出さない。」を「支給は、得たドリンクをダイアログで見せる。」にする
 - 7.6 の「叩き台との差」の「支給は「受け取る」だけで、結果を出さない（MVP の支給は値が変わらない）」を「支給は「受け取る」を押した後に、得たドリンクのダイアログを出す」にする
-- 7.6 の箇条書きの最後に足す
+- 7.6 の本体の箇条書き（「叩き台との差」より前）の最後に足す
     - 「ドリンクの入手は、操作の前後の数で見つける（応答に入手の記録が無い）。支給はダイアログ、レッスンのクリア報酬は「レッスン終了」のダイアログに出す。取り直しと再開の直後は出さない」
-    - 「レッスン・試験のドリンクは、1 つのボタンからダイアログで選ぶ（使う・捨てる）。週の画面には出さない」
-    - 「育成アイテムの発動は、残り回数の減りで見つけて「直前の結果」の行に出す。回数制限なしのもの、レッスンの開始時と 1 ターン目の開始時の発動、レッスン・試験を終えた操作での発動は出ない（応答に発動の記録が無い）」
+    - 「育成アイテムの発動は、残り回数の減りで見つけて「直前の結果」の行に出す [決定。2026-12-24。ユーザーの判断]。回数制限なしのもの、レッスンの開始時と 1 ターン目の開始時の発動、レッスン・試験を終えた操作での発動は出ない（応答に発動の記録が無い）」
     - 「中間試験の合格で得た育成アイテムは、試験結果の「次へ」の後にダイアログで見せる。持っているものは、レッスンの一覧のモーダルの先頭に出す」
-    - 「プロデュース結果の画面では、残ったドリンクを並べない」
+    - 「プロデュース結果の画面では、残ったドリンクを並べない [決定。2026-12-24。ユーザーの判断]」
+- 7.6 の「叩き台との差」の箇条書きの最後に足す
+    - 「レッスン・試験のドリンクは、枠を並べず、山札のボタンの横の 1 つのボタンからダイアログで選ぶ（使う・捨てる） [決定。2026-12-24。ユーザーの判断]」
+    - 「週の画面には、ドリンクの枠と育成アイテムの一覧を出さない。サーバーは終了以外のどの局面でも捨てる操作を受けるが（produce.md 3.6）、画面から捨てられるのはレッスン・試験と整理だけ」
 - 実装メモの「Prefab 3/3」の「見た目」: 「動的フォントのアトラスに字を足した直後に描いたためと推測する（確かめていない）」を「原因は、文字の枠が 1 行の高さより低いこと。`Ellipsis` の文字は全部消える。2026-12-25 に確かめ、ドリンク・育成アイテムの 3 本目で直した」にする
 - 実装メモの先頭に、この計画の節を足す。中身は、実際に回した件数と計画とのズレ
 
@@ -1299,53 +1304,12 @@ namespace Uta.Client.Tests
 
 **`naming.md`** 6章: `LessonCardDtoFactory` の例外の後に「ドリンク 1 つ・育成アイテムの文字を作る `DrinkDtoFactory`・`ProduceItemDtoFactory` も同じ」と足す
 
-**`lesson-phases.md` 6章を移す。** 移した本文の「作る」「足す」は「置く」「持つ」に直す。[決定] の印と日付は残す。移し先が下の階層なら、リンクの相対パスを直す。
+**`lesson-phases.md`**（6章の本文は移し終えている）
 
-| 今の節 | 移し先 |
-|---|---|
-| 6.1 の全部 | `lesson-domain-types.md` 2章の最後に、新しい `### 2.2 ドリンク・育成アイテムの定義` |
-| 6.2 の「育成アイテムの状態」「入口」「発動」「ドリンク」「比べる項目」 | `lesson-domain-types.md` 5章の最後に、新しい `### 5.1 育成アイテムの発動とドリンクの使用` |
-| 6.2 の「保存」 | 移さない。`produce-domain.md` 6.1 に同じ内容がある |
-| 6.3 の全部 | `produce-domain.md` 5章の最後に、新しい `### 5.1 ドリンク・育成アイテムの処理` |
-| 6.4 の「`CardChoiceMasterIds` は、局面が `CardOffer` のときだけ入れる」と、`Common` を最後の 21 に動かした理由 | `server/produce-server.md` 6章の、表の後の箇条書き |
-| 6.4 の残り | 移さない。`produce-server.md` 3・5・6章と `produce-domain.md` 8章に同じ内容がある |
-| 6.5 | 移さない。上の `screen-design.md` の追記が代わりになる |
-| 6.6 | 移さない。計画の分け方は、3 本の計画に残る |
+- 6章の「計算とサーバーは実装済み(…)。画面は[3 本目](…)で作る。」を「実装済み([1 本目](…)・[2 本目](…)・[3 本目](…))。」にする（リンク先は今のまま）
+- 先頭の段落の「(フェーズ 0〜4・6 は実装済み。フェーズ 5 は画面だけ未実装。6章。」を「(フェーズ 0〜6 は実装済み。」にする
 
-移した後の 6章は、次の本文だけにする。
-
-```markdown
-## 6. フェーズ5: 育成アイテム・ドリンク
-
-実装済み（[1 本目](../../plans/2026-12-24-drink-item-domain.md)・[2 本目](../../plans/2026-12-24-drink-item-produce.md)・[3 本目](../../plans/2026-12-24-drink-item-client.md)）。
-
-| 知りたいこと | 正 |
-|---|---|
-| ルール | [produce.md](../systems/produce.md) 3.6・3.7 |
-| 定義の型とカタログ、レッスンのエンジン | [lesson-domain-types.md](lesson-domain-types.md) 2.2・5.1 |
-| プロデュースのエンジン、保存する状態 | [produce-domain.md](produce-domain.md) 5.1・6章 |
-| DTO・RPC・バージョン | [produce-server.md](server/produce-server.md) 3・5・6章 |
-| 画面 | [screen-design.md](screen-design.md) 6章・7.6 |
-| マスタの表 | [produce-tables.md](master/produce-tables.md) |
-```
-
-`lesson-phases.md` の先頭の段落の「(フェーズ 0〜4・6 は実装済み。フェーズ 5 は一部を実装済みで、範囲と作り方は 6章。」は「(フェーズ 0〜6 は実装済み。」にする。
-
-6章を指すリンクを直す。
-
-| ページ | 今 | 新しい指し先 |
-|---|---|---|
-| `architecture/README.md` の表 | 「。ドリンク・育成アイテムの作り方（6章。実装するまで）」 | 消す |
-| `master/masterdata-pipeline.md`（効果の共用の行） | `lesson-phases.md` 6章 | `../lesson-domain-types.md` 2.2 |
-| `master/produce-tables.md`（「作り方は」の行） | `lesson-phases.md` 6章 | `../lesson-domain-types.md` 2.2 と `../produce-domain.md` 5.1 |
-| `master/produce-tables.md`（読み込み時の検証の行） | `lesson-phases.md` 6.1 | `../lesson-domain-types.md` 2.2 |
-| `produce-domain.md`（4章の「ドリンク・育成アイテム」、5章の「MVP で受ける操作」） | `lesson-phases.md` 6.3 | このページの 5.1 |
-| `produce-domain.md`（6章の「MVP で持つもの」） | `lesson-phases.md` 6.2〜6.4 | このページの 5.1・6.1 |
-| `systems/produce.md`（10章の「作った後の遷移」） | `lesson-phases.md` 6章 | `../architecture/produce-domain.md` 5.1 |
-
-直した後に `lesson-phases.md` の「6章」「6.」を `uta_docs/wiki/` で検索し、残りが無いことを確かめる。`plans/`・`raw/`・`reviews/` は当時の記録なので直さない。
-
-**`overview/game-spec.md`**: 「上級の次に作るのはインゲームのロジック」の 1 を、次の行にする（日付は直した日）。MVP の範囲の表は、当時の範囲の記録なので直さない
+**`overview/game-spec.md`**: 「上級の次に作るのはインゲームのロジック」の 1 を、次の行にする（日付は直した日。行の先頭の字下げは今のまま残す）。MVP の範囲の表は、当時の範囲の記録なので直さない
 
 ```markdown
 1. ドリンク・育成アイテム（PRD-10。[produce.md](../systems/produce.md) 3.6・3.7）。実装済み（YYYY-MM-DD、[計画](../../plans/2026-12-24-drink-item-client.md)）。次は 2
@@ -1361,6 +1325,7 @@ namespace Uta.Client.Tests
 - 「決まっていること」の節の「上級の次にドリンク・育成アイテムを作る(3.6・3.7)[決定。2026-12-19。ユーザーの判断]」の後に「。実装済み」を足す
 - 3.6 と 3.7 の「MVP では作らない。上級の次に作る [決定。2026-12-19。ユーザーの判断]。」を「MVP の後に作った [決定。2026-12-19。ユーザーの判断。実装済み]。」にする
 - 9章の PRD-10 の「次点(上級の次に作る。2026-12-19)」を「次点(実装済み。日付)」にする
+- ほかの「作った後は」「MVP では使わない」は、条件を書いた文なので直さない（idol-support.md も同じ）
 
 **`systems/lesson-card.md`** 実装メモ: 「2026-12-24: ドリンクと育成アイテムを実装した（…）。クライアントの画面はまだ」の「クライアントの画面はまだ」を次にする
 
@@ -1410,8 +1375,8 @@ namespace Uta.Client.Tests
 
 ### タスク 6. wiki
 
-- 触るファイル: 0.4 のページ。参照: 3.10
-- 手順: 3.10 のとおり直す。`updated:` を直した日にする。「この計画で決めたこと」の 5・7・9・12 を、ユーザーの判断（2026-12-24）の [決定] として `screen-design.md` に書く
+- 触るファイル: 3.10 に挙げたページ（0.4 のほかのページは、計画のコミットで直し終えている）。参照: 3.10・7章（実装メモに書く件数とズレ）
+- 手順: 3.10 のとおり直す。`updated:` を直した日にする。[決定] の印は 3.10 の文面のとおりに付ける
 
 ## 5. 動作検証
 
@@ -1424,7 +1389,7 @@ namespace Uta.Client.Tests
 | 1 | `unity recompile --format json`、EditMode の全件 | エラー 0。失敗 0、633 件 |
 | 2 | 同上 | エラー 0。失敗 0、651 件 |
 | 3 | 同上と、`unity command eval 'return Uta.Client.Editor.Prefabs.PrefabBuildCommands.BuildAll();'`、PlayMode の `Smoke` | `built 36`。EditMode は失敗 0、663 件。`Smoke` は失敗 0、3 件 |
-| 4 | `unity recompile --format json`、上の `BuildAll`、EditMode の全件 | `built 36`。失敗 0、676 件 |
+| 4 | `unity recompile --format json`、上の `BuildAll`、EditMode の全件、ローカルのサーバーを上げて PlayMode の全件 | `built 36`。EditMode は失敗 0、676 件。PlayMode は失敗 0、5 件 |
 | 5 | ローカルのサーバーを上げて（4章の「ローカルのサーバーの上げ下げ」）、PlayMode の全件 | 失敗 0、6 件。`ShortestScenario_SkipOnly_ReachesResultThenHome` と `Beginner_SuppliedDrinks_AreUsedThenDiscarded` を含む |
 | 6 | `python -I .claude/skills/linting-wiki/lint_wiki.py`（リポジトリのルートで） | エラー 0（終了コード 0） |
 
@@ -1479,7 +1444,7 @@ namespace Uta.Client.Tests
 | `….Dispose_Unsubscribes` | 破棄の後にイベントを出しても、記録が増えない |
 | `ProduceFlowTests.ShowCurrent_DrinkOrganize_PushesModal` | 最後の記録が `PushModal:DrinkOrganizePresenter` |
 | `ProducePrefabTests.DrinkOrganizeModal_FieldsPointToChildren` | `drinkList` → `Panel/DrinkList` |
-| `ProducePrefabTests.EllipsisLabels_AreTallerThanOneLine` | `Screens` と `Rows` の Prefab で、`Ellipsis` の文字の `LayoutElement.preferredHeight` が 1 行の高さ以上。1 行の高さは `faceInfo` の `lineHeight / pointSize * scale` × `fontSize`。`LayoutElement` が無いか、高さが 0 以下なら見ない |
+| `ProducePrefabTests.EllipsisLabels_AreTallerThanOneLine` | `Screens` と `Rows` の Prefab で、`Ellipsis` の文字の `LayoutElement.preferredHeight` が 1 行の高さ以上。対象は `GetComponentsInChildren<TMP_Text>(true)` のうち `overflowMode == TextOverflowModes.Ellipsis` のもの。1 行の高さは `faceInfo` の `lineHeight / pointSize * scale` × `fontSize`。`LayoutElement` が無いか、高さが 0 以下なら見ない |
 | `DrinkOrganizeScreenTests.DrinkOrganize_ShowsFourDrinks`（PlayMode・Smoke） | 3.7 |
 
 `ProducePrefabTests` の既存の表にも行を足す（期待値の追加。書き換えではない）。`Screens` に `(DrinkOrganizeModalPath, typeof(DrinkOrganizeModal))`、`NamedChildren` に `Panel/TitleText`・`Panel/NoteText`・`Panel/DrinkList`、`RowPrefabFields_ReferencePartAssets` に `drinkRowPrefab` → `SkillCardRowPath`、`RuntimeLists_AreEmpty` に `Panel/DrinkList`。
@@ -1493,7 +1458,7 @@ namespace Uta.Client.Tests
 | `….Create_NoDrinks_Disabled` | {} | `ドリンク 0 / 3`、無効 |
 | `….Create_DrinksInOtherPhase_Disabled` | 局面 `ExamResult`、`Lesson` あり、{1} | 無効 |
 | `….ChooseDrink_TextAndLabels` | {1, 2} | 文 `どのドリンクにしますか？\nテストドリンク: ドリンクの説明\n理論ドリンク: 理論の説明`、ボタン `テストドリンク`・`理論ドリンク`・`やめる` |
-| `….StepResultText_ActionDiffAndTriggered` | 獲得 +10、残り {2} → {1}、`「テストドリンク」を使用` | `「テストドリンク」を使用　獲得 +10　発動 テストアイテム` |
+| `….StepResultText_ActionDiffAndTriggered` | 獲得 +10、持っている育成アイテム {1}、残り {2} → {1}、`「テストドリンク」を使用` | `「テストドリンク」を使用　獲得 +10　発動 テストアイテム` |
 | `….LessonEndText_DrinkGained_AppendsLine` | {} → {1}、ほかの差なし | `レッスン終了\n\nドリンク「テストドリンク」を獲得\nドリンクの説明` |
 | `LessonPresenterTests.Drinks_Use_CallsAndShowsResult` | 選択 0 → 0、獲得 +10 | `Choose:` 2 回 → `UseDrink:0` → `Set:…` → `SetLastResult:「テストドリンク」を使用　獲得 +10` |
 | `….Drinks_Discard_ConfirmsAndShowsResult` | {2, 1}、選択 1 → 1 | `Confirm:テストドリンク を捨てます。よろしいですか？` → `DiscardDrink:1` → `Set:…` → `SetLastResult:「テストドリンク」を捨てた` |
@@ -1510,7 +1475,7 @@ namespace Uta.Client.Tests
 2. ユーザーに頼む手動の確かめ。結果が来るまで、PR の「未検証」に書く
     - ローカルのサーバーを上げて Play する。初級を始め、週 2 で「支給」→「受け取る」を押す。ドリンクのダイアログが出る
     - 週 3 のレッスンで「ドリンク 1 / 3」を押す。使うと「直前の結果」の行に出る
-    - ドリンクを 3 つ持って 4 つ目を得る。「ドリンクを1つ捨てる」のモーダルで 1 つ捨てると、次の画面へ進む
+    - 使わずに「支給」とレッスンのクリアを続け、ドリンクを 3 つ持って 4 つ目を得る。レッスンの報酬は抽選なので、届かない回もある。「ドリンクを1つ捨てる」のモーダルで 1 つ捨てると、次の画面へ進む
 3. コードレビューは、1 が通ってから出す
 
 ### 5.4 試作で確かめたこと（2026-12-25）
