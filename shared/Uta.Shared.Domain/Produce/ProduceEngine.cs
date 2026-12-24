@@ -157,6 +157,7 @@ namespace Uta.Shared.Domain.Produce
             }
 
             var state = new ProduceState(input, maxHp, parameters, bonus, deck, scenario.RetryCount);
+            state.AddProduceItem(idol.UniqueItemId);
             BeginWeek(state, streams);
             return state;
         }
@@ -452,7 +453,7 @@ namespace Uta.Shared.Domain.Produce
             state.ClearClassOptionParams();
 
             var setup = new LessonSetup(kind, param, week.GetTurns(idol.Plan), week.ClearTarget, week.PerfectTarget);
-            var lesson = new LessonState(setup, state.Deck, state.Hp, state.MaxHp);
+            var lesson = new LessonState(setup, state.Deck, state.Hp, state.MaxHp, CreateLessonItems(state));
             var random = streams.Get(new RandomStreamKey(RandomStreamKind.Lesson, state.Week, 0));
             lessonEngine.Start(lesson, random);
             state.Lesson = lesson;
@@ -461,6 +462,21 @@ namespace Uta.Shared.Domain.Produce
             {
                 FinishLesson(state, streams);
             }
+        }
+
+        /// <summary>持っている育成アイテム（入手順）。残り回数は、レッスン・試験を始めるたびに上限に戻る。</summary>
+        private List<LessonItem> CreateLessonItems(ProduceState state)
+        {
+            var items = new List<LessonItem>();
+            for (var i = 0; i < state.ProduceItems.Count; i++)
+            {
+                var item = catalog.GetProduceItem(state.ProduceItems[i]);
+
+                // マスタの 0 は制限なし。LessonItem の 0 は「使い切った」なので、そのまま渡すと発動しない
+                items.Add(LessonSnapshot.CreateItem(item, item.LimitPerLesson == 0 ? PersistentEffect.Unlimited : item.LimitPerLesson));
+            }
+
+            return items;
         }
 
         private ProduceApplyResultKind ApplyLesson(ProduceState state, ProduceCommand command, IRandomStreamSource streams)
@@ -646,7 +662,7 @@ namespace Uta.Shared.Domain.Produce
                 0,
                 0,
                 new ExamSetup(turns, week.ExamEarlyEndScore));
-            var lesson = new LessonState(setup, state.Deck, state.Hp, state.MaxHp);
+            var lesson = new LessonState(setup, state.Deck, state.Hp, state.MaxHp, CreateLessonItems(state));
             lessonEngine.Start(lesson, random);
             state.Lesson = lesson;
             state.Phase = ProducePhase.Exam;
@@ -693,6 +709,7 @@ namespace Uta.Shared.Domain.Produce
                 }
 
                 AddRankReward(state, scenario, report);
+                GainProduceItem(state, streams);
                 state.ExamBackup = null;
                 EndWeek(state, streams);
                 return;
@@ -716,6 +733,30 @@ namespace Uta.Shared.Domain.Produce
                 var param = ProduceParams.FromIndex(i);
                 state.SetParam(param, ProduceFormulas.AddParam(state.GetParam(param), reward, scenario.ParamCap));
             }
+        }
+
+        /// <summary>中間試験の合格で育成アイテムを 1 つ得る。候補が無ければ、乱数を引かずに得ない（produce.md 3.7）。</summary>
+        private void GainProduceItem(ProduceState state, IRandomStreamSource streams)
+        {
+            var plan = catalog.GetIdol(state.Input.IdolId).Plan;
+            var owned = new HashSet<int>(state.ProduceItems);
+            var candidates = new List<int>();
+            foreach (var id in catalog.ProduceItemIds)
+            {
+                var item = catalog.GetProduceItem(id);
+                if (item.InExamPool && (item.Plan == plan || item.Plan == Plan.Free) && !owned.Contains(id))
+                {
+                    candidates.Add(id);
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                return;
+            }
+
+            var random = streams.Get(new RandomStreamKey(RandomStreamKind.Week, state.Week, 0));
+            state.AddProduceItem(candidates[RandomOps.NextInt(random, candidates.Count)]);
         }
 
         private void FinishProduce(ProduceState state, ExamResultKind resultKind)
