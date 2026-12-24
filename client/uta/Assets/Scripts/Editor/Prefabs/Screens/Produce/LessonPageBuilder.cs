@@ -26,7 +26,12 @@ namespace Uta.Client.Editor.Prefabs.Screens
                 new TextSpec(UiTheme.FontSmall, UiTheme.Text, TextAlignmentOptions.TopLeft, true, false), 220f);
             var lastResult = ScreenLayout.AddLabel(main, "LastResultText", "",
                 new TextSpec(UiTheme.FontSmall, UiTheme.Accent, TextAlignmentOptions.MidlineLeft, false, true), 50f);
-            var piles = PrefabBuildUtil.AddButtonPart(main, "PilesButton", "山札 0　捨札 0　除外 0", ButtonStyle.Secondary);
+            // 縦に並べると手札の 3 枚目が切れるので、横に並べる
+            var actionRow = ScreenLayout.AddRow(main, "ActionRow", UiTheme.ButtonHeight);
+            var piles = PrefabBuildUtil.AddButtonPart(actionRow, "PilesButton", "山札 0　捨札 0　除外 0", ButtonStyle.Secondary);
+            PrefabBuildUtil.SetLayout(piles.gameObject, preferredWidth: 0f, flexibleWidth: 2f);
+            var drinks = PrefabBuildUtil.AddButtonPart(actionRow, "DrinksButton", "ドリンク 0 / 3", ButtonStyle.Secondary);
+            PrefabBuildUtil.SetLayout(drinks.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
             var handContent = PrefabBuildUtil.AddScrollList(main, "HandScroll", out _);
             var skip = PrefabBuildUtil.AddButtonPart(main, "SkipButton", "スキップ", ButtonStyle.Primary);
 
@@ -37,6 +42,7 @@ namespace Uta.Client.Editor.Prefabs.Screens
             PrefabBuildUtil.SetRef(page, "statusText", status);
             PrefabBuildUtil.SetRef(page, "lastResultText", lastResult);
             PrefabBuildUtil.SetRef(page, "pilesButton", piles);
+            PrefabBuildUtil.SetRef(page, "drinksButton", drinks);
             PrefabBuildUtil.SetRef(page, "handContent", handContent);
             PrefabBuildUtil.SetRef(page, "handRowPrefab", ScreenLayout.LoadPart<SkillCardRowView>("SkillCardRow"));
             PrefabBuildUtil.SetRef(page, "skipButton", skip);

@@ -51,6 +51,7 @@ namespace Uta.Client.Presentation.Produce
             lessonView.SkipClicked += OnSkipClicked;
             lessonView.MenuClicked += OnMenuClicked;
             lessonView.PilesClicked += OnPilesClicked;
+            lessonView.DrinksClicked += OnDrinksClicked;
             Refresh();
             lessonView.SetLastResult("");
             return UniTask.CompletedTask;
@@ -63,6 +64,7 @@ namespace Uta.Client.Presentation.Produce
             lessonView.SkipClicked -= OnSkipClicked;
             lessonView.MenuClicked -= OnMenuClicked;
             lessonView.PilesClicked -= OnPilesClicked;
+            lessonView.DrinksClicked -= OnDrinksClicked;
         }
 
         public async UniTask UseCardAsync(int instanceId)
@@ -103,7 +105,7 @@ namespace Uta.Client.Presentation.Produce
                     return;
                 }
 
-                await StepAsync(true, instanceId);
+                await StepAsync(() => produceUseCase.UseCardAsync(instanceId), "そのカードは使えません。");
             }
             catch (Exception e)
             {
@@ -126,7 +128,63 @@ namespace Uta.Client.Presentation.Produce
             running = true;
             try
             {
-                await StepAsync(false, 0);
+                await StepAsync(() => produceUseCase.SkipLessonTurnAsync(), "その操作はできません。");
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                await dialogOpener.ShowInfoAsync("エラーが発生しました: " + e.Message);
+            }
+            finally
+            {
+                running = false;
+            }
+        }
+
+        /// <summary>ドリンクを 1 つ選び、使うか捨てる。</summary>
+        public async UniTask OpenDrinksAsync()
+        {
+            if (running)
+            {
+                return;
+            }
+
+            running = true;
+            try
+            {
+                if (dto == null || !dto.DrinksEnabled)
+                {
+                    return;
+                }
+
+                var state = produceSessionState.Current;
+                var labels = lessonDtoFactory.ChooseDrinkLabels(state);
+                var slotIndex = await dialogOpener.ChooseAsync(lessonDtoFactory.ChooseDrinkText(state), labels);
+                if (disposed || slotIndex < 0 || slotIndex >= state.Drinks.Count)
+                {
+                    return;
+                }
+
+                var name = labels[slotIndex];
+                var choice = await dialogOpener.ChooseAsync("「" + name + "」をどうしますか？", new[] { "使う", "捨てる", "やめる" });
+                if (disposed)
+                {
+                    return;
+                }
+
+                if (choice == 0)
+                {
+                    await StepAsync(() => produceUseCase.UseDrinkAsync(slotIndex), "そのドリンクは使えません。", "「" + name + "」を使用", true);
+                }
+                else if (choice == 1)
+                {
+                    if (await dialogOpener.ConfirmAsync(name + " を捨てます。よろしいですか？") != DialogResult.Positive || disposed)
+                    {
+                        return;
+                    }
+
+                    await StepAsync(() => produceUseCase.DiscardDrinkAsync(slotIndex), "その操作はできません。", "「" + name + "」を捨てた");
+                }
             }
             catch (Exception e)
             {
@@ -203,7 +261,8 @@ namespace Uta.Client.Presentation.Produce
             lessonView.Set(dto);
         }
 
-        private async UniTask StepAsync(bool useCard, int instanceId)
+        /// <param name="action">「直前の結果」の先頭に出す文。無ければ ""</param>
+        private async UniTask StepAsync(Func<UniTask<ProduceStepResultKind>> operation, string rejectedText, string action = "", bool usedDrink = false)
         {
             var before = produceSessionState.Current;
             if (before == null || before.Lesson == null)
@@ -212,7 +271,7 @@ namespace Uta.Client.Presentation.Produce
             }
 
             var wasExam = before.Lesson.IsExam;
-            var kind = useCard ? await produceUseCase.UseCardAsync(instanceId) : await produceUseCase.SkipLessonTurnAsync();
+            var kind = await operation();
             if (disposed)
             {
                 return;
@@ -226,7 +285,7 @@ namespace Uta.Client.Presentation.Produce
 
             if (kind == ProduceStepResultKind.Rejected)
             {
-                await dialogOpener.ShowInfoAsync(useCard ? "そのカードは使えません。" : "その操作はできません。");
+                await dialogOpener.ShowInfoAsync(rejectedText);
                 if (disposed)
                 {
                     return;
@@ -243,7 +302,7 @@ namespace Uta.Client.Presentation.Produce
 
             if (kind == ProduceStepResultKind.Succeeded && after != null && !wasExam && (after.Lesson == null || after.Lesson.IsExam))
             {
-                var text = lessonDtoFactory.LessonEndText(before, after, lessonStartHp);
+                var text = lessonDtoFactory.LessonEndText(before, after, lessonStartHp, usedDrink);
                 lessonStartHp = null;
                 await dialogOpener.ShowInfoAsync(text);
                 if (disposed)
@@ -267,7 +326,7 @@ namespace Uta.Client.Presentation.Produce
             if (stillHere && kind == ProduceStepResultKind.Succeeded)
             {
                 Refresh();
-                lessonView.SetLastResult(lessonDtoFactory.DiffText(before, after));
+                lessonView.SetLastResult(lessonDtoFactory.StepResultText(before, after, action));
                 return;
             }
 
@@ -299,6 +358,11 @@ namespace Uta.Client.Presentation.Produce
         private void OnPilesClicked()
         {
             OpenPilesAsync().Forget();
+        }
+
+        private void OnDrinksClicked()
+        {
+            OpenDrinksAsync().Forget();
         }
     }
 }

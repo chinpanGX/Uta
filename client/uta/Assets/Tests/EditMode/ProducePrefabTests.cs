@@ -138,7 +138,7 @@ namespace Uta.Client.Tests
                 "Body/Main/ProgressText",
                 "Body/Main/StatusText",
                 "Body/Main/LastResultText",
-                "Body/Main/PilesButton",
+                "Body/Main/ActionRow/PilesButton",
                 "Body/Main/HandScroll/Viewport/Content",
                 "Body/Main/SkipButton",
             }),
@@ -225,7 +225,7 @@ namespace Uta.Client.Tests
             var prefab = ScreenPrefabAssert.Load(LessonPagePath);
             Assert.AreEqual(new[] { "BackButton", "TitleText", "RightSlot" }, ChildNames(prefab, "Body/Header"));
             Assert.AreEqual(
-                new[] { "TurnText", "ProgressText", "StatusText", "LastResultText", "PilesButton", "HandScroll", "SkipButton" },
+                new[] { "TurnText", "ProgressText", "StatusText", "LastResultText", "ActionRow", "HandScroll", "SkipButton" },
                 ChildNames(prefab, "Body/Main"));
         }
 
@@ -376,7 +376,8 @@ namespace Uta.Client.Tests
             ScreenPrefabAssert.FieldIsChild(view, "progressText", "Body/Main/ProgressText");
             ScreenPrefabAssert.FieldIsChild(view, "statusText", "Body/Main/StatusText");
             ScreenPrefabAssert.FieldIsChild(view, "lastResultText", "Body/Main/LastResultText");
-            ScreenPrefabAssert.FieldIsChild(view, "pilesButton", "Body/Main/PilesButton");
+            ScreenPrefabAssert.FieldIsChild(view, "pilesButton", "Body/Main/ActionRow/PilesButton");
+            ScreenPrefabAssert.FieldIsChild(view, "drinksButton", "Body/Main/ActionRow/DrinksButton");
             ScreenPrefabAssert.FieldIsChild(view, "handContent", "Body/Main/HandScroll/Viewport/Content");
             ScreenPrefabAssert.FieldIsChild(view, "skipButton", "Body/Main/SkipButton");
         }

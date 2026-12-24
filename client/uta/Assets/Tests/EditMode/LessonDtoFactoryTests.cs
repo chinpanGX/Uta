@@ -11,7 +11,7 @@ namespace Uta.Client.Tests
     {
         private static LessonDtoFactory Build()
         {
-            return new LessonDtoFactory(LessonTestData.Cards());
+            return new LessonDtoFactory(LessonTestData.Cards(), LessonTestData.Drinks(), LessonTestData.Items());
         }
 
         private static ProduceExamTurn[] Turns()
@@ -189,6 +189,65 @@ namespace Uta.Client.Tests
             var before = LessonTestData.State(ProducePhase.Lesson, LessonTestData.Lesson(), hp: 18, rhythm: 200);
             var after = LessonTestData.State(ProducePhase.WeekSelect, hp: 18, rhythm: 200);
             Assert.AreEqual("レッスン終了", Build().LessonEndText(before, after, 18));
+        }
+
+        private static LessonViewDto CreateWithDrinks(ProducePhase phase, params int[] drinks)
+        {
+            return Build().Create(LessonTestData.State(phase, LessonTestData.Lesson(), drinks: drinks));
+        }
+
+        [Test]
+        public void Create_Drinks_LabelAndEnabled()
+        {
+            var dto = CreateWithDrinks(ProducePhase.Lesson, 1, 2);
+            Assert.AreEqual("ドリンク 2 / 3", dto.DrinksLabel);
+            Assert.IsTrue(dto.DrinksEnabled);
+        }
+
+        [Test]
+        public void Create_DrinksInExam_Enabled()
+        {
+            var dto = Build().Create(LessonTestData.State(ProducePhase.Exam, LessonTestData.Lesson(LessonKind.MidExam), drinks: new[] { 1 }));
+            Assert.IsTrue(dto.DrinksEnabled);
+        }
+
+        [Test]
+        public void Create_NoDrinks_Disabled()
+        {
+            var dto = CreateWithDrinks(ProducePhase.Lesson);
+            Assert.AreEqual("ドリンク 0 / 3", dto.DrinksLabel);
+            Assert.IsFalse(dto.DrinksEnabled);
+        }
+
+        [Test]
+        public void Create_DrinksInOtherPhase_Disabled()
+        {
+            Assert.IsFalse(CreateWithDrinks(ProducePhase.ExamResult, 1).DrinksEnabled);
+        }
+
+        [Test]
+        public void ChooseDrink_TextAndLabels()
+        {
+            var state = LessonTestData.State(ProducePhase.Lesson, LessonTestData.Lesson(), drinks: new[] { 1, 2 });
+            Assert.AreEqual("どのドリンクにしますか？\nテストドリンク: ドリンクの説明\n理論ドリンク: 理論の説明", Build().ChooseDrinkText(state));
+            CollectionAssert.AreEqual(new[] { "テストドリンク", "理論ドリンク", "やめる" }, Build().ChooseDrinkLabels(state));
+        }
+
+        [Test]
+        public void StepResultText_ActionDiffAndTriggered()
+        {
+            var before = LessonTestData.State(ProducePhase.Lesson, LessonTestData.Lesson(produceItemRemainingCounts: new[] { 2 }), produceItems: new[] { 1 });
+            var after = LessonTestData.State(ProducePhase.Lesson,
+                LessonTestData.Lesson(paramGained: 10, produceItemRemainingCounts: new[] { 1 }), produceItems: new[] { 1 });
+            Assert.AreEqual("「テストドリンク」を使用　獲得 +10　発動 テストアイテム", Build().StepResultText(before, after, "「テストドリンク」を使用"));
+        }
+
+        [Test]
+        public void LessonEndText_DrinkGained_AppendsLine()
+        {
+            var before = LessonTestData.State(ProducePhase.Lesson, LessonTestData.Lesson());
+            var after = LessonTestData.State(ProducePhase.WeekSelect, drinks: new[] { 1 });
+            Assert.AreEqual("レッスン終了\n\nドリンク「テストドリンク」を獲得\nドリンクの説明", Build().LessonEndText(before, after, null));
         }
 
         [Test]
