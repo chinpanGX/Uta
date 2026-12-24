@@ -1,6 +1,6 @@
 ---
 title: 実装計画: ドリンク・育成アイテム 2/3 プロデュースのエンジンとサーバー
-status: in-progress
+status: done
 updated: 2026-12-24
 spec: ../wiki/systems/produce.md, ../wiki/systems/lesson-card.md
 ---
@@ -2680,3 +2680,11 @@ PlayMode のテストは足さない。クライアントの画面と遷移の�
 | 4 | 済 | f201aab | ズレなし |
 | 5 | 済 | d7bb412 | ズレなし |
 | 6 | 済 | 02c20fc | `unity recompile` エラー 0、EditMode 629 件・PlayMode 4 件（`ProduceShortestScenarioTests` を含む）失敗 0、Lint エラー 0。`DiscardDrinkRequest.cs.meta` は、Editor を先に開いたのでタスク 5 のコミットに入った。IL2CPP は回していない |
+| レビュー | 済 | - | client・server・shared とも Critical 0・Important 0。Minor 5 件のうち、wiki の古い記述 1 件（lesson-phases.md 6.4、produce-domain.md 5章）は直した。残りは下 |
+
+コードレビューの Minor で、残したもの:
+
+- 局面 `DrinkOrganize` を、RPC と DB を通して必ず通る結合テストが無い。再開のテストの比較にも、足した 4 項目（ドリンク・4 つ目・育成アイテム・残り回数）が無い
+- 再生のテストと、ドリンクを使う往復のテストが、整理の局面と中間試験での育成アイテムの入手を通らない（`ProduceEngineDrinkTests`・`ProduceEngineItemTests` は通る）
+- `Choose_UnsupportedKind_Rejected` の `DiscardDrink` の行と `Lesson_Command_UseDrink_Rejected` は、名前が今の拒否の理由（枠番号が範囲の外）と合わない
+- 3 本目の計画に入れる: `ProduceMapperTests.ToStateResult_MapsAllFields` で、足した 4 項目に空でない値を渡して確かめる

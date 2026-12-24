@@ -146,7 +146,7 @@ updated: 2026-12-24
 - **保存の形**: サーバーの MessagePack の型に、Domain の保存用の写し(6.2・6.3)と同じ項目(ドリンクの並び・4 つ目・育成アイテムの並び・`ExamBackup` のドリンク・レッスンの育成アイテム・持続効果の由来の種類)を、キーの末尾に足す。古いバージョンのセッションは、今までと同じく破棄する(移行しない。[produce-server.md](server/produce-server.md) 5章)
 - **バージョン**: 状態の形式のバージョン(`ProduceVersions.StateVersion`)を 1 → 2 に、ルールのバージョン(`RuleVersion`)を 4 → 5 に上げた。上げるのは、プロデュースのエンジンとサーバーを変える計画(6.6 の (2))。マスタと定義だけを足す計画((1))は、プロデュースの挙動が変わらないので上げない
 - **DTO**: `ProduceStateResponse` に、ドリンクのマスタ ID の並び・4 つ目のドリンクのマスタ ID(無いときは 0)・育成アイテムのマスタ ID の並びを足す。`LessonDto` に、育成アイテムの残り回数の並び(育成アイテムの並びと同じ順。制限なしは `-1`)を足す。`LessonDto` はキーの末尾に足す。`ProduceStateResponse` は 18〜20 に入れ、`Common` を最後の 21 に動かす(`Common` はコンストラクターの引数に無く、その後ろに引数を足せないため)
-- **`CardChoiceMasterIds` は、局面が `CardOffer` のときだけ入れる**(今は局面を見ずに入れている)。`DrinkOrganize` の間は、引いてある選択肢を返さない(まだ提示していない乱数の結果を返さない。[produce-domain.md](produce-domain.md) 6章)
+- **`CardChoiceMasterIds` は、局面が `CardOffer` のときだけ入れる**。`DrinkOrganize` の間は、引いてある選択肢を返さない(まだ提示していない乱数の結果を返さない。[produce-domain.md](produce-domain.md) 6章)
 - **RPC**: `IProduceService` に `DiscardDrinkAsync`(要求は次の操作番号と枠番号。応答は `ProduceStateResponse`。型の名前は [naming.md](naming.md) に合わせて計画で決める)を足す。手順は、ほかの操作の RPC と同じ([produce-server.md](server/produce-server.md) 5章)。ドリンクを使う操作は、既にある `ExecuteLessonActionAsync`(`LessonActionKind.UseDrink` と `DrinkSlotIndex`)で受ける
 - エラーの reason は足さない(局面が違えば `PRODUCE_UNEXPECTED_PHASE`、枠番号が範囲の外なら引数のエラー。[api-design.md](api-design.md) 2章)
 
