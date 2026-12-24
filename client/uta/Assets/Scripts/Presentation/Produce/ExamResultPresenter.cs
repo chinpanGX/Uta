@@ -14,6 +14,7 @@ namespace Uta.Client.Presentation.Produce
         private readonly IExamResultView examResultView;
         private readonly ProduceSessionState produceSessionState;
         private readonly ExamResultDtoFactory examResultDtoFactory;
+        private readonly ProduceItemDtoFactory produceItemDtoFactory;
         private readonly IProduceUseCase produceUseCase;
         private readonly ProduceFlow produceFlow;
         private readonly DialogOpener dialogOpener;
@@ -22,18 +23,19 @@ namespace Uta.Client.Presentation.Produce
         private bool disposed;
 
         [Inject]
-        public ExamResultPresenter(ExamResultPage examResultPage, ProduceSessionState produceSessionState, ExamResultDtoFactory examResultDtoFactory,
+        public ExamResultPresenter(ExamResultPage examResultPage, ProduceSessionState produceSessionState, ExamResultDtoFactory examResultDtoFactory, ProduceItemDtoFactory produceItemDtoFactory,
             IProduceUseCase produceUseCase, ProduceFlow produceFlow, DialogOpener dialogOpener)
-            : this((IExamResultView)examResultPage, produceSessionState, examResultDtoFactory, produceUseCase, produceFlow, dialogOpener)
+            : this((IExamResultView)examResultPage, produceSessionState, examResultDtoFactory, produceItemDtoFactory, produceUseCase, produceFlow, dialogOpener)
         {
         }
 
-        public ExamResultPresenter(IExamResultView examResultView, ProduceSessionState produceSessionState, ExamResultDtoFactory examResultDtoFactory,
+        public ExamResultPresenter(IExamResultView examResultView, ProduceSessionState produceSessionState, ExamResultDtoFactory examResultDtoFactory, ProduceItemDtoFactory produceItemDtoFactory,
             IProduceUseCase produceUseCase, ProduceFlow produceFlow, DialogOpener dialogOpener)
         {
             this.examResultView = examResultView;
             this.produceSessionState = produceSessionState;
             this.examResultDtoFactory = examResultDtoFactory;
+            this.produceItemDtoFactory = produceItemDtoFactory;
             this.produceUseCase = produceUseCase;
             this.produceFlow = produceFlow;
             this.dialogOpener = dialogOpener;
@@ -70,7 +72,7 @@ namespace Uta.Client.Presentation.Produce
                     return;
                 }
 
-                if (await dialogOpener.ConfirmAsync("試験を最初からやり直します。体力・デッキは試験の開始前に戻ります。よろしいですか？") != DialogResult.Positive)
+                if (await dialogOpener.ConfirmAsync("試験を最初からやり直します。体力・デッキ・ドリンクは試験の開始前に戻ります。よろしいですか？") != DialogResult.Positive)
                 {
                     return;
                 }
@@ -127,8 +129,14 @@ namespace Uta.Client.Presentation.Produce
                         return;
                     }
 
+                    var before = produceSessionState.Current;
                     var kind = await produceUseCase.DecideExamRetryAsync(false);
                     if (disposed)
+                    {
+                        return;
+                    }
+
+                    if (kind == ProduceStepResultKind.Succeeded && !await ShowGainedItemAsync(before))
                     {
                         return;
                     }
@@ -138,6 +146,13 @@ namespace Uta.Client.Presentation.Produce
                 else
                 {
                     produceUseCase.MarkExamResultShown();
+
+                    // 再挑戦が残っていないときは、試験を終えた操作の応答に、もう入っている
+                    if (!await ShowGainedItemAsync(produceSessionState.Previous))
+                    {
+                        return;
+                    }
+
                     await produceFlow.ShowCurrentAsync();
                 }
             }
@@ -150,6 +165,18 @@ namespace Uta.Client.Presentation.Produce
             {
                 running = false;
             }
+        }
+
+        /// <summary>育成アイテムを得ていれば知らせる。待つ間に画面が閉じたら false。</summary>
+        private async UniTask<bool> ShowGainedItemAsync(ProduceStateResult before)
+        {
+            var text = produceItemDtoFactory.GainedText(before, produceSessionState.Current);
+            if (text != "")
+            {
+                await dialogOpener.ShowInfoAsync(text);
+            }
+
+            return !disposed;
         }
 
         private void OnRetryClicked()

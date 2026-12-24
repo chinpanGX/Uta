@@ -19,16 +19,18 @@ namespace Uta.Client.Presentation.Produce
         private readonly ProduceFlow produceFlow;
         private readonly DialogOpener dialogOpener;
         private readonly IScreenNavigator screenNavigator;
+        private readonly ProduceSessionState produceSessionState;
+        private readonly DrinkDtoFactory drinkDtoFactory;
         private bool running;
         private bool disposed;
 
         [Inject]
-        public SupplyPresenter(SupplyPage supplyPage, WeekSlotArgs weekSlotArgs, IProduceUseCase produceUseCase, ProduceFlow produceFlow, DialogOpener dialogOpener, IScreenNavigator screenNavigator)
-            : this((ISupplyView)supplyPage, weekSlotArgs, produceUseCase, produceFlow, dialogOpener, screenNavigator)
+        public SupplyPresenter(SupplyPage supplyPage, WeekSlotArgs weekSlotArgs, IProduceUseCase produceUseCase, ProduceFlow produceFlow, DialogOpener dialogOpener, IScreenNavigator screenNavigator, ProduceSessionState produceSessionState, DrinkDtoFactory drinkDtoFactory)
+            : this((ISupplyView)supplyPage, weekSlotArgs, produceUseCase, produceFlow, dialogOpener, screenNavigator, produceSessionState, drinkDtoFactory)
         {
         }
 
-        public SupplyPresenter(ISupplyView supplyView, WeekSlotArgs weekSlotArgs, IProduceUseCase produceUseCase, ProduceFlow produceFlow, DialogOpener dialogOpener, IScreenNavigator screenNavigator)
+        public SupplyPresenter(ISupplyView supplyView, WeekSlotArgs weekSlotArgs, IProduceUseCase produceUseCase, ProduceFlow produceFlow, DialogOpener dialogOpener, IScreenNavigator screenNavigator, ProduceSessionState produceSessionState, DrinkDtoFactory drinkDtoFactory)
         {
             this.supplyView = supplyView;
             this.weekSlotArgs = weekSlotArgs;
@@ -36,6 +38,8 @@ namespace Uta.Client.Presentation.Produce
             this.produceFlow = produceFlow;
             this.dialogOpener = dialogOpener;
             this.screenNavigator = screenNavigator;
+            this.produceSessionState = produceSessionState;
+            this.drinkDtoFactory = drinkDtoFactory;
         }
 
         public UniTask InitializeAsync()
@@ -62,10 +66,24 @@ namespace Uta.Client.Presentation.Produce
             running = true;
             try
             {
+                var before = produceSessionState.Current;
                 var kind = await produceUseCase.ChooseWeekActionAsync(weekSlotArgs.SlotIndex, -1, ParamKind.Nothing);
                 if (disposed)
                 {
                     return;
+                }
+
+                if (kind == ProduceStepResultKind.Succeeded)
+                {
+                    var text = drinkDtoFactory.GainedText(before, produceSessionState.Current);
+                    if (text != "")
+                    {
+                        await dialogOpener.ShowInfoAsync(text);
+                        if (disposed)
+                        {
+                            return;
+                        }
+                    }
                 }
 
                 // このページは自分では閉じない。以後は View・screenNavigator に触らない

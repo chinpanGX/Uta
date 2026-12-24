@@ -8,9 +8,12 @@ namespace Uta.Client.Presentation.Produce
     {
         private readonly LessonCardDtoFactory lessonCardDtoFactory;
 
-        public DeckListDtoFactory(LessonCardDtoFactory lessonCardDtoFactory)
+        private readonly ProduceItemDtoFactory produceItemDtoFactory;
+
+        public DeckListDtoFactory(LessonCardDtoFactory lessonCardDtoFactory, ProduceItemDtoFactory produceItemDtoFactory)
         {
             this.lessonCardDtoFactory = lessonCardDtoFactory;
+            this.produceItemDtoFactory = produceItemDtoFactory;
         }
 
         public DeckListViewDto Create(ProduceStateResult state)
@@ -28,6 +31,13 @@ namespace Uta.Client.Presentation.Produce
                 Section(state, "捨札", Sorted(lesson.Discard)),
                 Section(state, "除外", Sorted(lesson.Exiled)),
             };
+            // 山札が長いと下まで送らないと見えないので、先頭に置く
+            var items = produceItemDtoFactory.CreateSection(state);
+            if (items != null)
+            {
+                sections.Insert(0, items);
+            }
+
             return new DeckListViewDto(sections);
         }
 

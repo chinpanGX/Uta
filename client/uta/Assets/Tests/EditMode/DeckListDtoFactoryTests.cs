@@ -14,7 +14,7 @@ namespace Uta.Client.Tests
         {
             var state = LessonTestData.State(ProducePhase.Lesson,
                 LessonTestData.Lesson(hand: new[] { 2, 1 }, drawPile: new[] { 3, 1 }, exiled: new[] { 2 }));
-            var dto = new DeckListDtoFactory(LessonTestData.Cards()).Create(state);
+            var dto = new DeckListDtoFactory(LessonTestData.Cards(), LessonTestData.Items()).Create(state);
             Assert.AreEqual(4, dto.Sections.Count);
             Assert.AreEqual("手札 2 枚", dto.Sections[0].Header);
             Assert.AreEqual("山札 2 枚", dto.Sections[1].Header);
@@ -28,9 +28,20 @@ namespace Uta.Client.Tests
         }
 
         [Test]
+        public void Create_WithItems_PutsItemsFirst()
+        {
+            var state = LessonTestData.State(ProducePhase.Lesson,
+                LessonTestData.Lesson(produceItemRemainingCounts: new[] { 2 }), produceItems: new[] { 1 });
+            var dto = new DeckListDtoFactory(LessonTestData.Cards(), LessonTestData.Items()).Create(state);
+            Assert.AreEqual(5, dto.Sections.Count);
+            Assert.AreEqual("育成アイテム 1 個", dto.Sections[0].Header);
+            Assert.AreEqual("手札 0 枚", dto.Sections[1].Header);
+        }
+
+        [Test]
         public void Create_NoLesson_ShowsMessage()
         {
-            var dto = new DeckListDtoFactory(LessonTestData.Cards()).Create(LessonTestData.State(ProducePhase.WeekSelect));
+            var dto = new DeckListDtoFactory(LessonTestData.Cards(), LessonTestData.Items()).Create(LessonTestData.State(ProducePhase.WeekSelect));
             Assert.AreEqual(1, dto.Sections.Count);
             Assert.AreEqual("レッスン中ではありません", dto.Sections[0].Header);
             Assert.AreEqual(0, dto.Sections[0].Rows.Count);

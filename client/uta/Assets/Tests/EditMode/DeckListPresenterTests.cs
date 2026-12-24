@@ -51,7 +51,7 @@ namespace Uta.Client.Tests
             var session = new ProduceSessionState();
             session.Set(LessonTestData.State(ProducePhase.Lesson, LessonTestData.Lesson(hand: new[] { 1 })));
             view = new FakeDeckListView(log);
-            presenter = new DeckListPresenter(view, session, new DeckListDtoFactory(LessonTestData.Cards()), new FakeScreenNavigator(log));
+            presenter = new DeckListPresenter(view, session, new DeckListDtoFactory(LessonTestData.Cards(), LessonTestData.Items()), new FakeScreenNavigator(log));
         }
 
         [UnityTest]

@@ -24,6 +24,16 @@ namespace Uta.Client.Tests
                     new Uta.MasterData.CardFace { CardId = 1, Face = Uta.MasterData.CardFaceKind.Enhanced, EffectGroupId = 11, Description = "強化の説明" },
                     new Uta.MasterData.CardFace { CardId = 2, Face = Uta.MasterData.CardFaceKind.Normal, EffectGroupId = 12, Description = "不調の説明" },
                 });
+                b.Append(new[]
+                {
+                    new Uta.MasterData.Drink { DrinkId = 1, Name = "テストドリンク", Plan = Uta.MasterData.Plan.Free, EffectGroupId = 10, Description = "ドリンクの説明" },
+                    new Uta.MasterData.Drink { DrinkId = 2, Name = "理論ドリンク", Plan = Uta.MasterData.Plan.Logic, EffectGroupId = 10, Description = "理論の説明" },
+                });
+                b.Append(new[]
+                {
+                    new Uta.MasterData.ProduceItem { ProduceItemId = 1, Name = "テストアイテム", Plan = Uta.MasterData.Plan.Free, Trigger = Uta.MasterData.PersistentTrigger.TurnEnd, EffectGroupId = 10, LimitPerLesson = 2, Description = "アイテムの説明" },
+                    new Uta.MasterData.ProduceItem { ProduceItemId = 2, Name = "常駐アイテム", Plan = Uta.MasterData.Plan.Free, Trigger = Uta.MasterData.PersistentTrigger.LessonStart, EffectGroupId = 10, Description = "常駐の説明" },
+                });
             });
         }
 
@@ -57,6 +67,16 @@ namespace Uta.Client.Tests
         public static LessonCardDtoFactory Cards()
         {
             return new LessonCardDtoFactory(new SkillCardRowDtoFactory(Catalog(), Db()));
+        }
+
+        public static DrinkDtoFactory Drinks()
+        {
+            return new DrinkDtoFactory(Db());
+        }
+
+        public static ProduceItemDtoFactory Items()
+        {
+            return new ProduceItemDtoFactory(Db());
         }
 
         public static ProduceLesson Lesson(LessonKind kind = LessonKind.Normal, ParamKind target = ParamKind.Rhythm, int maxTurns = 6, int turn = 1,
