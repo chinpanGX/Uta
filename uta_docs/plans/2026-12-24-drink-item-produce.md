@@ -1,6 +1,6 @@
 ---
 title: 実装計画: ドリンク・育成アイテム 2/3 プロデュースのエンジンとサーバー
-status: ready
+status: in-progress
 updated: 2026-12-24
 spec: ../wiki/systems/produce.md, ../wiki/systems/lesson-card.md
 ---
@@ -2674,3 +2674,4 @@ PlayMode のテストは足さない。クライアントの画面と遷移の�
 
 | タスク | 状態 | コミット | 計画とのズレ・確認できていないこと |
 |---|---|---|---|
+| 1 | 済 | ffdde24 | ズレなし |
