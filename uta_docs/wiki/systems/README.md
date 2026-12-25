@@ -1,7 +1,7 @@
 ---
 title: systems（ゲームの仕様）の目次
 status: draft
-updated: 2026-11-16
+updated: 2026-12-25
 ---
 
 # systems（ゲームの仕様）の目次
@@ -19,8 +19,8 @@ updated: 2026-11-16
 
 ## 一覧
 
-- [produce.md](produce.md) — プロデュース（育成）：週構成、行動、レッスン・試験の値、試験の結果、スコアボーナス、NPC、最終評価・報酬、プレイヤーLv、局面の遷移（10章）。実装設計は [produce-domain.md](../architecture/produce-domain.md)
+- [produce.md](produce.md) — プロデュース（育成）：週構成、行動、育成pt、相談、おでかけ、レッスン・試験の値、試験の結果、スコアボーナス、NPC、最終評価・報酬、信頼度、プレイヤーLv、局面の遷移（10章）。実装設計は [produce-domain.md](../architecture/produce-domain.md)
 - [lesson-card.md](lesson-card.md) — レッスン・試験のカードロジック：カード定義、コスト、条件、効果、計算式、ターン処理順、初期カードセット。実装の順番は [lesson-phases.md](../architecture/lesson-phases.md)
-- [idol-support.md](idol-support.md) — 育成アイドル・サポートカード：ステータス、初期デッキ、編成、レベル上げ・上限解放、アビリティ（枠 1）、マスタの表
+- [idol-support.md](idol-support.md) — 育成アイドル・サポートカード：ステータス、初期デッキ、編成、レベル上げ・上限解放、アビリティ、サポートイベント、スキルカードサポート、マスタの表
 - [gacha.md](gacha.md) — ガチャ：排出テーブル、天井（交換pt）、重複時の扱い、無償通貨のみ。サーバーの処理は [gacha-support-server.md](../architecture/server/gacha-support-server.md)
 - [live.md](live.md) — 3Dライブ：**保留（MVP対象外）**
