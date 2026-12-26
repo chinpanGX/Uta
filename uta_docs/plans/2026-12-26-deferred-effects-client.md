@@ -17,7 +17,7 @@ spec: ../wiki/architecture/screen-design.md, ../wiki/architecture/server/produce
 
 ## ユーザーの確認が要ること
 
-なし。既存のテストの期待値は変えない。変わるのは、コンストラクターの引数と、`ProduceConsultTests` が押すおでかけの選択肢（3.5）だけ
+なし。既存のテストの期待値は変えない。変わるのは、コンストラクターの引数と、`ProduceConsultTests` が押すおでかけと授業の選択肢（3.5）だけ
 
 ## 0. ゲート（自動マージの判定）
 
@@ -122,12 +122,14 @@ public sealed class TroubleCardDtoFactory
 - `game-spec.md`「上級の次」の 4 に「実装済み（日付、計画へのリンク）」を足す。書き方は 1 と同じ
 - `lesson-card.md`
   - 7.6 の「MVP では作らない。14.5 のカードと一緒に作る」と、12.1 の「MVP の後に作る」に「実装済み（日付）」を足す
-  - 7.7 の「まだエンジンで動かせない 7 種」を「フェーズ 1〜6 に入れなかった 7 種」に直す
+  - 7.7 の「まだエンジンで動かせない 7 種」を「フェーズ 1〜6 に入れなかった 7 種」に直す。続くかっこの中は、lesson-phases.md 1章へのリンクだけにする
+  - 「不調カード(F08。MVP の後。12.1)」の「MVP の後。」を消す
   - 実装メモに、画面を作ったことと計画へのリンクを足す
 - `produce.md`
   - 冒頭の「この順に作る」の文に、3 つとも実装済みであることを足す
   - 3.2.2 の「不調カードを作った後に 3.11 のとおり足す」を「3.11 のとおり足した」に直す
-  - 3.4 の「不調カード(lesson-card.md F08)を作るまで持たない。作った後は 3.11」を「3.11」への参照だけにする
+  - 3.4 の「不調カード(lesson-card.md F08)を作るまで持たない。作った後は 3.11」を「(lesson-card.md F08)は、4 つ目の選択肢にする(3.11)」に直す
+  - 要件の表の PRD-02 の「(3.11)は次点」を「(3.11)は次点。実装済み。日付」にする
   - 実装メモに 1 行足す
 - `screen-wireframes.md`: 「不調カードを作った後は、…最後に並べる」から「不調カードを作った後は、」を消す
 - `systems/`・`overview/` を変えるので、この PR にはゲートが `needs-human` を付ける。マージはユーザーが行う
@@ -165,6 +167,7 @@ public sealed class TroubleCardDtoFactory
 | タスク | コマンド | 期待する結果 |
 |---|---|---|
 | 1〜3 | `unity recompile --format json`、EditMode の全件 | エラー 0、失敗 0 |
+| 2 | ローカルのサーバーを上げて、`ProduceConsultTests` | 失敗 0 |
 | 4 | ローカルのサーバーを上げて、PlayMode の全件 | 失敗 0。`LessonScreenTests` が走っている |
 | 4 | `python -I .claude/skills/linting-wiki/lint_wiki.py`（リポジトリのルートで） | 終了コード 0 |
 
@@ -178,7 +181,7 @@ public sealed class TroubleCardDtoFactory
 | 2 | `CardSelectDtoFactoryTests` に 1 件 | チェンジと不調カードが同時のとき、チェンジの文 → 差 → 不調カードの文の順 |
 | 3 | `LessonDtoFactoryTests` に 3 件 | `もう1回 1` が出る。0 なら出ない。生成したカードの名前が手札とスキルカードサポートの文に出る |
 | 3 | `DeckListDtoFactoryTests` に 1 件 | 山札の生成したカードが `カード？` にならない |
-| 4 | `LessonScreenTests`（PlayMode・`Smoke`）に 1 件 | `DrinkOrganizeScreenTests` と同じ形。局面 `Lesson` で、手札に生成した不調カード（`CardId` 8。`GeneratedCards` にだけある）を 1 枚置く。手札の 1 行目の `TitleText` が「寝不足」で始まり、ステータスの欄に `もう1回 1` がある |
+| 4 | `LessonScreenTests`（PlayMode・`Smoke`）に 1 件 | `DrinkOrganizeScreenTests` と同じ形。局面 `Lesson` で、手札に生成した不調カード（`CardId` 8。`GeneratedCards` にだけある）を 1 枚置く。手札の 1 行目（`Body/Main/HandScroll/Viewport/Content/Card0/TitleText`。見出しにも同じ名前があるので、パスで引く）が「寝不足」で始まり、ステータスの欄（`Body/Main/StatusText`）に `もう1回 1` がある |
 
 ### 5.3 受け入れ
 

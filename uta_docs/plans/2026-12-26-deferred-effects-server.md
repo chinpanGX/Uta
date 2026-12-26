@@ -16,8 +16,7 @@ spec: ../wiki/systems/lesson-card.md, ../wiki/systems/produce.md, ../wiki/archit
 3. **発動予約と持続効果の由来は、同じ関数で探す。**
 4. **テストのカードは `Phase7Cards.cs` に置く。** `LessonReplayScenario` には入れない。IL2CPP の期待値を変えないため
 5. **カードの名前は仮のもの。** 3.5 の表のとおり
-
-6. **自動操作（`ProduceBot`・`ProduceDriver`）のおでかけは、不調カードでない選択肢のうち、番号が最も大きいものを選ぶ。** 不調カードの選択肢を選ぶと、強化・チェンジを通す目的が失われるため
+6. **自動操作（`ProduceBot`・`ProduceDriver`）のおでかけは、不調カードでなく、選べる選択肢のうち、番号が最も大きいものを選ぶ。** 不調カードの選択肢を選ぶと、強化・チェンジを通す目的が失われるため
 
 ## ユーザーの確認が要ること
 
@@ -111,10 +110,10 @@ uta_docs/wiki/systems/lesson-card.md
 | 4 | 変更 | `D/LessonSnapshot.cs`、`S/Infrastructure/Produce/` の `ProduceStateBlobs.cs`・`ProduceStateSerializer.cs`、`S/Application/Produce/ProduceVersions.cs`、`DT/Produce/ProduceSnapshotTests.cs`、`ST/Infrastructure/ProduceStateSerializerTests.cs`、`ST/Integration/ProduceStartTests.cs` | 3.4・3.8 |
 | 5 | 変更 | `masterdata/Definitions/Lesson/` の `Effect.cs`・`Card.cs`・`CardFace.cs`、`masterdata/csv/` の `card.csv`・`cardFace.csv`・`cardCost.csv`・`effect.csv` と生成物、`D/ProduceCatalog.cs` | 3.5 |
 | 5 | 作成 | `shared/Uta.Shared.Domain.Testing/Lesson/Phase7Cards.cs` | 3.5 |
-| 5 | 変更 | `shared/Uta.Shared.Domain.Testing/Lesson/TestCardCatalog.cs`、`DT/Produce/ProduceSnapshotTests.cs`、`ST/MasterData/` の `TestCardsMatchMasterTests.cs`・`MasterDataTests.cs`・`MasterDataInvariantTests.cs`、`DT/Produce/OfferPoolTests.cs`、`CT/MasterDataLoaderTests.cs`・`CT/CardCatalogFactoryTests.cs` | 3.5・3.8 |
-| 6 | 変更 | `masterdata/Definitions/Produce/` の `ClassOption.cs`・`OutingOption.cs`、`masterdata/csv/` の `classOption.csv`・`outingOption.csv` と生成物、`D/` の `ProduceRows.cs`・`ProduceDefinitions.cs`・`ProduceCatalog.cs`・`ProduceEngine.cs`・`ProduceViews.cs`、`S/Infrastructure/MasterData/ProduceCatalogFactory.cs`、`DT/Produce/TestProduceMaster.cs`・`ProduceBot.cs`、`ST/Integration/Support/ProduceDriver.cs` と 3.8 のテスト | 3.6・3.8 |
+| 5 | 変更 | `shared/Uta.Shared.Domain.Testing/Lesson/TestCardCatalog.cs`、`DT/Produce/ProduceSnapshotTests.cs`、`ST/MasterData/` の `TestCardsMatchMasterTests.cs`・`MasterDataTests.cs`・`MasterDataInvariantTests.cs`・`CardCatalogFactoryTests.cs`、`DT/Produce/OfferPoolTests.cs`、`CT/MasterDataLoaderTests.cs`・`CT/CardCatalogFactoryTests.cs` | 3.5・3.8 |
+| 6 | 変更 | `masterdata/Definitions/Produce/` の `ClassOption.cs`・`OutingOption.cs`、`masterdata/csv/` の `classOption.csv`・`outingOption.csv` と生成物、`D/` の `ProduceRows.cs`・`ProduceDefinitions.cs`・`ProduceCatalog.cs`・`ProduceEngine.cs`・`ProduceViews.cs`、`S/Infrastructure/MasterData/ProduceCatalogFactory.cs`、`DT/Produce/TestProduceMaster.cs`・`ProduceBot.cs`・`ProduceReplayTests.cs`、`ST/Integration/Support/ProduceDriver.cs` と 3.8 のテスト | 3.6・3.8 |
 | 6 | 作成 | `DT/Produce/ProduceEngineTroubleCardTests.cs` | 5.2 |
-| 7 | 変更 | `C/` の `ClassOptionDto.cs`・`OutingOptionDto.cs`・`LessonDto.cs`、`S/Api/ProduceResponseMapper.cs`、`ST/Api/ProduceResponseMapperTests.cs`、`CT/ProduceMapperTests.cs`・`CT/Fakes/**`・`CT/Support/**` | 3.7 |
+| 7 | 変更 | `C/` の `ClassOptionDto.cs`・`OutingOptionDto.cs`・`LessonDto.cs`、`S/Api/ProduceResponseMapper.cs`、`ST/Api/ProduceResponseMapperTests.cs`、`ST/Integration/Support/ProduceDriver.cs`（3.6 の最後の直し）、`CT/ProduceMapperTests.cs`・`CT/Fakes/**`・`CT/Support/**` | 3.7 |
 | 8 | 生成・変更 | 足した `.cs` の `.meta`（Unity が作る）、0.4 の wiki | 3.9 |
 
 ## 3. 型とシグネチャ
@@ -180,7 +179,6 @@ public PersistentEffect(…, bool skipNextDecrement, int interval = 0, int grant
 |---|---|
 | `UseCard` の P1 の直後 | `var repeat = state.RepeatNext > 0;`。真なら `RepeatNext` を 1 減らす |
 | `UseCard` の P6 の直後（ゾーンへ移す前） | `repeat` が真で、終わっていなければ `EffectExecutor.ExecuteAll(state, face.Effects, random, catalog)` |
-| `BeginTurn` の T6 のループ | 1 つ処理するごとに、終わっていたら抜ける |
 | `BeginTurn` の T7 | `EveryNTurns` で、`Turn - GrantTurn` が 1 以上、`Interval` で割り切れる持続効果を、付与順に発動する。先に対象を並びに取り、回数を 1 減らしてから効果を処理する（`TriggerDispatcher.Fire` の持続効果と同じ）。最後に `RemoveExpired` |
 | E3 | `StatusKind.ImpressionBoost` を読む所を `GetStatusPercent` に替える |
 | E5 | `StatusPercents` の残りターンも減らす。`Unlimited` は減らさない |
@@ -292,7 +290,7 @@ public PersistentEffect(…, bool skipNextDecrement, int interval = 0, int grant
 - `ProduceRows.cs`・`ProduceDefinitions.cs`・`ProduceEngine.cs` の `ClassOption`・`ProduceViews.cs` のおでかけの選択肢にも、最後の引数とプロパティで足す
 - `ProduceCatalog` の検査: `GivesTroubleCard` が真で、コストが 0 でなければ `Problem("<name>: 不調カードの選択肢はコストが 0 でなければならない")`。「必ず選べる選択肢」には数えない。`<name>` は、授業が `ClassOption <ScenarioId> week <Week>`、おでかけが `OutingOption <OutingEventId>/<Order>`
 - 授業の選択肢が 1 つ増えるので、週の始めに `Week` の乱数を引く回数が 1 回増える。同じ週に後から引く相談・おでかけの結果も変わる。固定した値を見ているテストが落ちたら、3.8 の表に無い限り止まって報告する
-- `ProduceBot`・`ProduceDriver`: おでかけは、`GivesTroubleCard` が偽の選択肢のうち、番号が最も大きいものを選ぶ。`ProduceDriver` は、タスク 6 では `OutingOptionDto` に印が無いので、「並びの最後から 2 番目」にする。タスク 7 で印を見る形に直す
+- `ProduceBot`・`ProduceDriver`: おでかけは、`Selectable` が真で `GivesTroubleCard` が偽の選択肢のうち、番号が最も大きいものを選ぶ。`ProduceDriver` は、タスク 6 では `OutingOptionDto` に印が無いので、番号 3（0 始まり。どのイベントでも不調カードの選択肢）を除いて選ぶ。タスク 7 で印を見る形に直す
 
 ```
 classOption に足す行:
@@ -309,7 +307,7 @@ outingOption に足す行:
 ### 3.7 サーバー
 
 - `ClassOptionDto` の `[Key(6)]`・`OutingOptionDto` の `[Key(5)]` に `GivesTroubleCard`、`LessonDto` の `[Key(23)]` に `RepeatNext`、`[Key(24)]` に `GeneratedCards`（`DeckCardDto[]`）
-- `ProduceResponseMapper.ToLessonDto`: `MaxTurns` は `lesson.TotalTurns`。`ExamTurns` は 1 から `TotalTurns` までの `lesson.GetExamTurn(i)`。`StatusValues` の `FocusBoost`・`ImpressionBoost` は `lesson.GetStatusPercent(…)`
+- `ProduceResponseMapper.ToLessonDto`: `MaxTurns` は `lesson.TotalTurns`。`ExamTurns` は、試験なら 1 から `TotalTurns` までの `lesson.GetExamTurn(i)`、レッスン（`Setup.Exam` が `null`）なら今と同じく空。`StatusValues` の `FocusBoost`・`ImpressionBoost` は `lesson.GetStatusPercent(…)`
 - `GeneratedCards`: `lesson.Deck` のうち、`ProduceState.Deck` に無いインスタンス ID。`ToLessonDto` にプロデュースのデッキを渡す
 - `Common` のキーは 27 のまま
 
@@ -319,7 +317,7 @@ outingOption に足す行:
 |---|---|---|
 | 3 | `CardDefinitionValidatorTests.Validate_AddPersistentWithEveryNTurns_ReturnsError` | 期待する文を「のトリガーが不正」から「の値が 1 未満」に替える（`Value` が 0 のため） |
 | 3 | `ProduceCatalogTests.Create_DrinkWithUnsupportedOp_Throws` の 2 行 | 期待する語を、`ScheduleEffect` は「発動する効果が無い」、`CreateCard` は「生成するカードが無い」に替える |
-| 3 | `CardDefinitionValidatorTests.Validate_AddParamBonus_ReturnsError`（79 行） | 例の `Op` を `EffectOp.Nothing` に替える。期待する語「未対応の効果」は変えない。名前は `Validate_NothingOp_ReturnsError` にする |
+| 3 | `CardDefinitionValidatorTests.Validate_AddParamBonus_ReturnsError`（79 行） | 例の `Op` を `(EffectOp)99` に替える（`Nothing` の例は、同じクラスに既にある）。期待する語「未対応の効果」は変えない。名前は `Validate_UndefinedOp_ReturnsError` にする |
 | 3 | `CardCatalogTests.Create_UnsupportedOp_ThrowsWithValidatorMessage`（216 行）、`LessonEngineTests.Validator_UnsupportedOp_ReportsError`（250 行） | 例の `Op` を `EffectOp.Nothing` に替える。期待値は変えない |
 | 3 | client の `LessonTestData`・`CardOfferDtoFactoryTests`・`CardOfferPresenterTests`・`SkillCardRowDtoFactoryTests` の不調カードの行 | `CardRow` とマスタの `Card` の `Rarity.N` を `Rarity.Nothing` に替える（`N` のままだと、カタログの作成が例外になる） |
 | 3 | client の `LessonDtoFactoryTests`（120 行） | `"不調カード [N] 不調"` → `"不調カード [-] 不調"` |
@@ -332,7 +330,9 @@ outingOption に足す行:
 | 5 | `MasterDataTests.CardCosts_SumByKind` | `Consume` 190 → 270 |
 | 5 | `MasterDataInvariantTests.Cards_EveryCardHasNormalAndEnhancedFace` | `Trouble` のカードは `Normal` の面だけを持つ、に分ける |
 | 5 | `MasterDataInvariantTests.ProduceItems_EffectsHaveNoPersistentNorScheduleNorZoneOpAtLessonStart` | 禁止の並びに `Move…` の 2 つを足す |
-| 5 | `TestCardsMatchMasterTests.CardIds_MatchBetweenTestCardsAndMaster`、client の `CardCatalogFactoryTests`・`MasterDataLoaderTests` | 上と同じ件数 |
+| 5 | サーバーと client の `CardCatalogFactoryTests.Create_Master_Has39Cards` | 枚数 39 → 53。最後の ID は 303 のまま。名前は `Create_Master_Has53Cards` に変える |
+| 6 | 1〜4 本目で足したおでかけのテストのうち、実マスタの選択肢の数と範囲の外の番号を見ているもの | 選択肢の数 3 → 4、範囲の外の番号 3 → 4。ほかの期待値は変えない |
+| 5 | `TestCardsMatchMasterTests.CardIds_MatchBetweenTestCardsAndMaster`、client の `MasterDataLoaderTests` | 上と同じ件数 |
 | 6 | `MasterDataTests`（192 行）と client の `MasterDataLoaderTests`（35 行） | `ClassOptionTable.Count` 35 → 45。サーバーの `MasterDataTests` だけ、`OutingOption` の件数 18 → 24 |
 | 6 | `ProduceAdvancedScenarioTests.ClassOptions_MatchSpec`・`ProduceIntermediateScenarioTests.ClassOptions_MatchSpec` | 3.6 で足した週に、最後の選択肢を 1 つ足す |
 | 6 | `ProduceEngineWeekTests.Class_Scenario2Week2_Options` | 選択肢の数 3 → 4。`HpCost` 8・4・0・0、`ParamGain` 40・30・15・40 |
@@ -342,7 +342,7 @@ outingOption に足す行:
 
 ### 3.9 wiki
 
-0.4 のページの「未実装」を外し、実装済みの日付を書く。`lesson-enums.md` の「フェーズ 7 を作るまでは」の文、`produce-domain.md` 6.1 の「発動予約は持たない」、`produce-server.md` 3章のバージョンを直す。`lesson-card.md` は 9.2 の「使うカード(14.5)を作るまでは `AddStatusPercent` を使うカードは読み込み時にエラーにする」を「S16・L16 が使う」に直し、実装メモに 1 行足す（確認 2 の推奨のとおりなら、9.2 の [決定(仮)] と未決事項の「集中強化の式の検証」は残し、時期を「バランス調整の段階」に直す）。
+0.4 のページの「未実装」を外し、実装済みの日付を書く。`lesson-enums.md` の「フェーズ 7 を作るまでは」の文、`produce-domain.md` 6.1 の「発動予約は持たない」、`produce-server.md` 3章のバージョンを直す。`lesson-card.md` は 9.2 の「使うカード(14.5)を作るまでは `AddStatusPercent` を使うカードは読み込み時にエラーにする」を「S16・L16 が使う」に直す。同じ行の「36 枚のどれも使わないので値は常に 0」と「`StatusSet` の入れ物を 7.7 の組の一覧に置き換える」は、置き換えたことを書く文に直す。10章の P6 の「もう1回」の「作った後。」を消し、実装メモに 1 行足す（確認 2 の推奨のとおりなら、9.2 の [決定(仮)] と未決事項の「集中強化の式の検証」は残し、時期を「バランス調整の段階」に直す）。
 
 `systems/`・`overview/` を変えるので、この PR にはゲートが `needs-human` を付ける。マージはユーザーが行う。
 
@@ -397,7 +397,7 @@ outingOption に足す行:
 3. ローカルのサーバーを、この変更のコードで起動する。PlayMode のテストを全件回し、サーバーを止める
 4. 3.9 のとおり wiki を直す
 
-PlayMode の `ProduceConsultTests` は、おでかけで最後の選択肢を押すので、不調カードの選択肢を選ぶ。画面の文はまだ「コストなし」で、進み方は変わらない。2/2 で直す。
+PlayMode の `ProduceConsultTests` は、授業とおでかけで最後の選択肢を押すので、不調カードの選択肢を選ぶ。画面の文はまだ「コストなし」で、進み方は変わらない。2/2 で直す。
 
 ## 5. 動作検証
 
@@ -419,7 +419,7 @@ PlayMode の `ProduceConsultTests` は、おでかけで最後の選択肢を押
 |---|---|---|
 | 1 | `LessonStateComparerTests` に 2 件 | 足した項目が既定値なら行が増えない。違えば行が出る |
 | 2 | `DeferredEffectTests` に 24 件 | `RepeatNext`（次の 1 枚だけ 2 回、自分には効かない、使用時のトリガーは 1 回、ドリンクは減らさない、条件を判定し直す、パーフェクトで止まる）6 件、`AddLessonTurn`（1 ターン増える、試験の最後の倍率）2 件、`Move…`（動く・無い）2 件、`CreateCard`（位置・山札 0 枚・ID）2 件、`ReplaceHand`（枚数・山札が足りない）2 件、`EnhanceHand` 1 件、`ScheduleEffect`（1 ターン後・2 つの順・条件は発動時）3 件、`EveryNTurns`（2 ターン目に付与して 4・6・8）1 件、`AddParamBonus`（[lesson-card.md](../wiki/systems/lesson-card.md) 7.7 の S18 の例・別の組）2 件、`AddStatusPercent`（集中・好印象の式、ずっと残る組）3 件 |
-| 3 | `CardDefinitionValidatorTests` に 11 件 | 3.3 の文の表の 1 行ごと（親が `ScheduleEffect` と `AddPersistent` の 2 件に分ける）。使わない列は、10 個の `Op` の `[Theory]` で `Arg2` に 1 を入れて見る。`Trouble` の区分 2 件（`Nothing` は通る、`N` はエラー）、正しい `EveryNTurns` が通る |
+| 3 | `CardDefinitionValidatorTests` に 12 件 | 3.3 の文の表の 1 行ごと（親が `ScheduleEffect` と `AddPersistent` の 2 件に分ける）。使わない列は、10 個の `Op` の `[Theory]` で `Arg2` に 1 を入れて見る。`Trouble` の区分 2 件（`Nothing` は通る、`N` はエラー）、正しい `EveryNTurns` が通る |
 | 3 | `CardCatalogTests` に 1 件 | `EffectGroupId` が 0 の面は、効果が 0 個 |
 | 4 | `ProduceSnapshotTests` に 3 件、`ProduceStateSerializerTests` に 1 件 | 足した項目の往復。予約（1 ターン後に `GainParam`）と `EveryNTurns`（2 ターンごとに `AddStatus`）を持つ合成のカード 2 枚を `new TestCardCatalog(…)` に渡し、復元の後も同じターンに発動する。不正な値で `ArgumentException` |
 | 5 | `ProduceSnapshotTests` に 1 件 | S17 の予約と L17 の持続効果が、復元の後も同じターンに発動する |
@@ -427,7 +427,7 @@ PlayMode の `ProduceConsultTests` は、おでかけで最後の選択肢を押
 | 5 | `MasterDataTests.Effects_CountAndValueSumByOp` に 9 行 | `AddParamBonus` 2・50、`AddStatusPercent` 4・160、`ReplaceHand` 2・0、`EnhanceHand` 2・0、`CreateCard` 2・2、`ScheduleEffect` 4・6、`RepeatNext` 4・4、`AddLessonTurn` 2・2、`MoveActiveToDeckTop` 2・0 |
 | 5 | `MasterDataInvariantTests` に 2 件 | `EffectGroupId` が空欄の面は `Trouble` だけ。`AddLessonTurn` のグループを、ドリンク・育成アイテム・子が指していない |
 | 6 | `ProduceEngineTroubleCardTests` に 7 件 | 授業で 1 枚入る、体力が減らない、獲得のアビリティが発動しない、おでかけの「カード削除」の対象に出ない、選んだ後と「選ばない」の後に入る、相談で削除できる、強化の対象に出ない |
-| 6 | `ProduceReplayTests.Replay_WithTroubleCard_SameState` | 不調カードの選択肢を選ぶ自動操作を再生して、同じ状態になる |
+| 6 | `ProduceReplayTests.Replay_WithTroubleCard_SameState` | 最初の授業で最後の選択肢を `ChooseClass` で送り、残りを `ProduceBot` で続けた操作列を再生して、同じ状態になる |
 | 7 | `ProduceResponseMapperTests` に 4 件 | 不調カードの印、追加のターンを含む `MaxTurns` と `ExamTurns`、% の合計、生成したカード |
 
 ### 5.3 受け入れ

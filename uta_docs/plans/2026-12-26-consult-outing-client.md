@@ -16,7 +16,7 @@ spec: ../wiki/architecture/screen-design.md, ../wiki/architecture/server/produce
 3. **カードを選ぶ画面の表示の値は、2 つの Presenter で同じ `CardSelectDtoFactory` が作る。** View は 1 つ（`CardSelectModal`）
 4. **`CardSelectModal` の一覧は縦スクロールにする。** デッキは 20 枚を超えるため、`DeckListModal` と同じ高さ（1200）の枠に入れる
 5. **相談の品の行は、ボタンの部品（`Parts/Button.prefab`）で出す。** 説明文は確認のダイアログに出すので、行には名前と値段だけを出す
-6. **アビリティで上がった値を出すダイアログは、この計画では作らない。** 段 B で初めて値が変わるため（[サポートカードの発動 2/2](2026-12-26-support-activation-client.md)）。例外は「カードを選ぶ・選ばない」で、新しい Presenter なので初めから差も出す
+6. **アビリティで上がった値を出すダイアログは、この計画では作らない。** アビリティで値が変わるのは段 B からなので、[サポートカードの発動 2/2](2026-12-26-support-activation-client.md) で作る。1 ターン目に育成アイテムで回復した体力も、それまで差に出さない。例外は「カードを選ぶ・選ばない」で、新しい Presenter なので初めから差も出す
 
 ## ユーザーの確認が要ること
 
@@ -224,6 +224,7 @@ public sealed class ConsultCardSelectArgs { public ConsultCardSelectArgs(bool en
 
 - 見出し: `相談　育成pt N`
 - 品の行: `<Title>　Npt`。割引なら ` （30% 引き）`、交換済みなら `（交換済み）` を足す。両方なら `（30% 引き）（交換済み）` の順。カードは未強化の `Title`、ドリンクは `DrinkDtoFactory.Create` の `Title`。割引の % は `Uta.MasterData` の `ConsultSetting` から読む
+- 品の行が押せるかは、`ProduceConsultItem.Selectable`
 - 品の `confirmText`: `<Title>\n<Costs>\n<Description>\n\n育成pt N と交換します。よろしいですか？`
 - 強化のボタン: `スキルカードを強化（Npt）`。押せるのは、`EnhanceUsed` が偽、`ProducePt >= EnhanceCost`、`EnhanceableInstanceIds` が 1 つ以上、のすべてを満たすとき。削除も同じ形
 - `state.Consult` が `null` なら `ArgumentException`
@@ -231,6 +232,8 @@ public sealed class ConsultCardSelectArgs { public ConsultCardSelectArgs(bool en
 `ConsultPage`: フィールドは `header`（`HeaderView`）・`menuButton`・`itemList`（`RectTransform`。縦スクロールの Content）・`itemButtonPrefab`（`ButtonView`）・`enhanceButton`・`removeButton`・`finishButton`。`Set` は `ClassPage.Set` と同じ形で、行の名前は `"Item" + Index`。
 
 `ConsultPageBuilder`（`Order` 2000）: `WeekPageBuilder` と同じく `AddHeaderWithoutBack(body, "相談")` と `AddMenuButton`。`main` の子は `ItemScroll`（`AddScrollList`）、`EnhanceButton`・`RemoveButton`（`ButtonStyle.Secondary`）、`FinishButton`（「相談を終える」、`ButtonStyle.Primary`）の順。
+
+`ConsultCardSelectPresenter` は `CardSelectPresenter`（3.4）と同じ形。`InitializeAsync` で `CreateConsult(Current, args.Enhance)` を `Set` し、行に無い ID が来たら何もしない。
 
 `ConsultPresenter`（`[AssetAddress(nameof(ConsultPage))]`、`IPresenter`）。引数は View、`ProduceSessionState`、`ConsultDtoFactory`、`IProduceUseCase`、`ProduceFlow`、`ProduceMenu`、`DialogOpener`、`IScreenNavigator`。二重押しと例外の扱いは `WeekPresenter` と同じ。
 
@@ -269,8 +272,9 @@ public sealed class ConsultCardSelectArgs { public ConsultCardSelectArgs(bool en
 - `screen-design.md`
   - 2章の表と 3章の注記の、相談・おでかけ・カードを選ぶの「未実装」を外す
   - 7.6 の局面と画面の対応に `Consult`・`CardSelect` を足す。支給と中間試験の合格の文を、育成pt の差も出す形に直す
-  - 7.6.1 の見出しの「未実装」を「サポートカードの発動・不調カードは未実装」に替える
-- `game-spec.md`「上級の次」の 2 に「実装済み（日付、計画へのリンク）。次は 3」を足す。書き方は 1 と同じ
+  - 7.6.1 の見出しの「未実装」を「サポートカードの発動（アビリティで上がった値のダイアログを含む）・不調カードは未実装」に替える
+  - 実装メモに、形・確かめた範囲・未確認を 1 項ずつ足す
+- `game-spec.md`「上級の次」の 2 に「実装済み（日付、計画へのリンク）。次は 3」を足す。書き方は 1 と同じ。1 の「次は 2」は消す
 - `produce.md`: 冒頭の「この順に作る」の文に、相談・おでかけが実装済みであることを足す。実装メモに 1 行足す
 - `screen-wireframes.md`: 対応表の「PRD-09 は次点」を外す
 - `systems/`・`overview/` を変えるので、この PR にはゲートが `needs-human` を付ける。マージはユーザーが行う
@@ -313,6 +317,7 @@ public sealed class ConsultCardSelectArgs { public ConsultCardSelectArgs(bool en
 |---|---|---|
 | 1 | `unity recompile --format json`、EditMode の全件 | エラー 0、失敗 0 |
 | 2〜4 | 上の 2 つと、`unity command eval 'return Uta.Client.Editor.Prefabs.PrefabBuildCommands.BuildAll();'`、PlayMode の `Smoke` | `built <件数>` が返る（タスク 3・4 で 1 つずつ増える）。失敗 0 |
+| 2 | ローカルのサーバーを上げて、`ProduceDrinkTests` | 失敗 0 |
 | 5 | ローカルのサーバーを上げて、PlayMode の全件 | 失敗 0。`ProduceConsultTests` と `ConsultScreenTests` が走っている |
 | 5 | `python -I .claude/skills/linting-wiki/lint_wiki.py`（リポジトリのルートで） | 終了コード 0 |
 
@@ -345,19 +350,24 @@ public sealed class ConsultCardSelectArgs { public ConsultCardSelectArgs(bool en
 2. 週の画面は「おでかけ」（まだ選んでいないとき）→「相談」（まだ終えていないとき）→「支給」→「レッスン」→「授業」の順に、最初に押せるものを押す。3 週がおでかけ、5 週が相談になる
 3. レッスンは `SkipButton` で送る。スキルカード獲得は「受け取らない」。ドリンクの整理は 1 番目を捨てる
 4. 授業とおでかけの画面は、押せる選択肢のうち最後のものを押す
-5. `CardSelectModal` は `Panel/CardScroll/Viewport/Content` の 1 枚目を押す
-6. `ConsultPage` は、まだ交換していなくて押せる品があれば最初の品を押す。無ければ `FinishButton` を押す
+5. `CardSelectModal` は `Panel/CardScroll/Viewport/Content` の 1 枚目を押す（行のルートの `UnityEngine.UI.Button`。`ButtonView` ではない）
+6. `ConsultPage` は、このテストでまだ 1 回も交換しておらず、押せる品があれば最初の品を押す。無ければ `FinishButton` を押す
 7. 0 番のボタンを押すダイアログは、`ProduceDrinkTests.FirstButtonMessages` の文に、次を足したもの。始まりが `歌唱 +`・`律動 +`・`表現 +`・`体力 `・`育成pt `・`相談に入ります。`・`相談を終えます。`。終わりが `よろしいですか？`。文の中に ` になりました` を含むもの
-8. おでかけを 1 回選び、相談を 1 回終えたら成功
+8. おでかけを 1 回選び、相談を 1 回終えたら成功。終えたことは、`相談を終えます。` で 0 番を押した後、局面が `Consult` でなくなったことで見る
+
+育成pt が足りず、品を交換しないまま終わることが多い。交換・強化・削除の通信は、1/2 の `ProduceOperationTests` と、この計画の EditMode のテスト、5.3 の手順で見る。
 
 ### 5.3 受け入れ
 
 1. 0.1 を全部回す
 2. Editor で遊ぶ確かめは、ユーザーに頼む。頼めなければ、PR に「未検証」と書く
    1. ローカルのサーバーを起動し、Play を押して中級を始める
-   2. 3 週で「おでかけ」を押す。選択肢が 3 つ並ぶ。50pt のものを選ぶと、体力と育成pt の差が出る
-   3. 5 週で「相談」を押す。品が 8 つ並び、文字が切れていない
-   4. 「スキルカードを強化」を押す。一覧がスクロールでき、「やめる」で相談に戻る
+   2. 1 週と 4 週のレッスンはクリアし、2 週は「支給」を選ぶ。5 週までに育成pt が 100 以上たまる
+   3. 3 週で「おでかけ」を押す。選択肢が 3 つ並ぶ。「コストなし」のものを選ぶ
+   4. 5 週で「相談」を押す。品が 8 つ並び、文字が切れていない
+   5. 「スキルカードを強化」を押す。一覧がスクロールでき、「やめる」で相談に戻る
+   6. もう一度押して 1 枚選ぶ。確認の後、見出しの育成pt が 100 減り、強化のボタンが押せなくなる
+   7. 相談を終えて進める。次の「おでかけ」で 50pt のものを選ぶと、結果に育成pt の差が出る
 
 ## 6. 未決事項
 

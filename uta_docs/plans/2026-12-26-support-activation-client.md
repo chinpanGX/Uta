@@ -2,7 +2,7 @@
 title: 実装計画: サポートカードの発動 2/2 画面
 status: draft
 updated: 2026-12-26
-spec: ../wiki/architecture/screen-design.md, ../wiki/architecture/server/produce-server.md, ../wiki/systems/idol-support.md
+spec: ../wiki/architecture/screen-design.md, ../wiki/architecture/server/produce-server.md, ../wiki/systems/idol-support.md, ../wiki/systems/produce.md
 ---
 
 # 実装計画: サポートカードの発動 2/2 画面
@@ -63,6 +63,7 @@ uta_docs/wiki/architecture/screen-design.md
 uta_docs/wiki/overview/game-spec.md
 uta_docs/wiki/overview/screen-wireframes.md
 uta_docs/wiki/glossary.md
+uta_docs/wiki/systems/lesson-card.md
 uta_docs/wiki/systems/idol-support.md
 uta_docs/wiki/systems/produce.md
 ```
@@ -151,14 +152,14 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 ### 3.4 レッスンの画面
 
 - `LessonDtoFactory`: コンストラクターの最後に `Uta.MasterData.MemoryDatabase memoryDatabase` を足す
-- `public string SkillSupportText(ProduceStateResult state)`: `state.Lesson` が `null` か `SupportedCardMasterId` が 0 なら `""`。ほかは `<サポートカードの Name>: 「<スキルカードの Name>」を強化`。スキルカードは、`state.Deck` から `SupportedInstanceId` で引き、`CardTable` の `Name` を使う。デッキに無ければ、名前を `カード？` にする。例: `はじめての応援: 「まっすぐ一声」を強化`
+- `public string SkillSupportText(ProduceStateResult state)`: `state.Lesson` が `null` か `SupportedCardMasterId` が 0 なら `""`。ほかは `<サポートカードの Name>: 「<スキルカードの Name>」を強化`。スキルカードは、`state.Deck` から `SupportedInstanceId` で引き、`CardTable` の `Name` を使う。デッキに無ければ、名前を `カード？` にする。例: `仮サポート1: 「まっすぐ一声」を強化`
 - `StepResultText`: `after.Lesson.Turn != before.Lesson.Turn` のとき、`SkillSupportText(after)` が `""` でなければ、並びの最初（`action` より前）に入れる
 - `LessonPresenter.InitializeAsync` の `SetLastResult("")` を `SetLastResult(lessonDtoFactory.SkillSupportText(produceSessionState.Current))` に替える。`StepAsync` の、レッスンから試験に入った分岐（`LessonEndText` の後の `stillHere`）の `SetLastResult("")` も同じ。`Recovered` の分岐は変えない。`Current` が `null` のときは `""` を渡す
 
 ### 3.5 再抽選と信頼度
 
 - `ICardOfferView` に `event Action RerollClicked`
-- `CardOfferViewDto` の最後の引数に `string rerollLabel, bool rerollEnabled`。`CardOfferDtoFactory.Create` は `$"再抽選（残り {state.RerollLeft}）"` と `state.RerollLeft > 0`
+- `CardOfferViewDto` の最後の引数に `string rerollLabel, bool rerollEnabled`（プロパティは `RerollLabel`・`RerollEnabled`）。`CardOfferDtoFactory.Create` は `$"再抽選（残り {state.RerollLeft}）"` と `state.RerollLeft > 0`
 - `CardOfferDtoFactory.RerollConfirmText(ProduceStateResult state)`: `選択肢を引き直します（残り N 回）。よろしいですか？`
 - `CardOfferModalBuilder`: `DeclineButton` の前に `RerollButton`（「再抽選」、`ButtonStyle.Secondary`）を置き、`rerollButton` に入れる。`CardOfferModal` は `declineButton` と同じ形で扱い、`Set` で名前と押せるかを入れる
 - `CardOfferPresenter.RerollAsync()`: `dto` が `null` か `RerollEnabled` が偽なら何もしない → 確認 → `RerollCardOfferAsync()` → `HandleStepAsync`。二重押しと例外の扱いは `DeclineAsync` と同じ。局面が `CardOffer` のままなので、`ShowCurrentAsync` がモーダルを作り直す
@@ -173,10 +174,11 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 - `screen-design.md`
   - 2章の表の「SUP-05（未実装）」「PRD-11（未実装）」「PRD-11（再抽選。未実装）」から「未実装」を外す
   - 7.6.1 の見出しを「不調カードは未実装」に替える
-- `game-spec.md`「上級の次」の 3 に「実装済み（日付、計画へのリンク）。次は 4」を足す
-- `idol-support.md`: 冒頭と 2.3 の「次点」「MVP では作らない」、2.4・2.5 の見出しの「MVP では作らない」に「実装済み（日付）」を足す。要件の表の SUP-03〜05 を「次点(実装済み。日付)」にする
-- `produce.md`: 5.1 と 5.2 の「MVP では信頼度を作らない」「信頼度 0 固定」に「実装済み（日付）。6.2」を足す。要件の表の PRD-11 を「次点(実装済み。日付)」にする
+- `game-spec.md`「上級の次」の 3 に「実装済み（日付、計画へのリンク）。次は 4」を足す。2 の「次は 3」は消す
+- `idol-support.md`: 冒頭と 2.3 の「次点」「MVP では作らない」、2.4・2.5 の見出しの「MVP では作らない」に「実装済み（日付）」を足す。要件の表の SUP-04・05 を「次点(実装済み。日付)」にする。SUP-03 は「必須(枠 1 の開始時だけ。ほかは次点。実装済み。日付)」、SUP-01 は「必須(枠 1。枠 2〜6 とイベントは次点。実装済み。日付)」にする。1章の「信頼度は MVP では使わない」にも「実装済み（日付）」を足す
+- `produce.md`: 5.1 と 5.2 の「MVP では信頼度を作らない」「信頼度 0 固定」に「実装済み（日付）。6.2」を足す。要件の表の PRD-11 を「次点(実装済み。日付)」にする。3.5 の「再抽選・除去の初期回数は 0」に、再抽選は信頼度で増える（6.2）ことを足す。冒頭の「この順に作る」の文に、サポートカードの発動と信頼度が実装済みであることを足す
 - `screen-wireframes.md`: サポートイベントの「MVP では出さない」、信頼度の「MVP で作らない」、サポートカードの詳細の行の番号 1〜6 を消す
+- `lesson-card.md` 9章の「MVP は信頼度補正 0 固定」に、信頼度の補正は実装済み（日付）と足す
 - `glossary.md`: 信頼度・サポートイベント・スキルカードサポートの「MVP では作らない」を消す
 - `systems/`・`overview/` を変えるので、この PR にはゲートが `needs-human` を付ける。マージはユーザーが行う
 
@@ -200,7 +202,7 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 
 ### タスク 4: 再抽選と信頼度
 
-参照: 3.5。
+参照: 3.5。`BuildAll` の後、`client/uta/Assets/Fonts/NotoSansJP/` の差分は `git restore` で戻す。
 
 ### タスク 5: 通しの確認と wiki
 
@@ -226,7 +228,7 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 | タスク | テスト | 見ること |
 |---|---|---|
 | 1 | `ProduceMapperTests` に 3 件、`ProduceUseCaseTests` に 1 件 | 足した 6 項目が写る。再抽選が `Reroll` を送る |
-| 2 | `SupportEventDtoFactoryTests` に 7 件 | 5 種の行、アシストの `Param` が表現になる、前と後で 2 つに分かれる、新しいイベントが無ければ空 |
+| 2 | `SupportEventDtoFactoryTests` に 8 件 | 5 種の行、アシストの `Param` が表現になる、前と後で 2 つに分かれる、新しいイベントが無ければ空 |
 | 2 | `ProduceFlowTests` に 3 件 | `Succeeded` は `Info:` の後に画面を出す。`Recovered` は出さない。`Previous` が `null` でも止まらない |
 | 2 | `DisplayTextTests` に 1 件 | `ChangeWithoutPt` が育成pt を出さない |
 | 2 | `WeekPresenterTests` に 2 件、`ConsultPresenterTests`・`ConsultCardSelectPresenterTests` に 1 件ずつ、`CardOfferPresenterTests` に 2 件 | 3.3 の表の操作ごとに、差があれば `Info:` の後に `Flow.HandleStep:`。相談の側は、育成pt だけの差では出さない |
@@ -235,7 +237,7 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 | 4 | `CardOfferDtoFactoryTests` に 2 件、`CardOfferPresenterTests` に 3 件 | 残り 0 で押せない。確認の後に送る。確認で「いいえ」。残り 0 で押しても送らない |
 | 4 | `ProduceResultDtoFactoryTests` に 1 件 | `信頼度 +40（Lv 3）` の行が、経験値の次に出る |
 | 4 | `ProducePrefabTests` の `CardOfferModal` の表に追加 | `Panel/RerollButton`。`CardOfferModal_FieldsPointToChildren` に `rerollButton` も足す |
-| 5 | `CardOfferScreenTests`（PlayMode・`Smoke`）に 2 件 | `DrinkOrganizeScreenTests` と同じ形。局面 `CardOffer` で、残り 1 なら `RerollButton` が押せて、残り 0 なら押せない |
+| 5 | `CardOfferScreenTests`（PlayMode・`Smoke`）に 2 件 | `DrinkOrganizeScreenTests` と同じ形。局面 `CardOffer` で、残り 1 なら `RerollButton` が押せて、残り 0 なら押せない。残りの回数は、`ProduceStateResult` に `rerollLeft:` の名前付き引数で渡す |
 
 ### 5.3 受け入れ
 

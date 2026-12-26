@@ -343,6 +343,7 @@ internal void AddAbilityUse(int supportCardId, int order);       // 無ければ
 - `LessonEngine.BeginTurn`: `state.Turn++` の次に `SupportedCardId`・`SupportedInstanceId` を 0 に戻す。T4 のドローの次に `ApplySkillSupport(state, random)` を呼ぶ。中身は [lesson-domain-types.md](../wiki/architecture/lesson-domain-types.md) 5.2 の「処理」の 2〜4
 - レッスン中強化にするため、`LessonState` に `internal void EnhanceInLesson(int instanceId)`（`lessonEnhanced` に足す）を作る
 - `ProduceEngine.CreateLessonSupports(ProduceState state)`（`private`）: 編成の順に 1 枚ずつ `LessonSupport` を作る。`Param` は、`SupportType` の歌唱・律動・表現がそれぞれの `ParamKind`、アシストが `Nothing`。率は、段階の率 × `(100 + 解放済みの SkillSupportRateUp の値の合計) / 100`（整数の切り捨て）。段階は、アシストが小、ほかは SSR が大、SR が中、R が小
+- 解放済みの値の合計は、3.6 の `GetAbilityTotal` で求める（この関数はタスク 4 で作る）
 - `StartLesson`・`StartExam` の `new LessonState(…)` の最後の引数に渡す
 
 ### 3.6 サポートアビリティ
@@ -361,7 +362,7 @@ private int GetAbilityTotal(ProduceState state, int supportIndex, SupportAbility
 - `Start`: `MaxHp`・`ParamBonus`・`InitialParam` のループに `UnlockLevel` ≤ レベルの条件を足す。`InitialPt` は `state` を作った後、`BeginWeek` の前に `state.ProducePt` へ足す
 - `FireAbilities` は [produce-domain.md](../wiki/architecture/produce-domain.md) 5.3 のとおり。`TriggerParam` が `Nothing` でなければ、`lessonParam` と同じときだけ発動する。`LimitPerProduce` が 1 以上の行だけ回数を数える。上限や最大体力で値が増えなくても、発動として数える
 - `GainCard` を使うのは、`OfferPick`・相談の交換・`Card` のイベント。チェンジは今までどおり `AddCard` を直接使う
-- `EnhanceDeckCard`・`RemoveDeckCard` を使うのは、相談の強化・削除と、おでかけの `CardSelectPick`
+- 相談の強化・削除と、おでかけの `CardSelectPick` の `EnhanceCard`・`RemoveCard` は、`EnhanceDeckCard`・`RemoveDeckCard` を使う。`ChangeCard` は今のまま `state.RemoveCard` と `state.AddCard` を使い、獲得と削除のアビリティを呼ばない
 
 呼ぶ場所は [produce-domain.md](../wiki/architecture/produce-domain.md) 5.3 の表のとおり。`FinishAction` は `(ProduceState state, SupportTrigger trigger, bool givesOffer, IRandomStreamSource streams)` に変える。渡す `trigger` は、同じページの 5.2 の表のとおり。
 
@@ -373,7 +374,7 @@ private int GetAbilityTotal(ProduceState state, int supportIndex, SupportAbility
 - 起きたら `AddSupportEvent` → 種類ごとの処理（[produce-domain.md](../wiki/architecture/produce-domain.md) 5.3）。`Param` で上げるのは、`SupportType` が歌唱・律動・表現ならそのパラメータ、アシストなら表現（`ProduceFormulas.AddParam`。パラメータボーナスは掛けない）、`RecoverHp` は `ProduceFormulas.Heal`、`Item` は `state.AddProduceItem`、`Card` は `GainCard`。`Param`・`RecoverHp`・`ProducePt` の量は `Value × (100 + GetAbilityTotal(state, i, SupportEventUp)) / 100`（整数の切り捨て）
 - 呼ぶ場所: `ApplyWeekSelect` の各行動で、拒否の検査がすべて終わった直後に `beforeAction: true`。`FinishAction` の、アビリティの直後に `beforeAction: false`
 - `ProduceViews.cs` に `public readonly struct SupportEventView { int SupportCardId; int Order; SupportEventKind Kind; int Value; int GainedId; }`。`public IReadOnlyList<SupportEventView> GetSupportEvents(ProduceState state)` が、起きた順に返す。`Value` は枠 6 を掛けた後の量（`Card`・`Item` は 0）
-- `ExamTurnFactory.Create(…, IRandom random, int trustScorePercent = 0)`: ターンのスコアボーナスを `value * (100 + trustScorePercent) / 100` にする。`StartExam` は `GetTrustLevelDefinition(state.Input.TrustLevel).ScoreBonusPercent` を渡す
+- `ExamTurnFactory.Create(…, IRandom random, int trustScorePercent = 0)`: ターンのスコアボーナスを `ProduceFormulas.ScoreBonusPercent(…) * (100 + trustScorePercent) / 100` にする（引数は今のまま）。`StartExam` は `GetTrustLevelDefinition(state.Input.TrustLevel).ScoreBonusPercent` を渡す
 - `Start`: `state.RerollLeft = GetTrustLevelDefinition(input.TrustLevel).RerollCount`
 - `ApplyCardOffer` の `OfferReroll`: `RerollLeft` が 0 なら `InvalidArgument`。1 以上なら 1 減らす → `ClearOfferCards` → `DrawOffer`。局面は `CardOffer` のまま
 
@@ -404,7 +405,7 @@ ALTER TABLE produce_results ADD COLUMN trust_points int NOT NULL DEFAULT 0;
 | 1 | `MasterDataTests.Cards_HaveExpectedCounts`・`Cards_NamesAreDistinct`・`CardFaces_DescriptionIsNotBlank` | カード 36 → 39、面 72 → 78、コスト 72 → 78、効果 155 → 173、条件 22 → 24 |
 | 1 | `MasterDataTests.Effects_CountAndValueSumByOp` | `GainParam` 29・348 → 31・368、`AddShield` 29・125 → 34・152、`RecoverHp` 2・9 → 4・14、`AddStatus` 64・170 → 73・191 |
 | 1 | `MasterDataTests.CardCosts_SumByKind` | `Consume` 176 → 190 |
-| 1 | サーバーの `CardCatalogFactoryTests.Create_Mvp_Has36Cards`（13・15 行）、client の `CardCatalogFactoryTests`（45 行） | 枚数 36 → 39、最後の ID 215 → 303。サーバーのメソッドの名前は `Create_Master_Has39Cards` に変える |
+| 1 | サーバーの `CardCatalogFactoryTests.Create_Mvp_Has36Cards`（13・15 行）、client の `CardCatalogFactoryTests`（45 行） | 枚数 36 → 39、最後の ID 215 → 303。サーバーと client の `Create_Mvp_Has36Cards` は、どちらも `Create_Master_Has39Cards` に名前を変える |
 | 1 | `ProduceCatalogFactoryTests`（22 行） | `ProduceItemIds.Count` 10 → 12 |
 | 1 | `ProduceCatalogTests.Create_RealMaster_DrinksAndItems`（146 行） | 育成アイテムの ID の並びの最後に 401・402 を足す |
 | 1 | `ProduceCatalogTests.Create_RealMaster_IdolAndSupport`（68 行） | カード 9 の `Abilities.Count` 2 → 7 |
@@ -422,6 +423,8 @@ ALTER TABLE produce_results ADD COLUMN trust_points int NOT NULL DEFAULT 0;
 0.4 のページの「未実装」を外し、実装済みの日付を書く。`idol-support-tables.md` 1章の「2.1 を作ったら」と書いた検証の文は、2.1 の検証に置き換える。`produce-server.md` 3章のバージョンとマイグレーションの番号を直す。
 
 - `api-design.md` の `player_idols`・`produce_results` の行の「PRD-11 を作るときに足す」を、足した列の説明に替える
+- `produce-domain.md` 5章の「再抽選・除去は残り回数 0 なので常に拒否」を、再抽選は信頼度の回数だけ受ける、除去は拒否、に直す
+- `master/README.md`: 「設計だけ」から `TrustLevel`・`SupportEvent`・`SupportSetting` を外して索引の表に足し、表の数と合計を直す
 - `server-foundation.md` の「信頼度。…未実装」から「未実装」を外す
 - `lesson-phases.md` 7章の「信頼度は 0 固定」を、信頼度のボーナスを掛けた値を渡す、に直す
 - `screen-design.md` 7.6.1 の「サポートカードの詳細」に、実装済みの日付を書く
@@ -533,7 +536,8 @@ ALTER TABLE produce_results ADD COLUMN trust_points int NOT NULL DEFAULT 0;
 | 3 | `ProduceSnapshotTests` に 2 件、`ProduceStateSerializerTests` に 1 件 | 足した項目の往復。編成に無いサポートカードの ID で `ArgumentException` |
 | 3 | `LessonStateComparerTests` に 1 件 | サポートが 0 件なら、行が増えない |
 | 4 | `LessonSupportTests` に 8 件 | 決めた乱数（`ScriptedRandom`）で、発生・外れ・1 ターンに 1 回・タイプ違いは判定しない・アシストは全ターン・試験は審査のパラメータ・対象 0 枚・次のターンで ID が 0 に戻る |
-| 4 | `ProduceEngineLessonTests` に 1 件 | 枠 3 の上乗せ（カード 1 の Lv 2 で 11%: `500 × 111 / 100 = 555`。値は `AbilityValue` で求めて比べる） |
+| 4 | `ProduceEngineLessonTests` に 1 件 | 枠 3 の上乗せ（カード 1 の Lv 3 で 11%: `500 × 111 / 100 = 555`） |
+| 5 | `ProduceEngineAbilityTests.Change_DoesNotTriggerGainNorRemove` | おでかけのチェンジで、獲得・削除のアビリティが発動しない |
 | 5 | `ProduceEngineAbilityTests` に 14 件 | `InitialPt`、11 個のトリガーを 1 件ずつ、未解放は発動しない、`LimitPerProduce` 2 回で止まる |
 | 5 | `ProduceEngineAbilityTests.LessonEnd_RecoverHpBeforePerfectRecover` | アビリティの回復 → パーフェクトの回復の順で、最大体力で止まる |
 | 6 | `ProduceEngineSupportEventTests` に 12 件 | 率を 10000 にしたマスタで、5 種類の結果を 1 件ずつ、アシストの `Param` が表現に入る、行動の前と後の順、2 回目は起きない、未解放は起きない、レッスンの前に得たカードがその山札に入る、枠 6 の上乗せ。率 0 のマスタで、判定の回数ぶん `Week` を引く |
@@ -547,7 +551,7 @@ ALTER TABLE produce_results ADD COLUMN trust_points int NOT NULL DEFAULT 0;
 
 ### 5.3 受け入れ
 
-全部のタスクが終わった後に、進行役が 0.1 を回す。画面は 2/2 で作るので、Editor で遊ぶ確かめはしない。
+全部のタスクが終わった後に、進行役が 0.1 を回す。画面は 2/2 で作るので、Editor で遊ぶ確かめはしない。サポートカードの詳細は行が 7〜8 に増える。枠からあふれないかは「未検証」と PR に書き、2/2 の受け入れで見る。
 
 ## 6. 未決事項
 

@@ -201,7 +201,7 @@ public OutingEventDefinition GetOutingEvent(int outingEventId);   // 無けれ�
 public int GetExamRankPt(ExamKind kind, int rank);                // GetExamRankParamAll と同じ形。無ければ 0
 ```
 
-`ProduceCatalog.Create` で足す検査（`Problem` に渡す文）:
+`ProduceCatalog.Create` で足す検査（`Problem` に渡す文）。主キーの重複は、足す 4 つの表も、今の表と同じく `Index`・`IndexComposite` で見る:
 
 | 検査 | 文 |
 |---|---|
@@ -295,6 +295,7 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 処理は [produce-domain.md](../wiki/architecture/produce-domain.md) 5.2 のとおり。今のコードから変えるところ:
 
 - **`Apply`** の局面の `switch` に、`Consult`・`CardSelect` の `case` を足す（今の `default` は `ApplyLesson`）
+- **`ApplyWeekSelect`** の `Outing`・`Consult` は、支給・休むと同じく、最初に `state.ClearClassOptionParams()` を呼ぶ
 - `ConsultItem.Selectable` は、`Sold` が偽で、`Price` ≤ `state.ProducePt`
 - **`GetWeekChoices`**: `ActionKind.Outing` → `WeekChoiceKind.Outing`、`ActionKind.Consult` → `WeekChoiceKind.Consult`。どちらも選べる
 - **`BeginWeek`** の `WeekKind.Action`: 授業の抽選の後に、次を行う。どれも `Week` ストリーム
@@ -347,7 +348,7 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 | タスク | テスト | 変更 |
 |---|---|---|
-| 1 | `ScenarioRow`・`ExamRankRewardRow`・`ScenarioDefinition`・`WeekDefinition` を直に作っているテスト（2章のタスク 1 の 4 つ） | 引数を足すだけ（期待値は変えない） |
+| 1 | `ScenarioRow`・`ExamRankRewardRow`・`ScenarioDefinition`・`WeekDefinition` を直に作っているテスト（`ProduceCatalogTests` と、2章のタスク 1 で「引数だけ」とした 4 つ） | 引数を足すだけ（期待値は変えない） |
 | 2 | `ProduceStartTests.Start_InitialHoldings_ReturnsWeekSelect` | `state_version` 2 → 3、`rule_version` 5 → 6 |
 | 3 | `ProduceEngineWeekTests.Choose_UnsupportedKind_Rejected` の `ConsultFinish` の行 | `InvalidArgument` → `UnexpectedPhase`（週の選択では局面が違うため） |
 | 3 | `ProduceEngineDrinkTests.Supply_DrawsDrinkBeforeOffer` | 引いたストリームの並びの先頭に、育成pt の `Week` の 1 回を足す |
@@ -363,7 +364,9 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 - `produce-tables.md` 2.1、`produce-domain.md` 5.2・6.2（相談・おでかけの行）・5章の `CardSelect`、`produce-server.md` 6.1（段 A）の「未実装」を外し、実装済みの日付を書く。`produce-server.md` の `Common`・バージョン・Contracts の enum の数を直す
 - `produce-domain.md` 8章の RPC の一覧と Response の表に、足したものを書く。「まだ宣言しない」から 2 つの RPC を外す
-- `produce-domain.md` 3章の「相談中は MVP の後」、6章の「6.2(未実装)」のうち相談・おでかけの分も直す
+- `produce-tables.md` 2章: 見出しの「未実装」を、2.2・2.3 の見出しへ移す。1章の「MVP の行動は 3 種類だけで」を、今の 5 種類に合わせて直す
+- `produce-domain.md` 1章の末尾の「例外は 2026-12-26 に設計した部分」から、相談・おでかけ・支給の育成pt の分を外す
+- `produce-domain.md` 5章の「相談中は MVP の後」、6章の「6.2(未実装)」のうち相談・おでかけの分も直す
 - `produce-server.md` 5章の操作の RPC の一覧と、引数をそろえる処理の説明に、足したものを書く
 - `api-design.md`: 「MVP で作らない RPC」から 2 つの RPC を外す。`Common` の説明とエラーの表の「操作の 5 つ」を「操作の 7 つ」にし、「足したら」「未実装」の文を消す
 - `master/README.md`: 表の数、合計、索引の表に 4 つの表を足し、「設計だけ」から外す
@@ -466,18 +469,18 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 | 3 | `ProduceReplayTests.Replay_ConsultAndOuting_SameState` | 相談とおでかけを含む操作列を、同じシードで再生して同じ状態になる |
 | 3 | `ProduceSnapshotTests.RoundTrip_ConsultPhases_SameState` | 局面 `Consult`・`CardSelect` の途中で写して戻しても同じ |
 | 4 | `ProduceResponseMapperTests` に 4 件 | 3 つの項目が、その局面のときだけ入る。`WeekSelect` の間、相談の品を返さない |
-| 5 | `ProduceOperationTests` に 3 件 | RPC で、相談の交換と終わり、おでかけの「カードを選ぶ」と「選ばない」ができる。`Kind` が `Nothing` なら `PRODUCE_INVALID_ARGUMENT`。週の選択で相談の操作を送ると `PRODUCE_UNEXPECTED_PHASE` |
+| 5 | `ProduceOperationTests` に 5 件 | RPC で、相談の交換と終わり、おでかけの「カードを選ぶ」、「選ばない」ができる。`Kind` が `Nothing` なら `PRODUCE_INVALID_ARGUMENT`。週の選択で相談の操作を送ると `PRODUCE_UNEXPECTED_PHASE` |
 | 5 | `ProduceCatalogTests` に 2 件 | 3.6 の 2 つの検査の例外が、崩した行で出る |
 | 5 | `MasterDataInvariantTests` に 2 件 | `SupplySetting` が支給の週と 1 対 1。`Outing` を出すシナリオに `MidExam` の週がある |
 
-`ProduceOperationTests` の 3 件は、保存した状態を書き換えて作る。初級（`ScenarioId` 2）で `StartAsync` → `produce_sessions.state` を `ProduceStateSerializer.Deserialize` で読む → `Snapshot` を書き換える → `Serialize` して `UPDATE` で書き戻す → RPC を呼ぶ。読み方は `ProducePlayTests.Replay_FromSavedOperations_MatchesSavedState` と同じ。書き換える値:
+`ProduceOperationTests` の 5 件のうち 4 件は、保存した状態を書き換えて作る。初級（`ScenarioId` 2）で `StartAsync` → `produce_sessions.state` を `ProduceStateSerializer.Deserialize` で読む → `Snapshot` を書き換える → `Serialize` して `UPDATE` で書き戻す → RPC を呼ぶ。読み方は `ProducePlayTests.Replay_FromSavedOperations_MatchesSavedState` と同じ。書き換える値:
 
 | テスト | `Snapshot` の値 |
 |---|---|
-| カードを選ぶ・選ばない | `Week` 4、`ProducePt` 200、`OutingEventId` 3、`ClassOptionParams` は空。50pt の選択肢（`RemoveCard`）を選ぶ |
-| 相談の交換と終わり | `Week` 4、`ProducePt` 200、`ConsultCards` は `{ 1, 2 }`、`ConsultDrinks` は空、`ConsultDiscountIndex` は 0。`Order` 3 の枠で相談に入る |
+| カードを選ぶ、選ばない（2 件） | `Week` 4、`ProducePt` 200、`OutingEventId` 3、`ClassOptionParams` は空。`SlotIndex` 1（おでかけ）、`OptionIndex` 1（50pt の `RemoveCard`）を選ぶ |
+| 相談の交換と終わり、`Kind` が `Nothing`（2 件） | `Week` 4、`ProducePt` 200、`ConsultCards` は `{ 1, 2 }`、`ConsultDrinks` は空、`ConsultDiscountIndex` は 0。`SlotIndex` 2 で相談に入る |
 
-`Kind` が `Nothing` の 1 件は相談に入った後、局面が違う 1 件は `StartAsync` の直後に送る。
+残りの 1 件（局面が違う）は、状態を書き換えず、`StartAsync` の直後に送る。
 
 自動操作は、相談より前の枠を選ぶので、局面 `Consult` を通らない。相談は上の個別のテストで確かめる。
 
