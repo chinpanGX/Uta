@@ -475,8 +475,8 @@ namespace Uta.Shared.Domain.Produce
 
                         slotsByWeek.TryGetValue(Key(scenario.ScenarioId, w), out var slots);
                         optionsByWeek.TryGetValue(Key(scenario.ScenarioId, w), out var options);
-                        supplyRows.TryGetValue(Key(scenario.ScenarioId, w), out var supply);
-                        weeks.Add(BuildWeek(name + " week " + w, weekRow, slots ?? new WeekActionSlotRow[0], options ?? new ClassOptionRow[0], supply));
+                        var hasSupplySetting = supplyRows.TryGetValue(Key(scenario.ScenarioId, w), out var supply);
+                        weeks.Add(BuildWeek(name + " week " + w, weekRow, slots ?? new WeekActionSlotRow[0], options ?? new ClassOptionRow[0], hasSupplySetting, supply));
                     }
 
                     if (weekRows.TryGetValue(Key(scenario.ScenarioId, scenario.WeekCount), out var last) && last.Kind != WeekKind.FinalExam)
@@ -492,7 +492,7 @@ namespace Uta.Shared.Domain.Produce
                 return result;
             }
 
-            private WeekDefinition BuildWeek(string name, ScenarioWeekRow week, WeekActionSlotRow[] slots, ClassOptionRow[] options, SupplySettingRow supply)
+            private WeekDefinition BuildWeek(string name, ScenarioWeekRow week, WeekActionSlotRow[] slots, ClassOptionRow[] options, bool hasSupplySetting, SupplySettingRow supply)
             {
                 var actions = slots.Select(x => x.Kind).ToArray();
                 var classOptions = options.Select(x => new ClassOptionDefinition(x.HpCost, x.ParamGain, x.GivesCard)).ToArray();
@@ -548,6 +548,18 @@ namespace Uta.Shared.Domain.Produce
                 else if (classOptions.Length > 0)
                 {
                     Problem(name + ": Class の枠がないのに ClassOption がある");
+                }
+
+                if (actions.Contains(ActionKind.Supply))
+                {
+                    if (!hasSupplySetting)
+                    {
+                        Problem(name + ": SupplySetting がない");
+                    }
+                }
+                else if (hasSupplySetting)
+                {
+                    Problem(name + ": Supply の枠がないのに SupplySetting がある");
                 }
 
                 if (isExam && week.RivalBaseScore < 1)

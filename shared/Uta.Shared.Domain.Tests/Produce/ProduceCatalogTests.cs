@@ -414,6 +414,24 @@ namespace Uta.Shared.Domain.Tests.Produce
         }
 
         [Fact]
+        public void Create_SupplySlotWithoutSetting_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.SupplySettings = rows.SupplySettings.Where(x => x.ScenarioId != 2 || x.Week != 2).ToList();
+
+            AssertThrowsContaining(rows, "Scenario 2 week 2: SupplySetting がない");
+        }
+
+        [Fact]
+        public void Create_SupplySettingWithoutSlot_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.SupplySettings = rows.SupplySettings.Concat(new[] { new SupplySettingRow(2, 1, 40, 60) }).ToList();
+
+            AssertThrowsContaining(rows, "Scenario 2 week 1: Supply の枠がないのに SupplySetting がある");
+        }
+
+        [Fact]
         public void Create_SupplyRangeInvalid_Throws()
         {
             var rows = TestProduceMaster.LoadRows();

@@ -31,7 +31,7 @@ namespace Uta.Client.Tests
             Assert.AreEqual(22, db.ConditionTable.Count, "ConditionTable");
             Assert.AreEqual(4, db.ScenarioTable.Count, "ScenarioTable");
             Assert.AreEqual(50, db.ScenarioWeekTable.Count, "ScenarioWeekTable");
-            Assert.AreEqual(52, db.WeekActionSlotTable.Count, "WeekActionSlotTable");
+            Assert.AreEqual(70, db.WeekActionSlotTable.Count, "WeekActionSlotTable");
             Assert.AreEqual(35, db.ClassOptionTable.Count, "ClassOptionTable");
             Assert.AreEqual(4, db.ExamPatternTable.Count, "ExamPatternTable");
             Assert.AreEqual(6, db.ExamRankRewardTable.Count, "ExamRankRewardTable");

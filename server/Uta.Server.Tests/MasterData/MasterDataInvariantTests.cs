@@ -168,6 +168,27 @@ public class MasterDataInvariantTests
     }
 
     [Fact]
+    public void SupplySettings_MatchSupplySlots()
+    {
+        var slots = Db.WeekActionSlotTable.All.Where(x => x.Kind == ActionKind.Supply)
+            .Select(x => (x.ScenarioId, x.Week)).Order().ToList();
+        var settings = Db.SupplySettingTable.All.Select(x => (x.ScenarioId, x.Week)).Order().ToList();
+
+        Assert.Equal(slots, settings);
+    }
+
+    [Fact]
+    public void OutingScenarios_HaveMidExamWeek()
+    {
+        foreach (var scenarioId in Db.WeekActionSlotTable.All.Where(x => x.Kind == ActionKind.Outing).Select(x => x.ScenarioId).Distinct())
+        {
+            Assert.True(
+                Db.ScenarioWeekTable.All.Any(x => x.ScenarioId == scenarioId && x.Kind == WeekKind.MidExam),
+                $"scenario {scenarioId} は Outing を出すのに MidExam の週がない");
+        }
+    }
+
+    [Fact]
     public void EvaluationScoreBands_AreContiguousAndIncreasing()
     {
         var bands = Db.EvaluationScoreBandTable.All.OrderBy(x => x.Order).ToList();

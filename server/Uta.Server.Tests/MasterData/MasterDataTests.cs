@@ -190,7 +190,7 @@ public class MasterDataTests
     {
         Assert.Equal(4, Db.ScenarioTable.Count);
         Assert.Equal(50, Db.ScenarioWeekTable.Count);
-        Assert.Equal(52, Db.WeekActionSlotTable.Count);
+        Assert.Equal(70, Db.WeekActionSlotTable.Count);
         Assert.Equal(35, Db.ClassOptionTable.Count);
         Assert.Equal(4, Db.ExamPatternTable.Count);
         Assert.Equal(6, Db.ExamRankRewardTable.Count);

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Uta.Server.Domain.Produce;
 using Uta.Server.Infrastructure;
+using Uta.Server.Infrastructure.Produce;
 using Uta.Server.Tests.Integration.Support;
 using Uta.Shared.Contracts.Player;
 using Uta.Shared.Contracts.Produce;
@@ -355,6 +356,122 @@ public class ProduceOperationTests(PostgresFixture postgres)
         Assert.Equal(ProducePhase.Lesson, accepted.Phase);
     }
 
+    // 初級の週 4（Supply・Outing・Consult）まで、保存した状態を書き換えて進める
+    private async Task<(ProduceStateResponse State, ServerFactory Factory, GrpcChannel Channel, PlayerClient Player)> StartAtEventWeekAsync(
+        Action<ProduceSnapshot> edit)
+    {
+        var (factory, channel, player) = await StartAsync(postgres);
+        await StartProduceAsync(player, "req-3", scenarioId: 2);
+        var data = ProduceStateSerializer.Deserialize(
+            (await Scalar<byte[]>("SELECT state FROM produce_sessions WHERE player_id = $1", player))!);
+        data.Snapshot.Week = 4;
+        data.Snapshot.ProducePt = 200;
+        data.Snapshot.ClassOptionParams = [];
+        edit(data.Snapshot);
+        await postgres.ExecuteAsync(
+            "UPDATE produce_sessions SET state = $2 WHERE player_id = $1", player.PlayerId, ProduceStateSerializer.Serialize(data));
+        return (await GetStateAsync(player, "req-4"), factory, channel, player);
+    }
+
+    private async Task<(ProduceStateResponse State, ServerFactory Factory, GrpcChannel Channel, PlayerClient Player)> StartCardSelectAsync()
+    {
+        var (state, factory, channel, player) = await StartAtEventWeekAsync(x => x.OutingEventId = 3);
+        var selecting = await ChooseAsync(player, "req-5", state.OperationNumber, 1, 1, ParamKind.Nothing);
+        Assert.Equal(ProducePhase.CardSelect, selecting.Phase);
+        return (selecting, factory, channel, player);
+    }
+
+    private async Task<(ProduceStateResponse State, ServerFactory Factory, GrpcChannel Channel, PlayerClient Player)> StartConsultAsync()
+    {
+        var (state, factory, channel, player) = await StartAtEventWeekAsync(x =>
+        {
+            x.ConsultCards = [1, 2];
+            x.ConsultDrinks = [];
+            x.ConsultDiscountIndex = 0;
+        });
+        var consulting = await ChooseAsync(player, "req-5", state.OperationNumber, 2, -1, ParamKind.Nothing);
+        Assert.Equal(ProducePhase.Consult, consulting.Phase);
+        return (consulting, factory, channel, player);
+    }
+
+    private static Task<ProduceStateResponse> ConsultAsync(PlayerClient player, string requestId, int op, ConsultActionKind kind) =>
+        player.CallAsync<IProduceService, ProduceStateResponse>(
+            x => x.ExecuteConsultActionAsync(new ExecuteConsultActionRequest(op, kind, 0, 0)), requestId);
+
+    private static Task<ProduceStateResponse> SelectCardAsync(PlayerClient player, string requestId, int op, int instanceId) =>
+        player.CallAsync<IProduceService, ProduceStateResponse>(
+            x => x.SelectCardAsync(new SelectCardRequest(op, instanceId)), requestId);
+
+    [Fact]
+    public async Task SelectCard_Pick_RemovesCard()
+    {
+        var (selecting, factory, channel, player) = await StartCardSelectAsync();
+        await using var _ = factory;
+        using var __ = channel;
+        var target = selecting.CardSelect.InstanceIds[0];
+
+        var response = await SelectCardAsync(player, "req-6", selecting.OperationNumber, target);
+
+        Assert.Equal(selecting.Deck.Length - 1, response.Deck.Length);
+        Assert.DoesNotContain(response.Deck, x => x.InstanceId == target);
+        Assert.Null(response.CardSelect);
+        Assert.Equal(5, response.Week);
+    }
+
+    [Fact]
+    public async Task SelectCard_Decline_KeepsDeck()
+    {
+        var (selecting, factory, channel, player) = await StartCardSelectAsync();
+        await using var _ = factory;
+        using var __ = channel;
+
+        var response = await SelectCardAsync(player, "req-6", selecting.OperationNumber, 0);
+
+        Assert.Equal(selecting.Deck.Length, response.Deck.Length);
+        Assert.Equal(150, response.ProducePt);
+        Assert.Equal(5, response.Week);
+    }
+
+    [Fact]
+    public async Task ExecuteConsultAction_ExchangeAndFinish_AdvancesWeek()
+    {
+        var (consulting, factory, channel, player) = await StartConsultAsync();
+        await using var _ = factory;
+        using var __ = channel;
+
+        var exchanged = await ConsultAsync(player, "req-6", consulting.OperationNumber, ConsultActionKind.Exchange);
+        Assert.True(exchanged.Consult.Items[0].Sold);
+        Assert.Equal(consulting.Deck.Length + 1, exchanged.Deck.Length);
+        Assert.Equal(200 - consulting.Consult.Items[0].Price, exchanged.ProducePt);
+
+        var finished = await ConsultAsync(player, "req-7", exchanged.OperationNumber, ConsultActionKind.Finish);
+        Assert.Equal(ProducePhase.WeekSelect, finished.Phase);
+        Assert.Equal(5, finished.Week);
+        Assert.Null(finished.Consult);
+    }
+
+    [Fact]
+    public async Task ExecuteConsultAction_UnknownKind_InvalidArgument()
+    {
+        var (consulting, factory, channel, player) = await StartConsultAsync();
+        await using var _ = factory;
+        using var __ = channel;
+
+        await AssertReasonAsync(
+            () => ConsultAsync(player, "req-6", consulting.OperationNumber, ConsultActionKind.Nothing), "PRODUCE_INVALID_ARGUMENT");
+    }
+
+    [Fact]
+    public async Task ExecuteConsultAction_WeekSelect_UnexpectedPhase()
+    {
+        var (factory, channel, player) = await StartAsync(postgres);
+        await using var _ = factory;
+        using var __ = channel;
+        await StartProduceAsync(player, "req-3");
+
+        await AssertReasonAsync(
+            () => ConsultAsync(player, "req-4", 0, ConsultActionKind.Finish), "PRODUCE_UNEXPECTED_PHASE");
+    }
 
     /// <summary>セッションを読んだ直後に別のリクエストが version を進めた状況を作る（読み込みと更新の間の競合）。</summary>
     private sealed class ConflictInjector
