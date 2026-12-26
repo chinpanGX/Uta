@@ -50,20 +50,20 @@ updated: 2026-12-26
   - ドリンク・育成アイテムの効果に置けない `Op`(動かせない `Op`)は、マスタでは弾かず、`Uta.Shared.Domain` の読み込み時の検証で弾く(スキルカードと同じ)
 - 検証(`IValidatable`): 週番号が 1〜`WeekCount` で抜けがない、最後の週が `FinalExam`、試験の週の前の週が `Finishing`、`WeekActionSlot` は `Action` の週と `Finishing` の週(`Lesson` 1 行)にだけある、`Action` の週でレッスンの枠があるとき・仕上げの週はターン数と目標が 1 以上、試験の週はターン数・目標が 0 で `RivalBaseScore` が 1 以上、試験以外の週は `RivalBaseScore`・`ExamEarlyEndScore` が 0。**試験のターン数の正は `ExamPattern` の割り振りの合計**(`Uta.Shared.Domain` にターン数の定数は置かない)。合計が [produce.md](../../systems/produce.md) 5.1 の値(中間 9、最終・感性 12、最終・理論 11)と同じことを検証する(仕様とマスタのずれを見つけるため。仕様の値を変えたら、この検証も変える) [2026-11-01]
 
-## 2. 相談・おでかけ・信頼度・不調カードで足す表と列 [2026-12-26 に設計。未実装]
+## 2. 相談・おでかけ・信頼度・不調カードで足す表と列 [Uta案。2026-12-26 に設計。未実装]
 
-値は仕様([produce.md](../../systems/produce.md) 3.8〜3.11・6.2)が正。どの enum も 0 は `Nothing`。
+値は仕様([produce.md](../../systems/produce.md) 3.8〜3.11・6.2)が正。どの enum も 0 は `Nothing`。定義の置き場は `masterdata/Definitions/Produce/`。`[MemoryTable]` の名前と CSV の名前は、テーブル名の先頭を小文字にしたもの。
 
 ### 2.1 相談・おでかけ
 
-足すテーブル(4 つとも Common。定義の置き場は `masterdata/Definitions/Produce/`):
+足すテーブル(4 つとも Common):
 
 | テーブル | 主キー | 列 |
 |---|---|---|
 | `SupplySetting` | `ScenarioId` + `Week` | `MinPt`、`MaxPt`(支給の育成pt の範囲。両端を含む) |
 | `ConsultSetting` | `Id`(1 行だけ) | `CardPtN` / `CardPtR` / `CardPtSR` / `CardPtSSR`(50 / 80 / 150 / 200)、`DrinkPtFree` / `DrinkPtPlan`(50 / 80)、`DiscountPercent`(30。引く割合)、`EnhancePt` / `RemovePt`(1 回目の費用。100 / 100)、`CostStepPt`(使うたびに上がる量。25) |
 | `OutingEvent` | `OutingEventId` | `Name`(見出し。空でない。重複不可)、`Group`(enum `OutingGroup`: `BeforeMidExam` = 1 / `AfterMidExam` = 2)。O01 = 1 〜 O06 = 6 |
-| `OutingOption` | `OutingEventId` + `Order` | `PtCost`、`HpRecoverPercent`、`Effect`(enum `OutingEffect`: `Nothing` = 0(追加の効果なし) / `Drink` = 1 / `CardOffer` = 2 / `EnhanceCard` = 3 / `RemoveCard` = 4 / `ChangeCard` = 5) |
+| `OutingOption` | `OutingEventId` + `Order` | `PtCost`、`HpRecoverPercent`、`Effect`(enum `OutingEffect`: `Nothing` = 0(追加の効果なし) / `Drink` = 1 / `CardOffer` = 2 / `EnhanceCard` = 3 / `RemoveCard` = 4 / `ChangeCard` = 5。`Uta.Shared.Domain.Produce` にも同じ enum を足す) |
 
 既にある表に足す列(どれも最後の列):
 
@@ -77,11 +77,11 @@ updated: 2026-12-26
 検証:
 
 - `SupplySetting`(`IValidatable`): `Week` ≥ 1、0 ≤ `MinPt` ≤ `MaxPt`。`ScenarioId` は `[Exists]`
-- `ConsultSetting`(`IValidatable`): `DiscountPercent` は 0〜100。ほかは 0 以上
+- `ConsultSetting`(`IValidatable`): `Id` は 1、`DiscountPercent` は 0〜100。ほかは 0 以上
 - `OutingEvent`(`IValidatable`): `Name` が空でない、`Group` が `Nothing` でない。`Name` は `[Unique]`
 - `OutingOption`(`IValidatable`): `Order` ≥ 1、`PtCost` ≥ 0、`HpRecoverPercent` は 0〜100。`OutingEventId` は `[Exists]`
 - `Scenario`・`ExamRankReward`(`IValidatable`): 足した列が 0 以上
-- 表をまたぐ検査(`MasterDataInvariantTests`): `SupplySetting` の行は、`WeekActionSlot` に `Supply` がある週と 1 対 1。`ConsultSetting` は 1 行。`OutingGroup` の 2 つのグループに、イベントが 1 つ以上ある。イベントごとに、`PtCost` が 0 で `Effect` が `Nothing` の選択肢が 1 つある(必ず選べる選択肢)。`Outing` を出す週があるシナリオには、`MidExam` の週がある
+- 表をまたぐ検査(`MasterDataInvariantTests`): `SupplySetting` の行は、`WeekActionSlot` に `Supply` がある週と 1 対 1。`ConsultSetting` は 1 行。`OutingGroup` の 2 つのグループに、イベントが 1 つ以上ある。イベントごとに、`PtCost` が 0 で `Effect` が `Nothing` の選択肢がちょうど 1 つある(必ず選べる選択肢)。`Outing` を出す週があるシナリオには、`MidExam` の週がある
 
 ### 2.2 信頼度
 
@@ -90,13 +90,13 @@ updated: 2026-12-26
 | `TrustLevel` | `Level` | Common | `RequiredPoints`(この Lv に届く累計)、`ScoreBonusPercent`(試験のスコアボーナス増加%)、`RerollCount`(再抽選の回数の合計) |
 
 - `EvaluationRankReward` の最後に `TrustPoints`(ランクごとに得るポイント)を足す
-- 検証: `TrustLevel` は `Level` が 1 から連続、Lv 1 の `RequiredPoints` が 0、`RequiredPoints` が単調増加(同じ値は不可)、`ScoreBonusPercent` と `RerollCount` が 0 以上で、下がらない。`TrustPoints` は 0 以上。行ごとの検査は `IValidatable`、並びの検査は `MasterDataInvariantTests`
+- 検証: `TrustLevel` は 1 行以上で、`Level` が 1 から連続、Lv 1 の `RequiredPoints` が 0、`RequiredPoints` が単調増加(同じ値は不可)、`ScoreBonusPercent` と `RerollCount` が 0 以上で、下がらない。`TrustPoints` は 0 以上。行ごとの検査は `IValidatable`、並びの検査は `MasterDataInvariantTests`
 
 ### 2.3 不調カードで払う選択肢
 
 - `ClassOption`・`OutingOption` の最後に `GivesTroubleCard`(`bool`)を足す。真なら、選ぶと不調カードが 1 枚デッキに入る
 - 行は、授業が 10 行(初級 2・3・8・10 週、中級 2・4・9・13 週、上級 10・15 週)、おでかけが 6 行(イベントごとに 1 行)。どれも `Order` は同じ組の最後。`HpCost`・`PtCost` は 0
-- 不調カードの ID はマスタに持たず、`CardType.Trouble` のカードがちょうど 1 枚あることを `ProduceCatalog` の組み立てで確かめて使う
+- 不調カードの ID はマスタに持たず、`CardType.Trouble` のカードがちょうど 1 枚あることを `ProduceCatalog` の組み立てで確かめて使う。F08 の行([lesson-tables.md](lesson-tables.md) 3章)を足すのと同じ変更で入れる
 - 検証: `GivesTroubleCard` が真の行は、`ClassOption` なら `HpCost` が 0、`OutingOption` なら `PtCost` が 0。2.1 の「必ず選べる選択肢」には、真の行を数えない
 
 ## 未決事項

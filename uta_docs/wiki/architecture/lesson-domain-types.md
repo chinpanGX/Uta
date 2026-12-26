@@ -63,7 +63,7 @@ updated: 2026-12-26
 - ドリンクと育成アイテムの定義は `Uta.Shared.Domain.Produce` に置く: `DrinkDefinition`(ID・プラン・効果の並び)、`ProduceItemDefinition`(ID・プラン・トリガー・発動条件の並び・効果の並び・レッスン内の回数・中間試験の抽選に入るか)。読み口は `ProduceCatalog`(ドリンクを 1 つ・育成アイテムを 1 つ引く、ID の一覧)
 - 効果の並びは、スキルカードと同じ `EffectDef`・`ConditionDef`。マスタの `Effect`・`Condition` のグループから組み立てる。組み立ては `EffectGroupFactory` が行い、`CardCatalog.Create` と `ProduceCatalog.Create` で共用する
 - **行の渡し方**: `ProduceMasterRows` に、効果・条件の行(スキルカードと同じ `EffectRow`・`ConditionRow`)と、ドリンク・育成アイテムの行がある。サーバーの `ProduceCatalogFactory` とテストの `TestProduceMaster` は、`CardCatalog` に渡しているのと同じ効果・条件の行を入れる
-- 検証は読み込み時に行う(効果の検証は `CardDefinitionValidator` を使う): ドリンクも育成アイテムも、動かせない `Op`([lesson-phases.md](lesson-phases.md) 1章)を使っていればエラー。ドリンクは `AddPersistent` を置ける。育成アイテムは、効果に `AddPersistent`・`ScheduleEffect` があればエラー、トリガーが `LessonStart` で `DrawCards`・`ReplaceHand`・`EnhanceHand`・`CreateCard` があればエラー、トリガーが `Nothing`・`EveryNTurns` ならエラー
+- 検証は読み込み時に行う(効果の検証は `CardDefinitionValidator` を使う): ドリンクも育成アイテムも、動かせない `Op`([lesson-phases.md](lesson-phases.md) 1章)を使っていればエラー。ドリンクは `AddPersistent` を置ける。育成アイテムは、効果に `AddPersistent`・`ScheduleEffect` があればエラー、トリガーが `LessonStart` で `DrawCards`・`ReplaceHand`・`EnhanceHand`・`CreateCard` があればエラー、トリガーが `Nothing`・`EveryNTurns` ならエラー。山札の先頭へ動かす 2 つの `Op` は、作るときに `LessonStart` で置けないものへ足す(5.3)
 - 仕様の「プラン区分が共通」は、コードでは `Plan.Free`
 - レッスンの名前空間(`Uta.Shared.Domain.Lesson`)は、プロデュースの名前空間に依存しない。レッスンのエンジンには、定義ではなく効果の並びと、`LessonItem`(5.1) を渡す
 
@@ -82,7 +82,7 @@ updated: 2026-12-26
 
 - 元気と体力はステータスではなく `LessonState` に持つ
 - 「スキルカード使用数追加」はステータスにせず、残りの使用数（ターン開始で基本値に戻す）に足す [Uta案]
-- 集中強化・好印象強化は `StatusSet` に入れず、% と残りターンの組で持つ（5.3）
+- 集中強化・好印象強化は、今は `StatusSet` に入れ物だけがある。値を付けるカードを作るときに、% と残りターンの組へ替える（5.3。未実装）
 
 ## 4. 乱数（[produce-domain.md](produce-domain.md) 3章）
 
@@ -132,20 +132,20 @@ updated: 2026-12-26
   - `LessonEngine.Apply` の `LessonCommandKind.UseDrink` は `NotSupported` を返す(枠番号だけでは、レッスンの状態からドリンクが分からないため。プロデュースのエンジンは `Apply` を通さず `UseDrink` を呼ぶ)
 - **比べる項目**: `LessonStateComparer.Describe` に、育成アイテムの行(ID と残り回数)を入れる。**育成アイテムが 0 個のときは行を出さない**(IL2CPP の一致の期待値 `LessonReplayExpected` を変えないため。[lesson-phases.md](lesson-phases.md) 8章)
 
-### 5.2 スキルカードサポート [2026-12-26 に設計。未実装]
+### 5.2 スキルカードサポート [Uta案。2026-12-26 に設計。未実装]
 
 ルールは [idol-support.md](../systems/idol-support.md) 2.5。
 
 - **型**: `LessonSupport`（`sealed class`。`SupportCardId`、`Param`（`ParamKind`。`Nothing` はすべてのターン）、`RatePerTenThousand`）。枠 3 の上乗せは、プロデュースのエンジンが率に掛けてから渡す。レッスンのエンジンは、レアと枠を知らない
-- **状態**: `LessonState` に、`Supports`（編成の順の並び。レッスンの間は変わらない）、`SupportedCardId`（今のターンに起きたサポートカードの ID。無ければ 0）、`SupportedInstanceId`（強化したカード。無ければ 0）を足す。コンストラクター（新規・復元の両方）の省略できる引数で受ける
+- **状態**: `LessonState` に、`Supports`（編成の順の並び。レッスンの間は変わらない）、`SupportedCardId`（今のターンに起きたサポートカードの ID。無ければ 0）、`SupportedInstanceId`（強化したカード。無ければ 0）を足す。どれも、コンストラクターの省略できる引数で受ける。新規は `Supports` だけ、復元は 3 つとも
 - **処理**: `LessonEngine.BeginTurn` の T4 のドローの直後、T5 の前に行う
   1. `SupportedCardId`・`SupportedInstanceId` を 0 に戻す（これだけは、ターンの先頭で行う）
-  2. 対象の手札を集める。強化版があり、`IsTreatedAsEnhanced` でないカード。手札の並びの順。0 枚なら、乱数を引かずに終わる
+  2. 対象の手札を集める。強化版があり、`IsTreatedAsEnhanced` でないカード。インスタンス ID の昇順に並べる（[produce-domain.md](produce-domain.md) 3章の「候補から 1 つ」と同じ）。0 枚なら、乱数を引かずに終わる
   3. `Supports` を順に見る。`Param` が `Nothing` か、そのターンのパラメータと同じものだけを判定する。そのターンのパラメータは、レッスンでは `Setup.TargetParam`、試験ではそのターンの `ExamTurn.Param`
   4. 判定は `NextInt(10000) < RatePerTenThousand`。当たったら、対象の手札を `NextInt(枚数)` で選び、レッスン中強化にする。残りのサポートカードは判定しない
-- **比べる項目**: `LessonStateComparer.Describe` は、`Supports` が 0 件でないときだけ、サポートの行を出す（IL2CPP の一致の期待値を変えないため。5.1 の育成アイテムと同じ）
+- **比べる項目**: `LessonStateComparer.Describe` は、`Supports` が 0 件でないときだけ、`Supports`（ID・`Param`・率）と、`SupportedCardId`・`SupportedInstanceId` の行を出す（IL2CPP の一致の期待値を変えないため。5.1 の育成アイテムと同じ）
 
-### 5.3 後回しにした効果 [2026-12-26 に設計。未実装]
+### 5.3 後回しにした効果 [Uta案。2026-12-26 に設計。未実装]
 
 ルールは [lesson-card.md](../systems/lesson-card.md) 7.7。`Op` は [lesson-enums.md](lesson-enums.md) 1章。
 
@@ -157,24 +157,33 @@ updated: 2026-12-26
 | `ExtraTurns` | `int` | 追加したターンの数。`TotalTurns` = `Setup.MaxTurns + ExtraTurns` |
 | `StatusPercents` | `StatusPercentEntry` の並び | 集中強化・好印象強化の組。`Status`・`Percent`・`RemainingTurns`（`PersistentEffect.Unlimited` はずっと）・`SkipNextDecrement` |
 
+- `StatusSet` の長さ（13）は変えない。集中強化・好印象強化の添字 4・6 は残し、値はいつも 0 にする（`LessonStateComparer` の行が変わらないため）
 - `PersistentEffect` に `Interval`（N。`EveryNTurns` のほかは 0）と `GrantTurn`（付与したターン）を足す
 - `CreateCard` のカードは、`LessonState.Deck` の最後に足す。インスタンス ID は、そのときの `Deck` の最大の ID + 1。プロデュースのデッキには写さないので、レッスンの後に同じ番号を使ってよい
 
 **処理**
 
 - **`RepeatNext`**: `UseCard` は、P1 の直後に `RepeatNext` が 1 以上かを見て、1 以上なら 1 減らして「2 回発動する」と覚える。P6 の後、レッスンが終わっていなければ、同じ面の効果内条件を判定し直し、効果をもう 1 回処理する。カードを捨札・除外へ移すのは、その後。P1 の直後に見るので、付与したカード自身には効かない。`UseDrink` は触らない
-- **`AddLessonTurn`**: `ExtraTurns` に足す。E6 の終了の判定は `TotalTurns` を使う。試験の審査ターンは、`Turn` が列の長さを超えたら、列の最後を使う（読むのは `LessonState.GetExamTurn(int turn)` に 1 本化する）。`LessonResult.LastTurn` は今のまま。パーフェクトの回復は、`ProduceFormulas.PerfectRecover` が `max(0, Setup.MaxTurns − LastTurn) × 2` にする
+- **`AddLessonTurn`**: `ExtraTurns` に足す。E6 の終了の判定は `TotalTurns` を使う。試験の審査ターンは、`Turn` が列の長さを超えたら、列の最後を使う（読むのは `LessonState.GetExamTurn(int turn)` に 1 本化する。`turn` が 0 なら、今と同じく 1 ターン目を返す）。`LessonResult.LastTurn` は今のまま。パーフェクトの回復は、今の `ProduceFormulas.PerfectRecover` のまま（渡すのは `Setup.MaxTurns`。`TotalTurns` は渡さない）
 - **`MoveActiveToDeckTop`・`MoveMentalToDeckTop`**: 山札を上から見て、最初に見つかったその種別のカードを先頭へ動かす。種別を見るため、`EffectExecutor` の入口に `ICardCatalog` を渡す（`TriggerDispatcher` も同じ）
 - **`CreateCard`**: 1 枚ずつ、`NextInt(山札の枚数 + 1)` の位置に入れる（`Zones.InsertIntoDrawPile`）
 - **`ReplaceHand`**: 手札の枚数を覚える → 手札をすべて捨札へ（`Zones.DiscardHand`）→ 同じ枚数を引く。使用中のカードは P3 で手札から外れているので、数に入らない
 - **`EnhanceHand`**: 手札のうち、強化版があり、`IsTreatedAsEnhanced` でないカードをレッスン中強化にする
 - **`ScheduleEffect`**: `ScheduledEffect(Value, Children, TakeGrantOrder())` を足す。T1・T6 の処理は、今のコードのまま使う
 - **`EveryNTurns`**: T6 の後に処理する。`Turn − GrantTurn` が 1 以上で、`Interval` で割り切れる持続効果を、付与順に発動する。回数の減り方と、期限切れの消し方は、ほかのトリガーと同じ
-- **`AddParamBonus`・`AddStatusPercent`**: 残りターン数と % がどちらも同じ組があれば、その組の % に足す。印は変えない。無ければ、新しい組を足す。印は「残りターンがあり、`Phase` が `Player` のとき」に付ける（`AddPersistent` と同じ）。集中強化・好印象強化の値は、組の % の合計（`LessonState.GetStatusPercent(StatusKind)`）。`EffectExecutor` と E3 が `StatusSet` から読んでいるところを、これに替える。E5 で残りターンを減らし、0 になった組を消す
+- **`AddParamBonus`・`AddStatusPercent`**: 残りターン数と % がどちらも同じ組があれば、その組の % に足す。`AddStatusPercent` は `Status` も同じ組だけに足す。印は変えない。無ければ、新しい組を足す。印は「残りターンがあり、`Phase` が `Player` のとき」に付ける（`AddPersistent` と同じ）。集中強化・好印象強化の値は、組の % の合計（`LessonState.GetStatusPercent(StatusKind)`）。`EffectExecutor` と E3 が `StatusSet` から読んでいるところを、これに替える。E5 で残りターンを減らし、0 になった組を消す
 
-**不調カード**: 効果が 0 個で、`OnceInLesson` のカードとして、今の `UseCard` をそのまま通る。`CardDefinitionValidator` は、`Trouble` のときだけ `Rarity.Nothing` を許す
+**不調カード**: 効果が 0 個で、`OnceInLesson` のカードとして、今の `UseCard` をそのまま通る。`CardDefinitionValidator` は、`Trouble` のときだけ `Rarity.Nothing` を許す。定義の行と `CardCatalog` の変更は [lesson-tables.md](master/lesson-tables.md) 3章
 
-**検証**（`CardDefinitionValidator`）: 10 種（`Op` で 9 つと `EveryNTurns`。`DeckManipulate` は 2 つの `Op`）を対応の一覧に足す。`IsZoneOp` に `MoveActiveToDeckTop`・`MoveMentalToDeckTop` を足す。`AddLessonTurn` は、効果の並びを検査する関数に「スキルカードの直接の効果か」の引数を足し、偽ならエラーにする。`EveryNTurns` は `AddPersistent` では許し、育成アイテムのトリガーでは今までどおりエラーにする
+**検証**（`CardDefinitionValidator`）
+
+- 対応の一覧に、次の 10 個の `Op` を足す: `AddParamBonus`・`AddStatusPercent`・`ReplaceHand`・`EnhanceHand`・`CreateCard`・`ScheduleEffect`・`RepeatNext`・`AddLessonTurn`・`MoveActiveToDeckTop`・`MoveMentalToDeckTop`。`EffectOp` には 20〜23 の値を足す
+- 足す `Op` と `EveryNTurns` は、[lesson-enums.md](lesson-enums.md)「マスタの検証の規則」の表と同じ列の規則を、ここでも検査する（`EveryNTurns` の `Value` が 0 だと、発動の判定が 0 で割ることになるため）。既にある `Op` の規則は変えない
+- `Status` は、`AddStatus` のほかに `AddStatusPercent` でも許す。`AddStatusPercent` で許すのは `FocusBoost`・`ImpressionBoost` だけ
+- `ScheduleEffect` の子も、`AddPersistent` の子と同じく検査する。子は 1 つ以上。子に `AddPersistent`・`ScheduleEffect` があればエラー（どちらの親でも）
+- `AddLessonTurn` は、`ValidateEffect` に「スキルカードの直接の効果か」の引数を足し、偽ならエラーにする。真を渡すのは `ValidateFace` だけ
+- `IsZoneOp` に `MoveActiveToDeckTop`・`MoveMentalToDeckTop` を足す
+- `EveryNTurns` は `AddPersistent` では許し、育成アイテムのトリガーでは今までどおりエラーにする
 
 **比べる項目**: `LessonStateComparer.Describe` は、`RepeatNext`・`ExtraTurns` が 0 でないとき、`StatusPercents` が 0 件でないときだけ行を出す。持続効果の行の `Interval`・`GrantTurn` は、`Trigger` が `EveryNTurns` のときだけ足す
 

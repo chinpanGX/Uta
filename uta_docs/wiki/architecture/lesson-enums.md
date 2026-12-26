@@ -60,7 +60,7 @@ updated: 2026-12-26
 | 22 | `MoveActiveToDeckTop` | 山札の一番近いアクティブを一番上へ | 7 | — | — | — |
 | 23 | `MoveMentalToDeckTop` | 山札の一番近いメンタルを一番上へ | 7 | — | — | — |
 
-- 仕様の `DeckManipulate`（lesson-card.md 7.7）は、下の「命名の規則」に従って、種別ごとに `Op` を 2 つに分けた（22・23）。種別を入れる引数の列を足さずに済む
+- 仕様の `DeckManipulate`（lesson-card.md 7.7）は、上の「命名の規則」に従って、種別ごとに `Op` を 2 つに分けた（22・23）。種別を入れる引数の列を足さずに済む
 
 - `AddStatus` に `%` のステータス（`FocusBoost`・`ImpressionBoost`）を渡したら検証で弾く（`AddStatusPercent` を使う）。逆も同じ
 - 効果ごとの境界 [決定。2026-10-31]:
@@ -203,14 +203,14 @@ updated: 2026-12-26
 
 `Status` は `AddStatus`・`AddStatusPercent` 以外で空欄、`Trigger` は `AddPersistent` 以外で空欄、`RefEffectGroupId` は `ScheduleEffect`・`AddPersistent` 以外で空欄、`RefCardId` は `CreateCard` 以外で空欄。入れ子の深さは 1（`RefEffectGroupId` が指すグループに `AddPersistent` / `ScheduleEffect` がない）。
 
-フェーズ 7 で、次も検査する（マスタでは `Effect` の全行を読む検査、Domain では `CardDefinitionValidator`）: `AddLessonTurn` は、スキルカードの面が直接指すグループにだけ置ける（持続効果・発動予約の子、育成アイテム、ドリンクは不可）。
+フェーズ 7 で、次も検査する（マスタでは `MasterDataInvariantTests`、Domain では `CardDefinitionValidator`）: `AddLessonTurn` は、スキルカードの面が直接指すグループにだけ置ける（持続効果・発動予約の子、育成アイテム、ドリンクは不可）。
 
 条件付きの持続効果の例（説明用）: 「好印象が 3 以上なら、以降ターン開始時に好印象+1」は、`AddPersistent` の行の `RefConditionGroupId` に「`Impression` `GreaterOrEqual` 3」を付ける（付与するときに判定）。「以降、ターン開始時に好印象が 3 以上なら好印象+1」は、子（`AddStatus`）の行に付ける（発動のたびに判定）。
 
 ## 未決事項
 
 - 引数が 3 つで足りない `Op` が出たときの扱い（masterdata-pipeline.md 3章）
-- `CardDefinitionValidator` をマスタの検証の規則にそろえる時期（実装メモの差）
+- `CardDefinitionValidator` を、既にある `Op` についてもマスタの検証の規則にそろえる時期（実装メモの差。フェーズ 7 で足す `Op` と `EveryNTurns` は、初めからそろえる: [lesson-domain-types.md](lesson-domain-types.md) 5.3）
 
 ## 実装メモ
 

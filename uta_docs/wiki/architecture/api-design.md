@@ -95,7 +95,7 @@ updated: 2026-12-26
 
 ### 共通レスポンス項目（`Common`）[決定。2026-11-08。ユーザーの判断]
 
-上の 1.1・1.2 の表の「Common」の列は、Response が `Common`（`AppCommonDto`。player_diff = 変更後の通貨・経験値の累計、触ったアイドルとサポートカード、無くなったサポートカードの ID）を持つか。「あり」の Response は `IApiResponse<AppCommonDto>` を実装し、`Common` は変わったものが無ければ null。プロデュースは `ProduceStateResponse`（`StartAsync`・操作の 5 つ）に `Common` があり、報酬が付く完了の応答で通貨と経験値が入る。`ProduceResultResponse`（`AbandonAsync` の応答）・`GetStateAsync`・`SignInAsync`・`SignUpAsync` には無い。中身と作り方は [server-foundation.md](server/server-foundation.md) の共通レスポンス項目。既存の項目（`DrawResponse.GachaCurrency` など）は残す。
+上の 1.1・1.2 の表の「Common」の列は、Response が `Common`（`AppCommonDto`。player_diff = 変更後の通貨・経験値の累計、触ったアイドルとサポートカード、無くなったサポートカードの ID）を持つか。「あり」の Response は `IApiResponse<AppCommonDto>` を実装し、`Common` は変わったものが無ければ null。プロデュースは `ProduceStateResponse`（`StartAsync`・操作の 5 つ）に `Common` があり、報酬が付く完了の応答で通貨と経験値が入る。相談の操作・カードを選ぶ操作（未実装。[produce-server.md](server/produce-server.md) 6.1）を足したら、同じ扱いにする。`ProduceResultResponse`（`AbandonAsync` の応答）・`GetStateAsync`・`SignInAsync`・`SignUpAsync` には無い。中身と作り方は [server-foundation.md](server/server-foundation.md) の共通レスポンス項目。既存の項目（`DrawResponse.GachaCurrency` など）は残す。
 
 ### 1.3 プロデュースの DTO [決定。2026-11-03]
 
@@ -108,7 +108,7 @@ Request のフィールドは [produce-domain.md](produce-domain.md) 8章、Resp
 | `StartAsync` | `PRODUCE_INVALID_FORMATION`・`PRODUCE_ALREADY_IN_PROGRESS`・`PRODUCE_INVALID_ARGUMENT` | `ProduceStartResultKind` の同名。`ALREADY_IN_PROGRESS` は手元のセッションを消して所持データを取り直す |
 | `GetStateAsync`（再開） | なし | 局面が `Nothing` ならセッションを消して所持データを取り直し `NotInProgress`、それ以外は `Resumed` |
 | `AbandonAsync` | `PRODUCE_NOT_IN_PROGRESS`・`PRODUCE_SESSION_DISCARDED` | 成功とこの 2 つは、セッションを消して所持データを取り直し true |
-| 操作の 5 つ（週の行動・スキルカード獲得・ドリンクを捨てる・試験の再挑戦・レッスンの行動） | `PRODUCE_STALE_OPERATION`・`PRODUCE_UNEXPECTED_PHASE`・`PRODUCE_INVALID_ARGUMENT`・`PRODUCE_NOT_IN_PROGRESS`・`PRODUCE_SESSION_DISCARDED` | `ProduceStepResultKind`。前の 2 つは `GetStateAsync` で取り直して `Recovered`（取り直した局面が `Nothing` なら後の 2 つと同じ）、`INVALID_ARGUMENT` は `Rejected`、後の 2 つはセッションを消して所持データを取り直し `SessionEnded`（[screen-design.md](screen-design.md) 7.6） |
+| 操作の 5 つ（週の行動・スキルカード獲得・ドリンクを捨てる・試験の再挑戦・レッスンの行動。相談の操作・カードを選ぶ操作を足したら同じ扱い） | `PRODUCE_STALE_OPERATION`・`PRODUCE_UNEXPECTED_PHASE`・`PRODUCE_INVALID_ARGUMENT`・`PRODUCE_NOT_IN_PROGRESS`・`PRODUCE_SESSION_DISCARDED` | `ProduceStepResultKind`。前の 2 つは `GetStateAsync` で取り直して `Recovered`（取り直した局面が `Nothing` なら後の 2 つと同じ）、`INVALID_ARGUMENT` は `Rejected`、後の 2 つはセッションを消して所持データを取り直し `SessionEnded`（[screen-design.md](screen-design.md) 7.6） |
 
 ## 2. エラー [決定。2026-10-28]
 
@@ -140,7 +140,7 @@ Request のフィールドは [produce-domain.md](produce-domain.md) 8章、Resp
 | `gacha_exchange_points` | `player_id` + `gacha_id` | 交換pt | [gacha.md](../systems/gacha.md) 4 |
 | `gacha_histories` | `history_id`（ULID） | カード 1 枚 = 1 行。`request_id`（`DrawAsync` 1 回の束）、`player_id`、`gacha_id`、`slot`（1〜10。交換は 0）、`gacha_table_id`、`item_kind`、`item_id`、`outcome`（新規 / 重複）、`shards`、`support_points`、日時 | [gacha.md](../systems/gacha.md) 6 |
 | `produce_sessions` | `session_id` | 検索用の列と状態の1列（下記） | [produce.md](../systems/produce.md) 10 |
-| `produce_results` | `session_id` | `player_id`、終わり方（完了 / 放棄 / 破棄）、試験の結果（中間不合格 / 最終不合格 / 最終合格。完了のときだけ）、評価値、ランク、最終試験のスコア・順位、付与した報酬（ガチャ通貨・ゴールド・サポート強化pt・経験値）。DDL は [produce-server.md](server/produce-server.md) 3章 | [produce.md](../systems/produce.md) 6 |
+| `produce_results` | `session_id` | `player_id`、終わり方（完了 / 放棄 / 破棄）、試験の結果（中間不合格 / 最終不合格 / 最終合格。完了のときだけ）、評価値、ランク、最終試験のスコア・順位、付与した報酬（ガチャ通貨・ゴールド・サポート強化pt・経験値。信頼度のポイント `trust_points` は PRD-11 を作るときに足す）。DDL は [produce-server.md](server/produce-server.md) 3章 | [produce.md](../systems/produce.md) 6 |
 | VolTech-MagicOnion のテーブル | — | `last_responses`、`game_logs`、端末・トークン | [server-foundation.md](server/server-foundation.md) |
 
 - **通貨は `players` の列で持つ**。汎用の所持テーブル（`種別・ID・数`）にはしない。SQL と Dapper が素直に書ける。通貨の種類を増やすときはマイグレーションが要るが、MVP では種類が少ないので受け入れる

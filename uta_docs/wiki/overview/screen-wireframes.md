@@ -43,7 +43,7 @@ updated: 2026-12-26
 | 2. 週の行動選択 | 週の行動選択 | PRD-02 | ChooseWeekAction |
 | 3. レッスン・試験 | レッスン / 試験 | PRD-03〜08 | ExecuteLessonAction |
 | 4. スキルカード獲得 | スキルカード獲得 | PRD-02 | ResolveCardOffer |
-| 5. 授業・おでかけ・支給 | 授業・おでかけ・支給 | PRD-02 | ChooseWeekAction |
+| 5. 授業・おでかけ・支給 | 授業・おでかけ・支給、カードを選ぶ(おでかけ) | PRD-02、PRD-17 | ChooseWeekAction、SelectCard |
 | 6. 相談 | 相談(PRD-09 は次点) | PRD-09 | ChooseWeekAction(相談に入る)、ExecuteConsultAction |
 | 7. 試験結果 | 試験結果 | PRD-06 | DecideExamRetry(再挑戦する / しない) |
 | 8. 最終評価 | プロデュース結果 | PRD-13 | 終了の局面に入った操作のレスポンス(GetState では取らない。[produce-domain.md](../architecture/produce-domain.md) 8章) |
@@ -341,7 +341,7 @@ API の名前は [api-design.md](../architecture/api-design.md) と [produce-dom
 └──────────────────────────────┘
 ```
 
-- 実装では、タブを使わず 1 つの縦の一覧にする([screen-design.md](../architecture/screen-design.md) 7.6.1)。
+- 実装では、タブを使わず 1 つの縦の一覧にする。見出しの「＜」は置かず、[≡] を置く([screen-design.md](../architecture/screen-design.md) 7.6.1)。
 - カード・ドリンクのタブ: 4種ずつ。1つは30%引き。交換済みは「交換済み」。ドリンクの所持が3つのときは、捨てるドリンクを選ばせる。
 - 強化・削除のタブ: デッキ一覧からカードを1枚選ぶ。費用(100から25ずつ上昇)を表示する。1回の相談で各1回まで。プレイヤーLv によるロックは付けない([produce](../systems/produce.md) 3.9。PRD-14 を作るときに足す)。
 - 「相談を終える」で 2 に戻る(週が進む)。
