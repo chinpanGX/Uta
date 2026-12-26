@@ -21,7 +21,7 @@ namespace Uta.Shared.Domain.Tests.Produce
             return new ProduceMasterRows
             {
                 Scenarios = Read(dir, "scenario", c => new ScenarioRow(
-                    Int(c, 0), c[1], Enum<Difficulty>(c, 2), Int(c, 3), Int(c, 4), Int(c, 5), Int(c, 6), Int(c, 7))),
+                    Int(c, 0), c[1], Enum<Difficulty>(c, 2), Int(c, 3), Int(c, 4), Int(c, 5), Int(c, 6), Int(c, 7), Int(c, 8), Int(c, 9))),
                 ScenarioWeeks = Read(dir, "scenarioWeek", c => new ScenarioWeekRow(
                     Int(c, 0), Int(c, 1), Enum<WeekKind>(c, 2), Int(c, 3), Int(c, 4), Int(c, 5), Int(c, 6), Int(c, 7), Int(c, 8))),
                 WeekActionSlots = Read(dir, "weekActionSlot", c => new WeekActionSlotRow(
@@ -32,7 +32,7 @@ namespace Uta.Shared.Domain.Tests.Produce
                     Int(c, 0), Int(c, 1), Int(c, 2), Int(c, 3), Int(c, 4), Int(c, 5), Int(c, 6), Int(c, 7), Int(c, 8), Int(c, 9),
                     Int(c, 10), Int(c, 11), Int(c, 12), Int(c, 13))),
                 ExamRankRewards = Read(dir, "examRankReward", c => new ExamRankRewardRow(
-                    Enum<ExamKind>(c, 0), Int(c, 1), Int(c, 2))),
+                    Enum<ExamKind>(c, 0), Int(c, 1), Int(c, 2), Int(c, 3))),
                 ScoreBonusSettings = Read(dir, "scoreBonusSetting", c => new ScoreBonusSettingRow(
                     Int(c, 0), Int(c, 1), Int(c, 2), Int(c, 3), Int(c, 4))),
                 EvaluationScoreBands = Read(dir, "evaluationScoreBand", c => new EvaluationScoreBandRow(
@@ -64,6 +64,14 @@ namespace Uta.Shared.Domain.Tests.Produce
                     Int(c, 0), Enum<Plan>(c, 2), Int(c, 3))),
                 ProduceItems = Read(dir, "produceItem", c => new ProduceItemRow(
                     Int(c, 0), Enum<Plan>(c, 2), Enum<PersistentTrigger>(c, 3), Int(c, 4), Int(c, 5), Int(c, 6), Bool(c, 7))),
+                SupplySettings = Read(dir, "supplySetting", c => new SupplySettingRow(
+                    Int(c, 0), Int(c, 1), Int(c, 2), Int(c, 3))),
+                ConsultSettings = Read(dir, "consultSetting", c => new ConsultSettingRow(
+                    Int(c, 0), Int(c, 1), Int(c, 2), Int(c, 3), Int(c, 4), Int(c, 5), Int(c, 6), Int(c, 7), Int(c, 8), Int(c, 9), Int(c, 10))),
+                OutingEvents = Read(dir, "outingEvent", c => new OutingEventRow(
+                    Int(c, 0), Enum<OutingGroup>(c, 2))),
+                OutingOptions = Read(dir, "outingOption", c => new OutingOptionRow(
+                    Int(c, 0), Int(c, 1), Int(c, 2), Int(c, 3), Enum<OutingEffect>(c, 4))),
             };
         }
 

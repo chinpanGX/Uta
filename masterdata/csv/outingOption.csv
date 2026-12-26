@@ -1,0 +1,22 @@
+OutingOption,,,,
+出典: uta_docs/wiki/systems/produce.md,,,,
+int,int,int,int,OutingEffect
+OutingEventId,Order,PtCost,HpRecoverPercent,Effect
+1,1,0,20,Nothing
+1,2,50,30,Drink
+1,3,100,40,EnhanceCard
+2,1,0,20,Nothing
+2,2,50,20,CardOffer
+2,3,100,40,ChangeCard
+3,1,0,10,Nothing
+3,2,50,20,RemoveCard
+3,3,100,30,EnhanceCard
+4,1,0,30,Nothing
+4,2,50,40,Drink
+4,3,100,60,EnhanceCard
+5,1,0,30,Nothing
+5,2,50,40,CardOffer
+5,3,100,50,RemoveCard
+6,1,0,20,Nothing
+6,2,50,30,RemoveCard
+6,3,100,50,ChangeCard

@@ -10,6 +10,6 @@ namespace Uta.MasterData
     /// </summary>
     public static class MasterDataSchema
     {
-        public const string Hash = "5fb84ffb76f2a856193ef259991ad9195d44cd85e9d2ce00f4f7dac78fbe54ae";
+        public const string Hash = "6444437d3ae60fc9295080826a0656df776be552927408a2cfd95a8b2bcee290";
     }
 }

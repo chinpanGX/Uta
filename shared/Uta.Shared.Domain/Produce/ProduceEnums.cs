@@ -32,6 +32,25 @@
         Consult = 5,
     }
 
+    /// <summary>おでかけのイベントのグループ。</summary>
+    public enum OutingGroup
+    {
+        Nothing = 0,
+        BeforeMidExam = 1,
+        AfterMidExam = 2,
+    }
+
+    /// <summary>おでかけの選択肢の追加の効果。</summary>
+    public enum OutingEffect
+    {
+        Nothing = 0,
+        Drink = 1,
+        CardOffer = 2,
+        EnhanceCard = 3,
+        RemoveCard = 4,
+        ChangeCard = 5,
+    }
+
     /// <summary>試験の種類。</summary>
     public enum ExamKind
     {
@@ -101,6 +120,12 @@
 
         /// <summary>ドリンクの整理。4 つ目を得て、4 つから 1 つ捨てるまでの入力待ち</summary>
         DrinkOrganize = 7,
+
+        /// <summary>相談</summary>
+        Consult = 8,
+
+        /// <summary>おでかけの強化・削除・チェンジの対象のカードを選ぶ入力待ち</summary>
+        CardSelect = 9,
     }
 
     /// <summary>操作の種類（produce-domain.md 5章の表のとおり。値を保存に使うので変えない）。</summary>
@@ -122,6 +147,8 @@
         UseCard = 13,
         UseDrink = 14,
         Skip = 15,
+        CardSelectPick = 16,
+        CardSelectDecline = 17,
     }
 
     /// <summary>持続効果の由来の種類（値を保存に使うので変えない）。</summary>
@@ -165,5 +192,7 @@
         Class = 2,
         Supply = 3,
         Rest = 4,
+        Outing = 5,
+        Consult = 6,
     }
 }

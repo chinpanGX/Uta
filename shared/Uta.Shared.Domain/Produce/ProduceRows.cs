@@ -8,7 +8,7 @@ namespace Uta.Shared.Domain.Produce
     /// <summary>scenario テーブルの 1 行。</summary>
     public readonly struct ScenarioRow
     {
-        public ScenarioRow(int scenarioId, string name, Difficulty difficulty, int weekCount, int paramCap, int retryCount, int restStartWeek, int clearDrinkRatePerTenThousand)
+        public ScenarioRow(int scenarioId, string name, Difficulty difficulty, int weekCount, int paramCap, int retryCount, int restStartWeek, int clearDrinkRatePerTenThousand, int lessonClearPt, int finishingClearPt)
         {
             ScenarioId = scenarioId;
             Name = name;
@@ -18,6 +18,8 @@ namespace Uta.Shared.Domain.Produce
             RetryCount = retryCount;
             RestStartWeek = restStartWeek;
             ClearDrinkRatePerTenThousand = clearDrinkRatePerTenThousand;
+            LessonClearPt = lessonClearPt;
+            FinishingClearPt = finishingClearPt;
         }
 
         public int ScenarioId { get; }
@@ -28,6 +30,8 @@ namespace Uta.Shared.Domain.Produce
         public int RetryCount { get; }
         public int RestStartWeek { get; }
         public int ClearDrinkRatePerTenThousand { get; }
+        public int LessonClearPt { get; }
+        public int FinishingClearPt { get; }
     }
 
     /// <summary>scenarioWeek テーブルの 1 行。</summary>
@@ -135,16 +139,18 @@ namespace Uta.Shared.Domain.Produce
     /// <summary>examRankReward テーブルの 1 行。</summary>
     public readonly struct ExamRankRewardRow
     {
-        public ExamRankRewardRow(ExamKind examKind, int rank, int paramAll)
+        public ExamRankRewardRow(ExamKind examKind, int rank, int paramAll, int pt)
         {
             ExamKind = examKind;
             Rank = rank;
             ParamAll = paramAll;
+            Pt = pt;
         }
 
         public ExamKind ExamKind { get; }
         public int Rank { get; }
         public int ParamAll { get; }
+        public int Pt { get; }
     }
 
     /// <summary>scoreBonusSetting テーブルの 1 行。</summary>
@@ -375,5 +381,85 @@ namespace Uta.Shared.Domain.Produce
         public int EffectGroupId { get; }
         public int LimitPerLesson { get; }
         public bool InExamPool { get; }
+    }
+
+    /// <summary>supplySetting テーブルの 1 行。</summary>
+    public readonly struct SupplySettingRow
+    {
+        public SupplySettingRow(int scenarioId, int week, int minPt, int maxPt)
+        {
+            ScenarioId = scenarioId;
+            Week = week;
+            MinPt = minPt;
+            MaxPt = maxPt;
+        }
+
+        public int ScenarioId { get; }
+        public int Week { get; }
+        public int MinPt { get; }
+        public int MaxPt { get; }
+    }
+
+    /// <summary>consultSetting テーブルの 1 行。</summary>
+    public readonly struct ConsultSettingRow
+    {
+        public ConsultSettingRow(int id, int cardPtN, int cardPtR, int cardPtSR, int cardPtSSR, int drinkPtFree, int drinkPtPlan, int discountPercent, int enhancePt, int removePt, int costStepPt)
+        {
+            Id = id;
+            CardPtN = cardPtN;
+            CardPtR = cardPtR;
+            CardPtSR = cardPtSR;
+            CardPtSSR = cardPtSSR;
+            DrinkPtFree = drinkPtFree;
+            DrinkPtPlan = drinkPtPlan;
+            DiscountPercent = discountPercent;
+            EnhancePt = enhancePt;
+            RemovePt = removePt;
+            CostStepPt = costStepPt;
+        }
+
+        public int Id { get; }
+        public int CardPtN { get; }
+        public int CardPtR { get; }
+        public int CardPtSR { get; }
+        public int CardPtSSR { get; }
+        public int DrinkPtFree { get; }
+        public int DrinkPtPlan { get; }
+        public int DiscountPercent { get; }
+        public int EnhancePt { get; }
+        public int RemovePt { get; }
+        public int CostStepPt { get; }
+    }
+
+    /// <summary>outingEvent テーブルの 1 行。名前は計算に使わないので持たない。</summary>
+    public readonly struct OutingEventRow
+    {
+        public OutingEventRow(int outingEventId, OutingGroup group)
+        {
+            OutingEventId = outingEventId;
+            Group = group;
+        }
+
+        public int OutingEventId { get; }
+        public OutingGroup Group { get; }
+    }
+
+    /// <summary>outingOption テーブルの 1 行。</summary>
+    public readonly struct OutingOptionRow
+    {
+        public OutingOptionRow(int outingEventId, int order, int ptCost, int hpRecoverPercent, OutingEffect effect)
+        {
+            OutingEventId = outingEventId;
+            Order = order;
+            PtCost = ptCost;
+            HpRecoverPercent = hpRecoverPercent;
+            Effect = effect;
+        }
+
+        public int OutingEventId { get; }
+        public int Order { get; }
+        public int PtCost { get; }
+        public int HpRecoverPercent { get; }
+        public OutingEffect Effect { get; }
     }
 }

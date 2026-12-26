@@ -1,0 +1,5 @@
+ConsultSetting,,,,,,,,,,
+出典: uta_docs/wiki/systems/produce.md,,,,,,,,,,
+int,int,int,int,int,int,int,int,int,int,int
+Id,CardPtN,CardPtR,CardPtSR,CardPtSSR,DrinkPtFree,DrinkPtPlan,DiscountPercent,EnhancePt,RemovePt,CostStepPt
+1,50,80,150,200,50,80,30,100,100,25

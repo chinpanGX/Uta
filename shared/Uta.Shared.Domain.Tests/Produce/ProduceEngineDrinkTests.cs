@@ -63,7 +63,7 @@ namespace Uta.Shared.Domain.Tests.Produce
         {
             var rows = TestProduceMaster.LoadRows();
             rows.Scenarios = rows.Scenarios
-                .Select(s => new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, s.ParamCap, s.RetryCount, s.RestStartWeek, rate))
+                .Select(s => new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, s.ParamCap, s.RetryCount, s.RestStartWeek, rate, s.LessonClearPt, s.FinishingClearPt))
                 .ToArray();
             return TestProduceMaster.Create(rows);
         }

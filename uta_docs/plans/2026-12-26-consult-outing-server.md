@@ -1,6 +1,6 @@
 ---
 title: 実装計画: 相談・おでかけ 1/2 ドメインとサーバー
-status: ready
+status: in-progress
 updated: 2026-12-26
 spec: ../wiki/systems/produce.md, ../wiki/architecture/produce-domain.md, ../wiki/architecture/server/produce-server.md, ../wiki/architecture/master/produce-tables.md
 ---
@@ -498,4 +498,8 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 ## 7. 実装メモ
 
-（実装のときに書く）
+| タスク | コミット | ズレ・確認できていないこと |
+|---|---|---|
+| 1 | `3ac2cb9` | `master-gen` が `client/uta/Assets/StreamingAssets/MasterData/masterdata.manifest.json` も書き直す。0.2 の範囲に無いので、0.3 の止まる条件に当たり、ここで人に返した。`ConsultDefinition` のコンストラクターは `public` にした。生成した client の `.cs` の `.meta` はまだ無い（タスク 6） |
+
+次に行うのはタスク 2。0.2 の範囲の判断を待つ。タスク 2〜6 は手を付けていない。

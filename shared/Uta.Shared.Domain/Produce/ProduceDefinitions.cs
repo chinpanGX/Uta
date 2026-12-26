@@ -19,6 +19,87 @@ namespace Uta.Shared.Domain.Produce
         public bool GivesCard { get; }
     }
 
+    /// <summary>おでかけの選択肢 1 つ。</summary>
+    public sealed class OutingOptionDefinition
+    {
+        public OutingOptionDefinition(int ptCost, int hpRecoverPercent, OutingEffect effect)
+        {
+            PtCost = ptCost;
+            HpRecoverPercent = hpRecoverPercent;
+            Effect = effect;
+        }
+
+        public int PtCost { get; }
+        public int HpRecoverPercent { get; }
+        public OutingEffect Effect { get; }
+    }
+
+    /// <summary>おでかけのイベント。</summary>
+    public sealed class OutingEventDefinition
+    {
+        public OutingEventDefinition(int outingEventId, OutingGroup group, IReadOnlyList<OutingOptionDefinition> options)
+        {
+            OutingEventId = outingEventId;
+            Group = group;
+            Options = options;
+        }
+
+        public int OutingEventId { get; }
+        public OutingGroup Group { get; }
+
+        /// <summary>Order の昇順</summary>
+        public IReadOnlyList<OutingOptionDefinition> Options { get; }
+    }
+
+    /// <summary>相談の値段と費用。</summary>
+    public sealed class ConsultDefinition
+    {
+        private readonly int cardPtN;
+        private readonly int cardPtR;
+        private readonly int cardPtSR;
+        private readonly int cardPtSSR;
+        private readonly int drinkPtFree;
+        private readonly int drinkPtPlan;
+
+        public ConsultDefinition(int cardPtN, int cardPtR, int cardPtSR, int cardPtSSR, int drinkPtFree, int drinkPtPlan, int discountPercent, int enhancePt, int removePt, int costStepPt)
+        {
+            this.cardPtN = cardPtN;
+            this.cardPtR = cardPtR;
+            this.cardPtSR = cardPtSR;
+            this.cardPtSSR = cardPtSSR;
+            this.drinkPtFree = drinkPtFree;
+            this.drinkPtPlan = drinkPtPlan;
+            DiscountPercent = discountPercent;
+            EnhancePt = enhancePt;
+            RemovePt = removePt;
+            CostStepPt = costStepPt;
+        }
+
+        public int DiscountPercent { get; }
+        public int EnhancePt { get; }
+        public int RemovePt { get; }
+        public int CostStepPt { get; }
+
+        /// <summary>N・R・SR・SSR のほかは ArgumentOutOfRangeException</summary>
+        public int GetCardPt(Rarity rarity)
+        {
+            switch (rarity)
+            {
+                case Rarity.N: return cardPtN;
+                case Rarity.R: return cardPtR;
+                case Rarity.SR: return cardPtSR;
+                case Rarity.SSR: return cardPtSSR;
+                default: throw new ArgumentOutOfRangeException(nameof(rarity));
+            }
+        }
+
+        /// <summary>Free なら DrinkPtFree、ほかは DrinkPtPlan</summary>
+        public int GetDrinkPt(Plan plan)
+        {
+            return plan == Plan.Free ? drinkPtFree : drinkPtPlan;
+        }
+    }
+
     /// <summary>シナリオの 1 週。</summary>
     public sealed class WeekDefinition
     {
@@ -32,7 +113,9 @@ namespace Uta.Shared.Domain.Produce
             int examEarlyEndScore,
             int rivalBaseScore,
             IReadOnlyList<ActionKind> actions,
-            IReadOnlyList<ClassOptionDefinition> classOptions)
+            IReadOnlyList<ClassOptionDefinition> classOptions,
+            int supplyMinPt,
+            int supplyMaxPt)
         {
             Week = week;
             Kind = kind;
@@ -44,6 +127,8 @@ namespace Uta.Shared.Domain.Produce
             RivalBaseScore = rivalBaseScore;
             Actions = actions;
             ClassOptions = classOptions;
+            SupplyMinPt = supplyMinPt;
+            SupplyMaxPt = supplyMaxPt;
         }
 
         public int Week { get; }
@@ -60,6 +145,11 @@ namespace Uta.Shared.Domain.Produce
 
         /// <summary>授業の選択肢。Order の昇順</summary>
         public IReadOnlyList<ClassOptionDefinition> ClassOptions { get; }
+
+        /// <summary>支給の育成pt の範囲（両端を含む）。SupplySetting の行が無ければ 0</summary>
+        public int SupplyMinPt { get; }
+
+        public int SupplyMaxPt { get; }
 
         /// <summary>レッスンのターン数。Sense なら TurnsSense、それ以外は TurnsLogic</summary>
         public int GetTurns(Plan plan)
@@ -80,6 +170,8 @@ namespace Uta.Shared.Domain.Produce
             int retryCount,
             int restStartWeek,
             int clearDrinkRatePerTenThousand,
+            int lessonClearPt,
+            int finishingClearPt,
             IReadOnlyList<WeekDefinition> weeks)
         {
             ScenarioId = scenarioId;
@@ -90,6 +182,8 @@ namespace Uta.Shared.Domain.Produce
             RetryCount = retryCount;
             RestStartWeek = restStartWeek;
             ClearDrinkRatePerTenThousand = clearDrinkRatePerTenThousand;
+            LessonClearPt = lessonClearPt;
+            FinishingClearPt = finishingClearPt;
             Weeks = weeks;
         }
 
@@ -105,6 +199,12 @@ namespace Uta.Shared.Domain.Produce
 
         /// <summary>レッスンのクリア報酬でドリンクが出る率（万分率。produce.md 3.6）</summary>
         public int ClearDrinkRatePerTenThousand { get; }
+
+        /// <summary>レッスンのクリア報酬の育成pt</summary>
+        public int LessonClearPt { get; }
+
+        /// <summary>追い込みのクリア報酬の育成pt</summary>
+        public int FinishingClearPt { get; }
 
         /// <summary>週 1 から</summary>
         public IReadOnlyList<WeekDefinition> Weeks { get; }

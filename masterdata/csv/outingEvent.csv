@@ -1,0 +1,10 @@
+OutingEvent,,
+出典: uta_docs/wiki/systems/produce.md,,
+int,string,OutingGroup
+OutingEventId,Name,Group
+1,川沿いの散歩,BeforeMidExam
+2,小さな映画館,BeforeMidExam
+3,古い楽器店,BeforeMidExam
+4,高台の公園,AfterMidExam
+5,朝の市場,AfterMidExam
+6,雨やどりの喫茶店,AfterMidExam

@@ -142,6 +142,32 @@ public class MasterDataInvariantTests
     }
 
     [Fact]
+    public void ConsultSetting_IsSingleRow()
+    {
+        Assert.True(Db.ConsultSettingTable.Count == 1, $"consultSetting が 1 行でない ({Db.ConsultSettingTable.Count} 行)");
+    }
+
+    [Fact]
+    public void OutingEvents_EachGroupHasEvent()
+    {
+        foreach (var group in new[] { OutingGroup.BeforeMidExam, OutingGroup.AfterMidExam })
+        {
+            Assert.True(Db.OutingEventTable.All.Any(x => x.Group == group), $"outingEvent に {group} がない");
+        }
+    }
+
+    [Fact]
+    public void OutingEvents_HaveExactlyOneFreeOption()
+    {
+        foreach (var outing in Db.OutingEventTable.All)
+        {
+            var count = Db.OutingOptionTable.All.Count(
+                x => x.OutingEventId == outing.OutingEventId && x.PtCost == 0 && x.Effect == OutingEffect.Nothing);
+            Assert.True(count == 1, $"outingEvent {outing.OutingEventId} の必ず選べる選択肢が {count} 個");
+        }
+    }
+
+    [Fact]
     public void EvaluationScoreBands_AreContiguousAndIncreasing()
     {
         var bands = Db.EvaluationScoreBandTable.All.OrderBy(x => x.Order).ToList();

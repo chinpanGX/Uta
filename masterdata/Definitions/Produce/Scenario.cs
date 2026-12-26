@@ -23,6 +23,10 @@ namespace Uta.MasterData
 
         public int ClearDrinkRatePerTenThousand { get; init; }
 
+        public int LessonClearPt { get; init; }
+
+        public int FinishingClearPt { get; init; }
+
         void IValidatable<Scenario>.Validate(IValidator<Scenario> validator)
         {
             validator.Validate(x => x.Difficulty != Difficulty.Nothing, "scenario: Difficulty が Nothing");
@@ -33,6 +37,8 @@ namespace Uta.MasterData
             validator.Validate(
                 x => x.ClearDrinkRatePerTenThousand >= 0 && x.ClearDrinkRatePerTenThousand <= 10000,
                 "scenario: ClearDrinkRatePerTenThousand が 0〜10000 の外");
+            validator.Validate(x => x.LessonClearPt >= 0, "scenario: LessonClearPt が負");
+            validator.Validate(x => x.FinishingClearPt >= 0, "scenario: FinishingClearPt が負");
         }
     }
 }
