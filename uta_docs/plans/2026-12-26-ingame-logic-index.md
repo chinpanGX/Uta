@@ -1,13 +1,13 @@
 ---
 title: 実装計画: 相談・おでかけ、サポートカードの発動、後回しのカード効果（索引）
-status: ready
+status: draft
 updated: 2026-12-26
 spec: ../wiki/overview/game-spec.md, ../wiki/systems/produce.md, ../wiki/systems/idol-support.md, ../wiki/systems/lesson-card.md
 ---
 
 # 実装計画: 相談・おでかけ、サポートカードの発動、後回しのカード効果（索引）
 
-[game-spec.md](../wiki/overview/game-spec.md)「上級の次」の 2〜4 を、6 本の計画に分けて作る。このページは順番と、共通の決まりだけを書く。
+[game-spec.md](../wiki/overview/game-spec.md)「上級の次」の 2〜4 を、6 本の計画に分けて作る。このページは順番と、共通の決まりだけを書く。索引は実装しないので、`status` は `draft` のままにする。各計画の状態は、それぞれの frontmatter が正。
 
 ## 順番
 
