@@ -502,5 +502,6 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 |---|---|---|
 | 1 | `3ac2cb9` | `master-gen` が `client/uta/Assets/StreamingAssets/MasterData/masterdata.manifest.json` も書き直す。0.2 の範囲に無いので、0.3 の止まる条件に当たり、一度人に返した（範囲に足して解消。#114）。`ConsultDefinition` のコンストラクターは `public` にした。生成した client の `.cs` の `.meta` はまだ無い（タスク 6） |
 | 2 | `c0d5c79` | なし |
+| 3 | `3529f49` | なし。`ProduceViews.cs` の `.meta` はまだ無い（タスク 6） |
 
-次に行うのはタスク 3。
+次に行うのはタスク 4。
