@@ -1,6 +1,6 @@
 ---
 title: 実装計画: 相談・おでかけ 1/2 ドメインとサーバー
-status: in-progress
+status: done
 updated: 2026-12-26
 spec: ../wiki/systems/produce.md, ../wiki/architecture/produce-domain.md, ../wiki/architecture/server/produce-server.md, ../wiki/architecture/master/produce-tables.md
 ---
@@ -507,4 +507,16 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 | 5 | `3bd539f` | なし。client のテストの実行はまだ（タスク 6） |
 | 6 | `711aa4e`・`27357a7` | なし。`unity recompile` はエラー 0。EditMode 676 件、PlayMode 6 件が失敗 0。`.meta` は 15 個 |
 
-PR は #115（タスク 1 は #113 でマージ済み）。受け入れ（5.3）は通った。次に行うのは、コードレビュー、`status: done`、PR の本文の更新。
+| レビュー対応 | `4295db0` | 5.2 に、相談の強化・削除を RPC で送るテストが漏れていた。計画に足して実装した |
+
+PR は #115（タスク 1 は #113 でマージ済み）。受け入れ（5.3）は通った。IL2CPP のビルドと実機は未確認。
+
+コードレビューは、Critical 0・Important 1（対応済み）・Minor 10。残した Minor:
+
+- shared: おでかけのチェンジの対象の絞り込み・強化の結果・チェンジの再生・4 つ目のドリンクは、テストが無いか緩い（`ProduceEngineOutingTests`・`ProduceReplayTests`）
+- shared: `ScenarioWeek` に無い週の `SupplySetting` の行を、`ProduceCatalog` が黙って捨てる。今の CSV は `MasterDataInvariantTests` が見ている
+- shared: `ProduceEngine` に、自前の `Contains` が 2 つある
+- server: 選んだ選択肢の効果を引く式が、`ProduceStateResultFactory` と `ProduceEngine.GetSelectedEffect` の 2 か所にある
+- client: `MasterDataLoaderTests` が、足した 4 表の行数を見ていない
+- client: `FakeProduceService` のコメントの「8 つの操作」は、正しくは 7 つ
+- [2/2 の計画](2026-12-26-consult-outing-client.md) の `FakeProduceService` の記録の書式が、実装と違う。実装は `ExecuteConsultAction:<操作番号>,<Kind>,<ItemIndex>,<CardInstanceId>` と `SelectCard:<操作番号>,<CardInstanceId>`。2/2 を始める前に、2/2 の計画を実装に合わせる
