@@ -1,7 +1,7 @@
 ---
 title: 育成アイドル・サポートカードのマスタ
 status: draft
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # 育成アイドル・サポートカードのマスタ
@@ -30,6 +30,50 @@ updated: 2026-12-24
   - `SupportAbility` は縦持ち(アビリティ 1 つで 1 行)のままにする。`MaxHp` の行の `Param` は `Nothing` で、ほかの `Kind` では `Nothing` 以外(`IValidatable`)
   - `InitialSupportCard`・`InitialSetting` は MVP では Common にする(それまでは ServerOnly)。クライアントに見えても困る値ではなく、ServerOnly の検証がアドオンでまだ確かめられていないため
 - 初期デッキのカード ID は、[lesson-card.md](../../systems/lesson-card.md) 14章の記号に対応するマスタのカード ID を `CommonDeckCard`・`IdolRecommendDeck`・`UniqueCardId` に書く
+
+## 2. サポートカードの発動で足す表と列 [2026-12-26 に設計。未実装]
+
+値は仕様([idol-support.md](../../systems/idol-support.md) 2.3.1・2.4・2.5)が正。区分はどれも Common。
+
+### 2.1 `SupportAbility`(枠 2〜6)
+
+枠 2〜6 も、枠 1 と同じ表に 1 つ 1 行で置く。`Order` は、枠 1 の行の後ろに、枠 2 → 6 の順で続ける。10 種 × 5 枠で 50 行増え、66 行になる。
+
+| 足す列(最後に、この順) | 中身 |
+|---|---|
+| `UnlockLevel` | 解放レベル(1 / 1 / 2 / 5 / 10 / R 21・SR と SSR 25)。既にある枠 1 の行は 1 |
+| `Trigger`(enum `SupportTrigger`) | 発動するとき。`GainParam`・`RecoverHp` だけが使い、ほかは `Nothing` |
+| `TriggerParam`(`ParamKind`) | `Trigger` が `LessonEnd` のとき、レッスンのパラメータを絞る。`Nothing` は絞らない |
+| `LimitPerProduce` | プロデュース中の回数。0 は制限なし |
+
+`SupportAbilityKind` に足す値:
+
+| 値 | 名前 | 中身 | `Param` | 値の単位 |
+|---|---|---|---|---|
+| 4 | `InitialPt` | 初期育成pt | `Nothing` | pt |
+| 5 | `GainParam` | パラメータ上昇 | 上げるパラメータ | 整数 |
+| 6 | `RecoverHp` | 体力回復 | `Nothing` | 整数 |
+| 7 | `SkillSupportRateUp` | スキルカードサポートの発生率を増やす(枠 3) | `Nothing` | % |
+| 8 | `SupportEventUp` | サポートイベントの上昇量を増やす(枠 6) | `Nothing` | % |
+
+`SupportTrigger`: `Nothing` = 0、`LessonEnd` = 1、`ActiveCardGained` = 2、`MentalCardGained` = 3、`CardEnhanced` = 4、`CardRemoved` = 5、`Consult` = 6、`Supply` = 7、`Rest` = 8、`ClassEnd` = 9、`OutingEnd` = 10、`ExamEnd` = 11。
+
+- 検証(`IValidatable`): `UnlockLevel` ≥ 1、`LimitPerProduce` ≥ 0。`Param` は `InitialParam`・`ParamBonus`・`GainParam` で必須、ほかは `Nothing`。`Trigger` は `GainParam`・`RecoverHp` で必須、ほかは `Nothing`。`TriggerParam` は `Trigger` が `LessonEnd` のときだけ置ける
+
+### 2.2 サポートイベントとスキルカードサポート
+
+| テーブル | 主キー | 列 |
+|---|---|---|
+| `SupportEvent` | `SupportCardId` + `Order` | `UnlockLevel`(1 / 20 / 40)、`Kind`(enum `SupportEventKind`: `Card` = 1 / `Item` = 2 / `Param` = 3 / `RecoverHp` = 4 / `ProducePt` = 5)、`Value`(`Param`・`RecoverHp`・`ProducePt` の量)、`CardId`(`Card` のとき)、`ProduceItemId`(`Item` のとき) |
+| `SupportSetting` | `Id`(1 行だけ) | `EventRatePerTenThousand`(1500)、`SkillSupportLargePerTenThousand` / `SkillSupportMiddlePerTenThousand` / `SkillSupportSmallPerTenThousand`(1500 / 1000 / 500) |
+
+- `SupportEvent` は 22 行(R 5 種 × 2、SR 3 種 × 2、SSR 2 種 × 3)
+- 行動の前か後かは、列に持たず `Kind` で決める(`Card`・`Item` が前、ほかが後)
+- `Param` のイベントで上げるパラメータも、列に持たない。カードのタイプから決める(アシストは表現)
+- 参照: `SupportCardId` は `SupportCard`、`CardId` は `Card`、`ProduceItemId` は `ProduceItem`。`CardId`・`ProduceItemId` は `AllowEmpty = true`
+- 検証(`IValidatable`): `Order` ≥ 1、`UnlockLevel` ≥ 1。`Card` は `CardId` だけ、`Item` は `ProduceItemId` だけ、ほかは `Value`(1 以上)だけを持つ。`SupportSetting` の率は 0〜10000
+- 表をまたぐ検査(`MasterDataInvariantTests`): すべてのサポートカードに、`Order` 1 から連続の行がある。`ProduceItemId` が指す育成アイテムは `InExamPool` が偽。`CardId` が指すカードは `Unique` が真。`CardId`・`ProduceItemId` が指すものの `Plan` は、サポートカードの `Plan` と同じか `Free`。`SupportSetting` は 1 行
+- 専用スキルカードかどうかの列は `Card` に足さない。`SupportEvent.CardId` に出てくるカードを専用とみなす([produce-domain.md](../produce-domain.md) 5.3)
 
 ## 未決事項
 

@@ -1,7 +1,7 @@
 ---
 title: レッスン・カードのマスタ
 status: draft
-updated: 2026-11-08
+updated: 2026-12-26
 ---
 
 # レッスン・カードのマスタ
@@ -30,6 +30,15 @@ updated: 2026-11-08
 - 表をまたぐ検査はサーバーのテスト `MasterDataInvariantTests`: すべてのカードに `Normal` と `Enhanced` の `CardFace` が 1 行ずつある。すべての `CardFace` に同じ `(CardId, Face)` の `CardCost` が 1 行以上あり、すべての `CardCost` に同じ `(CardId, Face)` の `CardFace` がある
 - 参照は属性（`[Exists]`）
 - `Card` の `IValidatable` は `Name` が空・空白だけでないこと、`CardFace` の `IValidatable` は `Description` が空・空白だけでないことを見る。`Card.Name` の重複は `[Unique]`
+
+## 3. MVP の後に足すカード [2026-12-26 に設計。未実装]
+
+- **ID**: F08〜F13 は 8〜13、S15〜S18 は 115〜118、L16〜L19 は 216〜219。専用スキルカード X01〜X03 は 301〜303。グループの ID の振り方は今のカードと同じ(`CardId × 100 + 面 × 10 + 1`。子は + 1)
+- **専用育成アイテム**: IE01 は 401、IE02 は 402(固有育成アイテムの 301〜304 と分ける)。グループの ID は [produce-tables.md](produce-tables.md) 1章の式のとおり
+- **不調カード(F08)**: `Card` は `Plan` = `Free`、`Type` = `Trouble`、`Rarity` = `Nothing`、`UnlockLv` = 1、`OnceInLesson` = `TRUE`。`CardFace`・`CardCost` は `Normal` の 1 行だけ。`CardFace.EffectGroupId` は空欄、`CardCost` は `Consume` の 0
+- **検証の変更**: `Card.Rarity` は、`Type` が `Trouble` なら `Nothing`、ほかなら `Nothing` 以外。`CardFace.EffectGroupId` は `AllowEmpty = true` にして、`IValidatable` の「0 でない」を消す。代わりに `MasterDataInvariantTests` で、`EffectGroupId` が空欄の面は `Trouble` のカードだけであること、`Trouble` のカードは `Normal` の面だけを持つこと、ほかのカードは両方の面を持つことを見る
+- **`CardCatalog` の変更**: `EffectGroupId` が 0 の面は、効果が 0 個の面にする。`Trouble` のカードは、強化版の面が無くてもエラーにしない
+- `unlockLv` は、X01〜X03 が 1、ほかは 1章のカードと同じ仮の値(R = 1、SR = 5、SSR = 10)
 
 ## 未決事項
 

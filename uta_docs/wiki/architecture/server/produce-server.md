@@ -1,7 +1,7 @@
 ---
 title: プロデュースのサーバー処理
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # プロデュースのサーバー処理
@@ -117,6 +117,18 @@ CREATE INDEX ix_produce_results_player ON produce_results (player_id, created_at
   - 結合テストで `players.level` を読む・書くもの(`CommonResponseTests`・`ProduceOperationTests`・`ProducePlayTests`、`PlayerSignUpSignInTests` の列の件数の確認(5 列 → 4 列))は、`exp`(累計)と `PlayerLevelCatalog` で求めた Lv で確かめる形に直す。最大 Lv にする準備(`UPDATE players SET level = 100, exp = 0`)は `UPDATE players SET exp = 198000`
   - クライアントの EditMode のテストで `PlayerEntity.Level`・`SignInResponse.Level`・`PlayerDiffDto.Level` を使うものは、`Exp` だけを見る形に直す
 
+### 4.2 信頼度 [2026-12-26 に設計。未実装]
+
+上がり方は [produce.md](../../systems/produce.md) 6.2。マスタは [produce-tables.md](../master/produce-tables.md) 2.2。
+
+- **保存**: マイグレーション `0009_add_trust_points.sql` で、`player_idols` に `trust_points int NOT NULL DEFAULT 0`(累計)、`produce_results` に `trust_points int NOT NULL DEFAULT 0`(付与した量)を足す。番号は、ほかの変更が先に足したら次の番号にする
+- **開始**: `StartProduceUseCase` が、`IIdolRepository.FindTrustPointsAsync(tx, playerId, idolId)` で累計を読み、`ProduceCatalog.GetTrustLevel` で Lv にして `ProduceStartInput` に渡す
+- **付与**: 4章のトランザクションで、`ProduceCompletion` が行う。得るポイントは `EvaluationRankReward.TrustPoints`。足した後の累計は `min(累計 + 得た量, ProduceCatalog.MaxTrustPoints)`。今の累計がすでに上限以上なら変えない(計算は `PlayerExpRules.AddExp` と同じなので、同じ関数を使う)。書き込みは `IIdolRepository.SetTrustPointsAsync(tx, playerId, idolId, points)`
+- `produce_results.trust_points` と、応答の `TrustPoints` は、上限で減らす前の「得るポイント」を入れる(経験値と同じ)
+- ゲームログ `produce_reward` に、`trust_points`・`trust_points_after`・`trust_level_after` を足す
+- 放棄・破棄では何もしない。応答の信頼度の 2 項目は 0
+- `OwnedIdolDto` と `PlayerDiffDto` には足さない。画面に出すのはプロデュース結果だけで、`ProduceResultResponse` で足りるため
+
 ## 5. 処理の手順 [決定。2026-11-03]
 
 共通: ユースケースの引数に `appVersion`(`x-app-version`。`Api` が読む)を渡す。**古いセッション**は `app_version`・`state_version`・`rule_version` のどれかが今と違うもの(3章)。
@@ -195,6 +207,50 @@ Response:
 
 - `CardChoiceMasterIds` は、局面が `CardOffer` のときだけ入れる。`DrinkOrganize` の間は、引いてある選択肢を返さない（まだ提示していない乱数の結果を返さない。[produce-domain.md](../produce-domain.md) 6章） [決定。2026-12-19]
 - `ProduceStateResponse` の `Common` は、いつも最後のキーに置く（今は 21）。`Common` はコンストラクターの引数に無く、その後ろに引数を足せないため [決定。2026-12-24。ユーザーの判断]
+
+### 6.1 相談・おでかけ、サポートカードの発動、後回しにした効果で足すもの [2026-12-26 に設計。未実装]
+
+作る順は A → B → C([game-spec.md](../../overview/game-spec.md)「上級の次」の 2 → 3 → 4)。`Common` は、そのたびに最後のキーへ動かす。
+
+| 段 | `StateVersion` | `RuleVersion` | `Common` のキー |
+|---|---|---|---|
+| A 相談・おでかけ | 3 | 6 | 25 |
+| B サポートカードの発動 | 4 | 7 | 27 |
+| C 後回しにした効果 | 5 | 8 | 27 |
+
+**Request**
+
+| 段 | 型 | フィールド(宣言順) |
+|---|---|---|
+| A | `ExecuteConsultActionRequest` | `OperationNumber`、`Kind`(`ConsultActionKind`: `Nothing` 0 / `Exchange` 1 / `Enhance` 2 / `Remove` 3 / `Finish` 4)、`ItemIndex`、`CardInstanceId` |
+| A | `SelectCardRequest` | `OperationNumber`、`CardInstanceId`(0 は「選ばない」) |
+
+- `ChooseWeekActionRequest` は変えない。おでかけは、授業と同じく `OptionIndex` を使う(`ProduceCommandNormalizer` に分岐を足す)
+- `ConsultActionKind` が `Nothing` か、定義に無い値なら `PRODUCE_INVALID_ARGUMENT`
+
+**Response**
+
+| 段 | 型 | 足すフィールド |
+|---|---|---|
+| A | `ProduceStateResponse` | `ProducePt`(21)、`Outing`(22。`OutingDto`。局面が `WeekSelect` で、おでかけがある週だけ。ほかは `null`)、`Consult`(23。`ConsultDto`。局面が `Consult` のときだけ)、`CardSelect`(24。`CardSelectDto`。局面が `CardSelect` のときだけ) |
+| B | `ProduceStateResponse` | `SupportEvents`(25。`SupportEventDto[]`。起きた順)、`RerollLeft`(26) |
+| B | `LessonDto` | `SupportedCardMasterId`(21)、`SupportedInstanceId`(22)。今のターンに起きたスキルカードサポート。無ければどちらも 0 |
+| B | `ProduceResultResponse` | `TrustPoints`(11。得た量)、`TrustLevel`(12。付与した後の Lv) |
+| C | `ClassOptionDto` | `GivesTroubleCard`(6) |
+| C | `LessonDto` | `RepeatNext`(23)、`GeneratedCards`(24。`DeckCardDto[]`。レッスンの中で生成したカード。クライアントが、インスタンス ID からカードを引くのに要る) |
+
+| 段 | 新しい型 | フィールド(宣言順) |
+|---|---|---|
+| A | `OutingDto` | `OutingEventMasterId`、`Options`(`OutingOptionDto[]`) |
+| A | `OutingOptionDto` | `Index`、`PtCost`、`HpRecoverPercent`、`Effect`(`OutingEffect`)、`Selectable`。C で `GivesTroubleCard`(5) を足す |
+| A | `ConsultDto` | `Items`(`ConsultItemDto[]`)、`EnhanceCost`、`RemoveCost`、`EnhanceUsed`、`RemoveUsed`、`EnhanceableInstanceIds`(`int[]`)、`RemovableInstanceIds`(`int[]`) |
+| A | `ConsultItemDto` | `Index`、`IsDrink`、`MasterId`、`Price`(割引の後)、`Discounted`、`Sold`、`Selectable` |
+| A | `CardSelectDto` | `Effect`(`OutingEffect`)、`InstanceIds`(`int[]`) |
+| B | `SupportEventDto` | `SupportCardMasterId`、`Order`、`Kind`(`SupportEventKind`)、`Value`(枠 6 を掛けた後の量。`Card`・`Item` は 0)、`GainedMasterId`(カードか育成アイテムの ID。ほかは 0) |
+
+- C では、`LessonDto.MaxTurns` に追加したターンを含め、`ExamTurns` も同じ長さに延ばす(延ばした分は最後のターンと同じ)。`StatusValues` の集中強化・好印象強化には、% の合計を入れる
+- 発動予約と、% の組ごとの残りターンは返さない。画面に出さないため
+- 相談の品は、局面が `Consult` になるまで返さない(まだ提示していない乱数の結果。[produce-domain.md](../produce-domain.md) 6章)
 
 ## 7. ファイルの置き場
 

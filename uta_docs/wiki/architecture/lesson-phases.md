@@ -1,7 +1,7 @@
 ---
 title: レッスンの実装フェーズ
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # レッスンの実装フェーズ
@@ -24,7 +24,7 @@ updated: 2026-12-25
 
 [決定] 未実装のプリミティブを使うカードは、マスタ読み込み時にエラーにする。
 
-**MVP の 36 枚が使わない `Op` は、どのフェーズにも入れない** [決定。2026-11-01。ユーザーの判断]: `AddParamBonus`・`AddStatusPercent`・`ReplaceHand`・`EnhanceHand`・`CreateCard`・`ScheduleEffect`・`EveryNTurns`。enum には定義しておき([lesson-enums.md](lesson-enums.md) のフェーズの列は「採用時」)、そのカード・アイテムを採用するときに仕様を確かめて実装する。[lesson-card.md](../systems/lesson-card.md) 1章の「含める」(発動予約・レッスン中強化など)は仕様の範囲で、実装の時期は採用のときにするフェーズを進めるときは、`CardDefinitionValidator` の対応する `Op` の一覧に足す。
+**MVP の 36 枚が使わない `Op` は、どのフェーズにも入れない** [決定。2026-11-01。ユーザーの判断]: `AddParamBonus`・`AddStatusPercent`・`ReplaceHand`・`EnhanceHand`・`CreateCard`・`ScheduleEffect`・`EveryNTurns`。enum には定義しておき([lesson-enums.md](lesson-enums.md) のフェーズの列は「採用時」)、そのカード・アイテムを採用するときに仕様を確かめて実装する(採用の設計は 7.1。2026-12-26)。[lesson-card.md](../systems/lesson-card.md) 1章の「含める」(発動予約・レッスン中強化など)は仕様の範囲で、実装の時期は採用のときにするフェーズを進めるときは、`CardDefinitionValidator` の対応する `Op` の一覧に足す。
 
 **フェーズごとに変えるコード** [決定。2026-10-31]: 仕組み(全コスト・全条件・全ステータスと [lesson-card.md](../systems/lesson-card.md) 11章の数え方、`GainParam` の連撃と倍率)はフェーズ 1 で先に入れた。以降のフェーズで変えるのは次だけ。
 
@@ -34,6 +34,7 @@ updated: 2026-12-25
 | 3・4 | カード定義とテストを足すだけ |
 | 5 | 6章 |
 | 6 | 試験(7章) |
+| 7 | 後回しにした効果と不調カード(7.1) |
 
 **テストのカードの置き場** [決定。2026-10-31。置き場を `shared/Uta.Shared.Domain.Testing/Lesson/` へ移すと 2026-11-16 に決めた（名前空間は `Uta.Shared.Domain.Tests.Lesson` のまま。[build-ci.md](build-ci.md) 5.2）]: テストのカード定義は `shared/Uta.Shared.Domain.Tests/Lesson/` に、フェーズごとに `Phase<N>Cards` を足す。カードを組み立てる補助(今の `Phase1Cards` の `private` な補助メソッド)は、共通の静的クラス `TestCards` に移し、開始時手札(`startInHand`)も渡せるようにする。全フェーズのカードをまとめて返す `ICardCatalog` の実装 `TestCardCatalog` を 1 つ作り、テストはそれを使う。カード ID は [lesson-card.md](../systems/lesson-card.md) 14章の番号から機械的に振る: マスタの `CardId`(`masterdata/csv/card.csv`)と同じ値にする [決定。2026-11-01。ユーザーの判断。それまでは L = 10 + 番号、S = 30 + 番号]: F は番号そのまま(F01 = 1)、S は 100 + 番号(S01 = 101)、L は 200 + 番号(L01 = 201)。テストだけで使う合成カードは 900 以上。(採番の規則としては定めない。[lesson-card.md](../systems/lesson-card.md) 3.2)。マスタができたら、テストのカードとマスタの値が一致することを確かめるテストを 1 本置く。テストとマスタの二重の定義は暫定。一致テストは 2026-11-01 に `server/Uta.Server.Tests/MasterData/TestCardsMatchMasterTests.cs` に置いた（`UnlockLv` は比べない）。二重の定義をなくすかは未決。`TestCards`・`TestCardCatalog` のシグネチャは [2026-11-01-shared-lesson-phases.md](../../plans/2026-11-01-shared-lesson-phases.md) 3.1 で決め、実装した。テストの ID は 2026-11-01 にマスタの値に合わせた(一致テストは別の計画で作る)
 
@@ -101,6 +102,23 @@ MVP の後、上級の次に作る [決定。2026-12-19。ユーザーの判断]
 | 入力 | `ExamSetup`([lesson-domain-types.md](lesson-domain-types.md) 2章)。審査ターンの列は外から渡されたものをそのまま使う。列を作る処理(先頭の判定・シャッフル)は週の進行の実装で行う([produce.md](../systems/produce.md) 5.1、[produce-domain.md](produce-domain.md) 4章) |
 | 出力 | `LessonResult`([lesson-card.md](../systems/lesson-card.md) 10.1) |
 | 終了 | 規定ターン数、中間試験の早期終了([lesson-card.md](../systems/lesson-card.md) 9.5) |
+
+### 7.1 フェーズ7: 後回しにした効果と不調カード [2026-12-26 に設計。未実装]
+
+相談・おでかけと、サポートカードの発動の後に作る([game-spec.md](../overview/game-spec.md)「上級の次」の 4)。
+
+| 知りたいこと | 正 |
+|---|---|
+| ルールとカード | [lesson-card.md](../systems/lesson-card.md) 7.7・12.1・14.5、[produce.md](../systems/produce.md) 3.11 |
+| `Op`・トリガーの名前と列 | [lesson-enums.md](lesson-enums.md) 1・2章 |
+| レッスンの状態と処理 | [lesson-domain-types.md](lesson-domain-types.md) 5.3 |
+| 不調カードで払う選択肢 | [produce-domain.md](produce-domain.md) 5.4 |
+| 保存する状態 | [produce-domain.md](produce-domain.md) 6.2 |
+| マスタ | [lesson-tables.md](master/lesson-tables.md) 3章、[produce-tables.md](master/produce-tables.md) 2.3 |
+| DTO・バージョン | [produce-server.md](server/produce-server.md) 6.1 |
+
+- テスト: `Op` ごとに合成カード(ID 900 以上)で確かめる。1章の「カードのない op の確かめ方」と同じ形にする。F08〜F13・S15〜S18・L16〜L19 は、`TestCardCatalog` にも足して、マスタと一致することを確かめる
+- IL2CPP の一致の期待値(`LessonReplayExpected`)は変えない。0 のものを行に出さないので、既にある再生の結果は同じになる
 
 ## 8. 完了条件 [決定。2026-10-31]
 

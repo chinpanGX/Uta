@@ -1,7 +1,7 @@
 ---
 title: プロデュースの実装設計（週の進行・乱数・状態・API）
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # プロデュースの実装設計（週の進行・乱数・状態・API）
@@ -74,16 +74,16 @@ updated: 2026-12-25
 
 1. 特別レッスンの判定(対象のレッスン週だけ。MVP では作らない): 歌唱 → 律動 → 表現の順に、パラメータごとの率(基本発生率+アビリティの合計)で 1 回ずつ、計 3 回引く
 2. 授業: 選択肢の順に、上昇するパラメータ
-3. おでかけ: イベント
-4. 相談: スキルカード4種、ドリンク4種、割引の対象
+3. おでかけ: イベントを 1 回(その週のグループのイベントを ID の昇順に並べて `NextInt`)
+4. 相談: スキルカードを 4 枠(枠ごとに、下の「行動を選んだ後」の 4 と同じ引き方。ストリームは `Offer` ではなく `Week`)→ ドリンクを 4 枠(残っている候補から 1 つずつ。引いたものは候補から外す)→ 割引の対象を 1 回(`NextInt(品の数)`。品が 0 なら引かない)
 
 その週に出ない行動の分は引かない。
 
 **行動を選んだ後**(`Week`)
 
-1. サポートイベント(行動の前。MVP では作らない): 編成の順に、各カードの 1 つ目のイベント(SR 以上)の発生判定を 1 回ずつ
-2. 行動の確率分岐(授業の「40%で110」など)、支給の育成pt
-3. サポートイベント(行動の後。MVP では作らない): 編成の順に、各カードの解放済みの行動後のイベントを、イベントの順に 1 回ずつ判定
+1. サポートイベント(行動の前。5.3): 編成の順に、`Card`・`Item` のイベントの発生判定を 1 回ずつ。起きたイベントと、未解放のイベントは判定しない
+2. 行動の中の乱数。支給は育成pt(範囲の抽選を 1 回。`MinPt` = `MaxPt` でも引く)→ ドリンクの種類。おでかけの「ドリンク」はドリンクの種類。おでかけの「チェンジ」は、カードを選んだ操作の中で、後のカードを 1 回。授業の「40%で110」は作らない
+3. サポートイベント(行動の後。5.3): 編成の順に、同じカードの中は `Order` の順に、`Card`・`Item` 以外のイベントを 1 回ずつ判定。レッスンでは、レッスンが終わった操作の中で、クリア報酬のドリンクの後に引く
 4. スキルカードの選択肢(`Offer`): 枠の順に、レアリティを重みで引き、そのレアリティの候補から1枚を引く(カード ID の昇順に並べて `NextInt(候補の数)`)。同じ選択肢の中での重複と、除去したカードと、デッキにすでにある重複不可(lesson-card.md 14章の「重」)のカードは候補から外す。再抽選は同じストリームの続きから引く
 
 **レッスン・試験の開始時**(`Lesson`。[lesson-card.md](../systems/lesson-card.md) 10章の L1・L2)
@@ -98,13 +98,13 @@ updated: 2026-12-25
 - T3・T5・T7・P6・E2 などの効果の中の乱数は、効果を処理する順に引く
 - T4 のドローや効果のドローで山札が空になったら、その時点で捨札をシャッフルする(捨札は入った順に並べてからシャッフル)
 - 山札のランダムな位置への生成は `NextInt(山札の枚数 + 1)`(0 が一番上)
-- スキルカードサポート(次点。MVP では作らない): T4 の直後に、編成の順で発生判定 → 発生したら対象の手札を `NextInt(対象の枚数)` で選ぶ。タイミングは仮
+- スキルカードサポート([lesson-domain-types.md](lesson-domain-types.md) 5.2): T4 の直後に、編成の順で発生判定 → 発生したら対象の手札を `NextInt(対象の枚数)` で選ぶ。対象の手札が 0 枚のターンは引かない
 
 **レッスンの後**: クリア報酬のドリンク(`Week`)→ スキルカードの選択肢(`Offer`)
 
 **ドリンク・育成アイテム** [決定。2026-12-19。作り方は 5.1]: どれも `Week` ストリーム(その週)
 
-1. 支給: 行動を選んだ後の 2 で、ドリンクの種類を 1 回引く(育成pt は、相談・おでかけを作るまで引かない)
+1. 支給: 行動を選んだ後の 2 で、ドリンクの種類を 1 回引く(育成pt を作った後は、その前に育成pt を引く)
 2. レッスンのクリア報酬: 率の判定を 1 回 → 当たりなら種類を 1 回
 3. 中間試験に合格して次の週へ進むとき: 育成アイテムの候補が 1 つ以上あれば 1 回(順位報酬のあと、次の週の提示の乱数より前)
 
@@ -116,6 +116,7 @@ updated: 2026-12-25
 |---|---|---|---|
 | 週の選択 | 行動を選ぶ | 行動の枠番号、選択肢の番号(授業・おでかけ)、パラメータ(レッスン) | `ChooseWeekActionAsync` |
 | 相談中 | 交換する / 強化する / 削除する / 終える | 品の番号 / カードのインスタンス ID | `ExecuteConsultActionAsync` |
+| カードを選ぶ(おでかけ) | 選ぶ / 選ばない | カードのインスタンス ID | `SelectCardAsync` |
 | カードの選択肢 | 選ぶ / 再抽選 / 除去 / 受け取らない | 選択肢の番号 | `ResolveCardOfferAsync` |
 | ドリンクの整理 | 捨てる | ドリンクの枠番号(0〜3。3 は受け取ろうとしたドリンク) | `DiscardDrinkAsync` |
 | 終了以外の入力待ち | ドリンクを捨てる([produce.md](../systems/produce.md) 3.6 の「いつでも捨てられる」) | ドリンクの枠番号(0〜2) | `DiscardDrinkAsync` |
@@ -152,6 +153,8 @@ updated: 2026-12-25
 | 13 | `UseCard` | カードのインスタンス ID | | |
 | 14 | `UseDrink` | ドリンクの枠番号 | | |
 | 15 | `Skip` | | | |
+| 16 | `CardSelectPick`(未実装) | カードのインスタンス ID | | |
+| 17 | `CardSelectDecline`(未実装) | | | |
 
 - **カードはインスタンス ID で指す**。手札の位置では指さない(表示の並びに左右されない)。インスタンス ID はセッションの中だけの連番の `int`(初期デッキは [idol-support.md](../systems/idol-support.md) 1.3 の並びで 1 から、以降は入手順)。セッションの外には出ないので ULID にしない([repository-layout.md](repository-layout.md) 10.1 の「サーバーが発行する ID」には当たらない、という整理)
 - **要求には次の操作番号を入れる**。サーバーの番号と違えば拒否し、クライアントは `GetState` で取り直す。**番号の判定はサーバーの `Api` が行う**。`Uta.Shared.Domain` の `ProduceEngine.Apply` は要求の番号を見ず、受け付けたとき次の操作番号を 1 増やして記録を足す [決定。2026-11-01。実装済み]。同じターンにカードとドリンクを続けて使うと、ターン番号だけでは古い要求と新しい要求を区別できないため([api-design.md](api-design.md) 1章にも反映)
@@ -184,6 +187,135 @@ updated: 2026-12-25
 - **育成アイテムを持たせる**: 開始のとき、育成アイドルの固有育成アイテム(`Idol.UniqueItemId`)を並びに入れる。中間試験に合格して次の週へ進むとき、順位報酬のあとで、候補(`ProduceItem.Plan` が `Idol.Plan` と同じか `Plan.Free` で、`InExamPool` が真で、まだ持っていないもの。ID の昇順)から `Week` ストリーム(中間試験の週)で 1 つ引いて末尾に足す。候補が 0 なら引かない
 - **比べる項目**: `ProduceStateComparer.Describe` に、ドリンクの並び・4 つ目・育成アイテムの並びを入れる
 
+### 5.2 育成pt・相談・おでかけの処理 [2026-12-26 に設計。未実装]
+
+ルールは [produce.md](../systems/produce.md) 3.8〜3.10・10.2。マスタは [produce-tables.md](master/produce-tables.md) 2.1。
+
+**局面と選べるもの**: `ProducePhase` に `Consult` = 8・`CardSelect` = 9、`WeekChoiceKind` に `Outing` = 5・`Consult` = 6 を足す。どちらの行動もいつも選べる(おでかけには、必ず選べる選択肢がある。相談は、入るだけなら育成pt が要らない)。
+
+**状態**(`ProduceState`)
+
+| 名前 | 中身 | 値がある間 |
+|---|---|---|
+| `ProducePt` | 育成pt | いつも |
+| `OutingEventId` | その週のイベント。無ければ 0 | おでかけがある週の、週の選択から週の終わりまで |
+| `OutingOptionIndex` | 選んだ選択肢の番号。無ければ -1 | 局面 `CardSelect` |
+| `ConsultCards` / `ConsultDrinks` | 品のカード ID・ドリンク ID の並び(それぞれ 0〜4 個) | 相談がある週の、週の選択から週の終わりまで |
+| `ConsultDiscountIndex` | 割引の品の番号。無ければ -1 | 同上 |
+| `ConsultSoldIndexes` | 交換した品の番号の並び(交換した順) | 同上 |
+| `InConsult` | 相談の途中か。相談に入ると真、「相談を終える」で偽 | いつも |
+| `ConsultEnhanced` / `ConsultRemoved` | この相談で強化・削除を使ったか | 相談の途中 |
+| `ConsultEnhanceCount` / `ConsultRemoveCount` | プロデュースの中で、相談の強化・削除を使った回数 | いつも |
+
+- 品の番号は、カードを 0 から、ドリンクをその続きから数える(カードが 3 種なら、ドリンクは 3 から)
+- `ExamBackup` は変えない。育成pt と上の値は、試験の間に変わらないため(育成アイテムと同じ)
+
+**週の開始**(`BeginWeek`): 授業 → おでかけ → 相談の順に、その週に出る行動の分だけ引く(4章)。おでかけのグループは、週番号が `MidExam` の週より小さければ `BeforeMidExam`、大きければ `AfterMidExam`。相談のカードの候補は `OfferPool.GetCandidates` と同じで、`OfferPool.Draw` に枠の数を引数で渡せるようにして 4 を渡す。
+
+**行動の後の処理を 1 つにする**: 10.2 の 3〜8 を `FinishAction(state, trigger, givesTroubleCard, givesOffer)` に置き、すべての行動の終わりがこれを呼ぶ。
+
+1. `givesTroubleCard` なら不調カードをデッキに足す(5.4)
+2. `trigger` のサポートアビリティ(5.3。無い行動は `SupportTrigger.Nothing`)
+3. 行動の後のサポートイベント(5.3)
+4. `givesOffer` なら、スキルカードの選択肢を引く(`DrawOffer`)
+5. 次の局面を決める(`ProceedAfterRewards`)
+
+| 行動 | `FinishAction` の前にすること | `trigger` | `givesOffer` |
+|---|---|---|---|
+| 支給 | 育成pt を引いて足す → ドリンク | `Supply` | 真 |
+| 授業 | 体力を払う → パラメータ | `ClassEnd` | 選択肢の `GivesCard` |
+| 休む | 回復 | `Rest` | 偽 |
+| おでかけ | 下の「おでかけ」 | `OutingEnd` | 追加の効果が `CardOffer` |
+| 相談 | 「相談を終える」 | `Nothing` | 偽 |
+| レッスン | [produce.md](../systems/produce.md) 4.3 の 1〜6。育成pt は、クリア報酬のドリンクの前 | `Nothing` | クリアしたとき |
+
+- サポートカードの発動を作るまでは、2 と 3 は何もしない。`SupportTrigger` の引数も、そのときに足す
+- 選択肢を引くのは、今のコードではドリンクの直後。`FinishAction` に移しても、ストリーム(`Offer`)が別なので結果は変わらない
+
+**次の局面**(`ProceedAfterRewards`): 4 つ目のドリンクがあれば `DrinkOrganize`。無くて `InConsult` が真なら `Consult`。どちらでもなければ、今までどおり `CardOffer` か週の終わり。
+
+**おでかけ**: 選択肢が選べるのは、`PtCost` ≤ 育成pt で、追加の効果が強化・削除・チェンジなら対象のカードが 1 枚以上あるとき。
+
+1. `PtCost` を払う → `floor(最大体力 × HpRecoverPercent / 100)` を回復する
+2. `Drink` はドリンクを 1 つ得る。`CardOffer` は `givesOffer` を真にする
+3. `EnhanceCard`・`RemoveCard`・`ChangeCard` は、`OutingOptionIndex` に番号を入れて、局面 `CardSelect` で止まる。「選ぶ」「選ばない」の後に `FinishAction` を呼ぶ
+
+**対象のカード**(`ProduceEngine` の公開の関数。サーバーが DTO を作るのにも使う)
+
+| 関数 | 対象 |
+|---|---|
+| `GetEnhanceableCards(state)` | 強化版があり、強化していないカード |
+| `GetRemovableCards(state)` | 固有スキルカードの 1 枚を除くすべて |
+| `GetChangeableCards(state)` | 固有スキルカードの 1 枚と不調カードを除き、後のカードの候補が 1 枚以上あるもの |
+
+- どれもインスタンス ID の昇順で返す
+- 固有スキルカードの 1 枚は、カード ID が `Idol.UniqueCardId` のうち、インスタンス ID が最も小さいもの。開始時のカードの ID は、後から手に入れたカードより必ず小さい
+- 強化は、同じインスタンス ID のまま強化済みにする。チェンジは、元のカードをデッキから除き、後のカードを新しいインスタンス ID で最後に足す。強化済みかどうかは引き継ぐ
+- 後のカードの候補は、`OfferPool.GetCandidates` のうち、元のカードとレアが同じで、カード ID が違うもの。ID の昇順に並べ、`Week` ストリームで 1 回引く
+
+**相談**
+
+- 値段は `ConsultSetting` の値。割引の品は `floor(値段 × (100 − DiscountPercent) / 100)`。強化・削除の費用は `EnhancePt`(`RemovePt`)`+ CostStepPt × 使った回数`
+- `ProduceEngine.GetConsultItems(state)` が、品ごとの番号・種類・ID・値段・割引か・交換済みか・選べるかを返す。`GetConsultEnhanceCost(state)`・`GetConsultRemoveCost(state)` が費用を返す
+
+| 操作 | 拒否(`InvalidArgument`) | 受けたとき |
+|---|---|---|
+| `ConsultExchange` | 番号が範囲の外、交換済み、育成pt が足りない | 払う → カードはデッキへ(`Unique` のカードも、品の中に同じものは無いので二重に入らない)。ドリンクは得る。4 つ目なら `DrinkOrganize` |
+| `ConsultEnhance` | この相談で使った、育成pt が足りない、対象でないカード | 払う → 強化 → 回数を 1 足す |
+| `ConsultRemove` | 同上 | 払う → 削除 → 回数を 1 足す |
+| `ConsultFinish` | なし | `InConsult` を偽にして `FinishAction` |
+
+- 相談の操作は局面 `Consult`、`CardSelectPick`・`CardSelectDecline` は局面 `CardSelect` だけで受ける。ほかは `UnexpectedPhase`
+- `CardSelectPick` は、対象でないカードなら `InvalidArgument`
+- おでかけを選ぶコマンドは `ProduceCommand.ChooseOuting(slotIndex, optionIndex)`(引数の形は授業と同じ)。相談は `ChooseOther`
+
+### 5.3 サポートカードの発動と信頼度の処理 [2026-12-26 に設計。未実装]
+
+ルールは [idol-support.md](../systems/idol-support.md) 2.3.1・2.4・2.5 と [produce.md](../systems/produce.md) 6.2。マスタは [idol-support-tables.md](master/idol-support-tables.md) 2章と [produce-tables.md](master/produce-tables.md) 2.2。
+
+**サポートアビリティ**
+
+- 効くのは、`UnlockLevel` ≤ 開始時のレベルの行だけ。値は枠 1 と同じ `ProduceFormulas.AbilityValue`
+- `InitialPt` は `Start` で育成pt に足す。`GainParam`・`RecoverHp` は `FireAbilities(state, trigger, lessonParam)` が、編成の順、`Order` の順に処理する。パラメータは `AddParam`、体力は `Heal` を通す
+- `LimitPerProduce` が 1 以上の行は、発動した回数を状態に持ち、上限に届いたら発動しない
+- 呼ぶ場所:
+
+| トリガー | 呼ぶ場所 |
+|---|---|
+| `LessonEnd` | `FinishLesson` の、パラメータの加算の直後。体力に `LessonResult` の体力を入れてから呼ぶ |
+| `ActiveCardGained` / `MentalCardGained` | カードを得た直後(選択肢・相談の交換・サポートイベント)。不調カード・チェンジ・初期デッキでは呼ばない |
+| `CardEnhanced` / `CardRemoved` | 相談・おでかけで、強化・削除した直後 |
+| `Consult` | 相談に入った直後 |
+| `Supply`・`Rest`・`ClassEnd`・`OutingEnd` | `FinishAction` の 2 |
+| `ExamEnd` | `ConcludeExam` の先頭(順位報酬・評価の前) |
+
+**サポートイベント**
+
+- 状態に、起きたイベント(サポートカード ID と `Order`)を、起きた順に持つ
+- 判定する週は `WeekKind.Action` だけ。`UnlockLevel` ≤ 開始時のレベルで、まだ起きていないものを、4章の順に判定する。率は `SupportSetting.EventRatePerTenThousand`
+- 行動の前のイベントは、選んだ行動の引数の検査がすべて通った後、行動の処理の前に行う。拒否する操作では、乱数を引かない
+- `Card` はデッキに足して、獲得のアビリティを呼ぶ。`Item` は育成アイテムに足す。`Param`・`RecoverHp`・`ProducePt` は、`floor(Value × (100 + 枠 6 の値) / 100)` を足す
+- `ProduceEngine.GetSupportEvents(state)` が、起きた順に、カード・`Order`・種類・量(枠 6 を掛けた後。上限で止まる前)・得たカードかアイテムの ID を返す。画面は、操作の前後の差で新しいものを見つける
+- 専用スキルカード(`SupportEvent.CardId` に出てくるカード)は、`OfferPool.GetCandidates` で候補から外す。相談の品とチェンジの後のカードも、同じ関数を通るので外れる
+
+**スキルカードサポート**: レッスン・試験を始めるときに、編成の順の `LessonSupport` を作って `LessonState` に渡す([lesson-domain-types.md](lesson-domain-types.md) 5.2)。率は `floor(段階の率 × (100 + 枠 3 の値) / 100)`。段階は、アシストが小、ほかは SSR が大、SR が中、R が小。
+
+**信頼度と再抽選**
+
+- `ProduceStartInput` に `TrustLevel`(1 以上)を足す。サーバーが累計から求めて渡す
+- 試験の最終スコアボーナスは `floor(スコアボーナス × (100 + TrustLevel の ScoreBonusPercent) / 100)`。`ExamTurnFactory.Create` に % を渡す
+- 状態に `RerollLeft` を持つ。開始時は `TrustLevel` の `RerollCount`。`OfferReroll` は、0 なら `InvalidArgument`。1 以上なら 1 減らし、`DrawOffer` をもう一度呼ぶ(`Offer` ストリームの続きから引く)。局面は `CardOffer` のまま
+- `ProduceCatalog` に `GetTrustLevel(int points)`(`RequiredPoints` ≤ `points` の最大の Lv)と `MaxTrustPoints`(最後の行の `RequiredPoints`)を足す
+
+### 5.4 不調カードで払う選択肢の処理 [2026-12-26 に設計。未実装]
+
+ルールは [produce.md](../systems/produce.md) 3.11。マスタは [produce-tables.md](master/produce-tables.md) 2.3。
+
+- `FinishAction` の 1 で、`ProduceCatalog.TroubleCardId` のカードを、新しいインスタンス ID でデッキに足す。獲得のアビリティは呼ばない
+- おでかけの「カードを選ぶ」では、選んでいる間はまだ不調カードが入っていないので、対象に出ない
+- `GetClassOptions` と、おでかけの選択肢の一覧は、`GivesTroubleCard` も返す。選べる条件は、ほかの選択肢と同じ式でよい(`HpCost`・`PtCost` が 0)
+- `GetRemovableCards` には不調カードが入る。`GetEnhanceableCards` には、強化版が無いので入らない
+
 ## 6. 保存する状態(途中再開)
 
 状態の1列に入れるもの。検索用の列(ユーザー、状態、週、ターン、開始時のアプリのバージョン、状態の形式のバージョン、楽観ロックのバージョン)は [api-design.md](api-design.md) 3.1 のとおり。
@@ -198,7 +330,7 @@ updated: 2026-12-25
 | レッスン中だけ | `LessonState` の全部の値([lesson-domain-types.md](lesson-domain-types.md) 3章。山札の**並び順**、得たパラメータ(試験ならスコア)、ステータスと印、上昇量増加、発動予約、持続効果と残り回数、付与の順番、育成アイテムの残り回数を含む)と、試験なら審査ターンの列 |
 | 記録 | 操作の記録(5章) |
 
-- 上の表は **MVP で持つもの**。MVP の後に足すもの(形式のバージョンを上げて足す。[api-design.md](api-design.md) 3.1): 局面の「相談中」「ドリンクの整理」、相談の残り回数と費用、育成pt、ドリンク(最大3)、育成アイテム(残り回数)、再抽選・除去の残り回数、除去したカード、回数制限のあるアビリティの使用回数。このうちドリンク・育成アイテム・局面「ドリンクの整理」の持ち方は 5.1・6.1 に決めた(2026-12-19。実装済み)
+- 上の表は **MVP で持つもの**。MVP の後に足すもの(形式のバージョンを上げて足す。[api-design.md](api-design.md) 3.1): ドリンク・育成アイテム・局面「ドリンクの整理」は 5.1・6.1(実装済み)。相談・おでかけ・育成pt、サポートカードの発動、後回しにした効果は 6.2(未実装)。除去の残り回数と除去したカードは、除去を作るときに決める
 - `Uta.Shared.Domain` が持つのは「開始時の入力」のうちプレイヤーLv と性能、「育成」「進行」「レッスン中だけ」の区分。「開始時の入力」のセッション ID・ユーザー ID(ULID)・マスターシードと「乱数」の区分は、サーバーが `Uta.Shared.Domain` の状態を包んで持つ([repository-layout.md](repository-layout.md) 6.1)
 - **乱数の受け渡し** [決定。2026-10-31]: `Uta.Shared.Domain` は乱数をポート `IRandomStreamSource`(`IRandom Get(RandomStreamKey key)`。`Uta.Shared.Domain.Rng` に置く)から受け取る。ドメインは週番号・挑戦回数からキーを作って求め、サーバーがポートを実装する(マスターシードと保存済みのストリームの状態から `RandomStreams.Create` で作り、要求の終わりに状態を保存する)。ドメインはシードを持たない([ADR 0008](../decisions/0008-shared-domain-and-onion.md))。テストと再生では、マスターシードを持つテスト用の実装を渡す
 
@@ -229,9 +361,24 @@ updated: 2026-12-25
 
 - 作成と復元: `ProduceSnapshot.From(ProduceState state, ProduceCatalog catalog)` と `ProduceSnapshot.ToState(ProduceCatalog catalog)`。`LessonSnapshot` にも同じ形の `From(LessonState, ProduceCatalog)` と `ToState(ProduceCatalog)` を置く(持続効果の往復を、`ProduceState` を作らずにテストするため)。`ProduceState` のコンストラクタと `internal` のセッターを使うので、同じアセンブリに置く
 - **持続効果の由来の見つけ方**: `LessonState` の `PersistentEffect` は由来を持たないが、`Effects` は、カードかドリンクの定義の `AddPersistent` 効果の `Children` と**同じ参照**である。`From` はカード ID の昇順に通常版 → 強化版の順で面を見て、次にドリンク ID の昇順にドリンクを見て、`Op` が `AddPersistent` で `ReferenceEquals(効果.Children, persistent.Effects)` になる最初の効果を選び、`(OriginKind, OriginId, Enhanced, EffectIndex)` にする。どれにも当たらなければ `InvalidOperationException`。`Lesson` の型は変えない。同じ `Children` を通常版と強化版が共有していても、どちらを選んでも復元後の動きは同じ
-- **発動予約(`ScheduledEffect`)は持たない**: `ScheduleEffect` はまだ処理されない(`EffectExecutor` が対応していない)ので、常に空。`From` は 1 件でもあれば `NotSupportedException`。処理を足すときに、スナップショットの形(由来の持ち方)を決める
+- **発動予約(`ScheduledEffect`)は、今は持たない**: `ScheduleEffect` はまだ処理されない(`EffectExecutor` が対応していない)ので、常に空。`From` は 1 件でもあれば `NotSupportedException`。処理を足すときの形は 6.2
 - 復元の検査: 配列の長さ・`null`・カード定義に無い位置など、復元できない値は `ArgumentException`(メッセージに項目名)。値の妥当性(体力が範囲内など)は、`ProduceState`・`LessonState` のコンストラクタの検査に任せる
 - 乱数(マスターシード・ストリームの状態)、状態の形式のバージョン、セッション ID、ユーザー ID はスナップショットに入れない(サーバーの保存の形が持つ。[server/produce-server.md](server/produce-server.md))
+
+### 6.2 スナップショットに足すもの [2026-12-26 に設計。未実装]
+
+プロパティは、それぞれの型の最後に足す。サーバーの Blob も、最後のキーに足す。`ProduceStateComparer.Describe` にも同じ項目を足す。
+
+| 作る機能 | 型 | 足すプロパティ |
+|---|---|---|
+| 相談・おでかけ(5.2) | `ProduceSnapshot` | `ProducePt`、`OutingEventId`、`OutingOptionIndex`、`ConsultCards`(`int[]`)、`ConsultDrinks`(`int[]`)、`ConsultDiscountIndex`、`ConsultSoldIndexes`(`int[]`)、`InConsult`、`ConsultEnhanced`、`ConsultRemoved`、`ConsultEnhanceCount`、`ConsultRemoveCount` |
+| サポートカードの発動(5.3) | `ProduceSnapshot` | `TrustLevel`、`RerollLeft`、`SupportEvents`(`SupportEventSnapshot[]`: `SupportCardId`・`Order`)、`AbilityUses`(`AbilityUseSnapshot[]`: `SupportCardId`・`Order`・`Count`。回数の制限がある行だけ) |
+| | `LessonSnapshot` | `Supports`(`LessonSupportSnapshot[]`: `SupportCardId`・`Param`・`RatePerTenThousand`)、`SupportedCardId`、`SupportedInstanceId` |
+| 後回しにした効果([lesson-domain-types.md](lesson-domain-types.md) 5.3) | `LessonSnapshot` | `RepeatNext`、`ExtraTurns`、`StatusPercents`(`StatusPercentSnapshot[]`: `Status`・`Percent`・`RemainingTurns`・`SkipNextDecrement`)、`Scheduled`(`ScheduledSnapshot[]`: `OriginKind`・`OriginId`・`Enhanced`・`EffectIndex`・`RemainingTurns`・`GrantOrder`) |
+| | `PersistentSnapshot` | `GrantTurn` |
+
+- 発動予約の由来は、持続効果と同じ見つけ方にする(`Op` が `ScheduleEffect` で、`Children` が同じ参照の最初の効果)。`Interval` は、由来の定義の `Value` から復元する
+- 6.1 の「発動予約は持たない」と、`From` の `NotSupportedException` は、このとき消す
 
 ## 7. 再現の確かめ方
 
@@ -258,7 +405,7 @@ public interface IProduceService : IService<IProduceService>
 }
 ```
 
-- MVP では宣言しない(作るときに足す): `GetRentalCandidatesAsync`、`ExecuteConsultActionAsync`。宣言するとサーバーで実装が要るため。RPC は後から足しても、ほかの RPC に影響しない(api-design.md 1章)
+- まだ宣言しない(作るときに足す): `GetRentalCandidatesAsync`、`ExecuteConsultActionAsync`・`SelectCardAsync`(5.2)。宣言するとサーバーで実装が要るため。RPC は後から足しても、ほかの RPC に影響しない(api-design.md 1章)
 
 Request のフィールド。操作の RPC はすべて、先頭に `OperationNumber` を持つ:
 
@@ -270,7 +417,8 @@ Request のフィールド。操作の RPC はすべて、先頭に `OperationNu
 |---|---|
 | `StartProduceRequest` | `IdolMasterId`(`int`)、`SupportCardUniqueIds`(`string[]`、所持ID 0〜5 個を枠の順に。[idol-support.md](../systems/idol-support.md) 2.1・2.2.1)、`RentalCandidateMasterId`(`int`。MVP は 0＝なし)、`ScenarioMasterId`(`int`。難易度はシナリオが持つ)。`OperationNumber` は持たない |
 | `ChooseWeekActionRequest` | `SlotIndex`(`int`)、`OptionIndex`(`int`。無いとき -1)、`Param`(`ParamKind`。レッスン以外は無視) |
-| `ExecuteConsultActionRequest`(MVP の後) | `Kind`(enum `ConsultActionKind`: `Exchange` / `Enhance` / `Remove` / `Finish`)、`ItemIndex`(`int`。`Exchange` のみ)、`CardInstanceId`(`int`。`Enhance` / `Remove` のみ) |
+| `SelectCardRequest`(未実装) | `CardInstanceId`(`int`。0 は「選ばない」。インスタンス ID は 1 から) |
+| `ExecuteConsultActionRequest`(未実装) | `Kind`(enum `ConsultActionKind`: `Exchange` / `Enhance` / `Remove` / `Finish`)、`ItemIndex`(`int`。`Exchange` のみ)、`CardInstanceId`(`int`。`Enhance` / `Remove` のみ) |
 | `ResolveCardOfferRequest` | `Kind`(enum `CardOfferActionKind`: `Pick` / `Reroll` / `Remove` / `Decline`)、`OfferIndex`(`int`。`Pick` / `Remove` のみ) |
 | `DiscardDrinkRequest` | `SlotIndex`(`int`) |
 | `DecideExamRetryRequest` | `Retry`(`bool`) |
@@ -304,7 +452,7 @@ Request のフィールド。操作の RPC はすべて、先頭に `OperationNu
 
 ## 未決事項
 
-- スキルカードサポートの判定のタイミング(4章では T4 の直後を仮置き)
+なし
 
 ## 実装メモ
 

@@ -1,7 +1,7 @@
 ---
 title: architecture/master（マスタ設計）の目次
 status: draft
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # architecture/master（マスタ設計）の目次
@@ -57,6 +57,8 @@ MVP で使うマスタのテーブルの一覧。**列と検証の正は「正�
 | `Drink` | `DrinkId` | Common | ドリンク |
 | `ProduceItem` | `ProduceItemId` | Common | 育成アイテム |
 
+設計だけで、まだ作っていないもの([produce-tables.md](produce-tables.md) 2章): `SupplySetting`・`ConsultSetting`・`OutingEvent`・`OutingOption`・`TrustLevel`(どれも Common)
+
 
 ### 3. 育成アイドル・サポートカード（9 テーブル）
 
@@ -73,6 +75,8 @@ MVP で使うマスタのテーブルの一覧。**列と検証の正は「正�
 | `SupportLevelCap` | `Rarity` + `LimitBreak` | Common | 上限解放の回数ごとの最大レベル |
 | `InitialSupportCard` | `Order` | Common | 初期付与のサポートカード |
 | `InitialSetting` | `Id`（1 行） | Common | 初期付与の通貨・ゴールド・強化pt |
+
+設計だけで、まだ作っていないもの([idol-support-tables.md](idol-support-tables.md) 2章): `SupportEvent`・`SupportSetting`(どちらも Common)
 
 ### 4. ガチャ（5 テーブル）
 

@@ -1,7 +1,7 @@
 ---
 title: プロデュースのマスタ
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # プロデュースのマスタ
@@ -32,7 +32,7 @@ updated: 2026-12-25
 - **`PlayerLevelExp` の範囲** [決定。2026-11-09。ユーザーが From/To の形を決め、両端を含むことと最大 Lv の行の書き方は Claude が決めた]: 行は Lv 1 から最大 Lv まで 1 行ずつ(初期値は 100 行)。Lv 1 の `FromExp` は 0。最大 Lv でない行は `FromExp` < `ToExp` で、`ToExp` = 次の行の `FromExp` − 1。最大 Lv の行(最後の行)は `FromExp` = `ToExp` で、この値が経験値の累計の上限([produce.md](../../systems/produce.md) 7章の「上限に達したら経験値は増やさない」)。初期値は Lv L の `FromExp` = `20 × L × (L − 1)`、L < 100 の `ToExp` = `20 × L × (L + 1) − 1`、Lv 100 は 198000 / 198000
 - 区分 [決定。2026-10-31]: `EvaluationRankReward` だけ ServerOnly(報酬の付与はサーバー専用。[api-design.md](../api-design.md) 4章)。ほかは Common。`ScenarioWeek`(NPC のスコア `RivalBaseScore` を含む)を Common にするのは、試験中の順位の表示と順位の判定を `Uta.Shared.Domain` で行うため(NPC のスコアはクライアントにも見える)
 - `LessonSetting`・`ExamRivalScore` は別のテーブルにせず `ScenarioWeek` の列にした [決定。2026-11-01。ユーザーの判断]。どちらも週と 1 対 1 で、別にすると参照の検証と「全列 0 の行」が増えるため
-- 行動の効果は、行動の種類ごとの専用の表(`ClassOption`)で持つ。支給は MVP では選択肢を引くだけなので表を持たない(育成pt を扱うときに `SupplySetting` を足す。[produce.md](../../systems/produce.md) 3.3)。カードの効果グループ([lesson-enums.md](../lesson-enums.md))は使わない。MVP の行動は 3 種類だけで、専用の列のほうが読みやすく検証もしやすいため
+- 行動の効果は、行動の種類ごとの専用の表(`ClassOption`)で持つ。支給の育成pt は `SupplySetting`、おでかけは `OutingEvent`・`OutingOption` に持つ(2章)。カードの効果グループ([lesson-enums.md](../lesson-enums.md))は使わない。MVP の行動は 3 種類だけで、専用の列のほうが読みやすく検証もしやすいため
 - **マスタにする値と定数にする値の基準** [決定。2026-11-01。ユーザーの判断]: 遊びの調整で変える値(ターン数・目標・NPC のスコア・報酬・確率・重み・必要経験値)はマスタにする。式の形を決める係数・割合(下の 2 つ)は `Uta.Shared.Domain` の定数にする。迷ったら、[produce.md](../../systems/produce.md) 8章で調整する値かどうかで決める
 - 休むの回復量(最大体力の 70%)はルールの値として `Uta.Shared.Domain` の定数に置く(行動ごとの差がない)
 - **休むを選べる最初の週はマスタ(`Scenario.RestStartWeek`)に置く** [決定。2026-12-12]。シナリオごとに違う値(上級だけ 6)で、`Difficulty` で分けるとシナリオを足したときにコードを変えることになるため。休むが選べるのは「`Action` の週で、週番号が `RestStartWeek` 以上で、体力が最大体力より少ない」とき(`ProduceEngine.GetWeekChoices`)。検証は `RestStartWeek` が 1 以上
@@ -49,6 +49,55 @@ updated: 2026-12-25
   - 表をまたぐ検査(サーバーのテスト `MasterDataInvariantTests`): 育成アイテムの効果のグループに `AddPersistent`・`ScheduleEffect` が無い。`Trigger` が `LessonStart` の育成アイテムの効果に `DrawCards`・`ReplaceHand`・`EnhanceHand`・`CreateCard` が無い。`Idol.UniqueItemId` が指す育成アイテムは `InExamPool` が偽で、`Plan` がその育成アイドルと同じ。効果についての 2 つは、`Uta.Shared.Domain` の読み込み時の検証([lesson-domain-types.md](../lesson-domain-types.md) 2.2)でもエラーになる
   - ドリンク・育成アイテムの効果に置けない `Op`(動かせない `Op`)は、マスタでは弾かず、`Uta.Shared.Domain` の読み込み時の検証で弾く(スキルカードと同じ)
 - 検証(`IValidatable`): 週番号が 1〜`WeekCount` で抜けがない、最後の週が `FinalExam`、試験の週の前の週が `Finishing`、`WeekActionSlot` は `Action` の週と `Finishing` の週(`Lesson` 1 行)にだけある、`Action` の週でレッスンの枠があるとき・仕上げの週はターン数と目標が 1 以上、試験の週はターン数・目標が 0 で `RivalBaseScore` が 1 以上、試験以外の週は `RivalBaseScore`・`ExamEarlyEndScore` が 0。**試験のターン数の正は `ExamPattern` の割り振りの合計**(`Uta.Shared.Domain` にターン数の定数は置かない)。合計が [produce.md](../../systems/produce.md) 5.1 の値(中間 9、最終・感性 12、最終・理論 11)と同じことを検証する(仕様とマスタのずれを見つけるため。仕様の値を変えたら、この検証も変える) [2026-11-01]
+
+## 2. 相談・おでかけ・信頼度・不調カードで足す表と列 [2026-12-26 に設計。未実装]
+
+値は仕様([produce.md](../../systems/produce.md) 3.8〜3.11・6.2)が正。どの enum も 0 は `Nothing`。
+
+### 2.1 相談・おでかけ
+
+足すテーブル(4 つとも Common。定義の置き場は `masterdata/Definitions/Produce/`):
+
+| テーブル | 主キー | 列 |
+|---|---|---|
+| `SupplySetting` | `ScenarioId` + `Week` | `MinPt`、`MaxPt`(支給の育成pt の範囲。両端を含む) |
+| `ConsultSetting` | `Id`(1 行だけ) | `CardPtN` / `CardPtR` / `CardPtSR` / `CardPtSSR`(50 / 80 / 150 / 200)、`DrinkPtFree` / `DrinkPtPlan`(50 / 80)、`DiscountPercent`(30。引く割合)、`EnhancePt` / `RemovePt`(1 回目の費用。100 / 100)、`CostStepPt`(使うたびに上がる量。25) |
+| `OutingEvent` | `OutingEventId` | `Name`(見出し。空でない。重複不可)、`Group`(enum `OutingGroup`: `BeforeMidExam` = 1 / `AfterMidExam` = 2)。O01 = 1 〜 O06 = 6 |
+| `OutingOption` | `OutingEventId` + `Order` | `PtCost`、`HpRecoverPercent`、`Effect`(enum `OutingEffect`: `Nothing` = 0(追加の効果なし) / `Drink` = 1 / `CardOffer` = 2 / `EnhanceCard` = 3 / `RemoveCard` = 4 / `ChangeCard` = 5) |
+
+既にある表に足す列(どれも最後の列):
+
+| テーブル | 列 | 値 |
+|---|---|---|
+| `Scenario` | `LessonClearPt`、`FinishingClearPt`(クリア報酬の育成pt) | どのシナリオも 30、50 |
+| `ExamRankReward` | `Pt`(育成pt) | `Mid` は 125 / 100 / 75、`Final` は 0 |
+
+`WeekActionSlot` は、相談・おでかけを出す週([produce.md](../../systems/produce.md) 3.8 の表)の行を、表に書いた順(支給 → おでかけ → 相談)で置き直す。
+
+検証:
+
+- `SupplySetting`(`IValidatable`): `Week` ≥ 1、0 ≤ `MinPt` ≤ `MaxPt`。`ScenarioId` は `[Exists]`
+- `ConsultSetting`(`IValidatable`): `DiscountPercent` は 0〜100。ほかは 0 以上
+- `OutingEvent`(`IValidatable`): `Name` が空でない、`Group` が `Nothing` でない。`Name` は `[Unique]`
+- `OutingOption`(`IValidatable`): `Order` ≥ 1、`PtCost` ≥ 0、`HpRecoverPercent` は 0〜100。`OutingEventId` は `[Exists]`
+- `Scenario`・`ExamRankReward`(`IValidatable`): 足した列が 0 以上
+- 表をまたぐ検査(`MasterDataInvariantTests`): `SupplySetting` の行は、`WeekActionSlot` に `Supply` がある週と 1 対 1。`ConsultSetting` は 1 行。`OutingGroup` の 2 つのグループに、イベントが 1 つ以上ある。イベントごとに、`PtCost` が 0 で `Effect` が `Nothing` の選択肢が 1 つある(必ず選べる選択肢)。`Outing` を出す週があるシナリオには、`MidExam` の週がある
+
+### 2.2 信頼度
+
+| テーブル | 主キー | 区分 | 列 |
+|---|---|---|---|
+| `TrustLevel` | `Level` | Common | `RequiredPoints`(この Lv に届く累計)、`ScoreBonusPercent`(試験のスコアボーナス増加%)、`RerollCount`(再抽選の回数の合計) |
+
+- `EvaluationRankReward` の最後に `TrustPoints`(ランクごとに得るポイント)を足す
+- 検証: `TrustLevel` は `Level` が 1 から連続、Lv 1 の `RequiredPoints` が 0、`RequiredPoints` が単調増加(同じ値は不可)、`ScoreBonusPercent` と `RerollCount` が 0 以上で、下がらない。`TrustPoints` は 0 以上。行ごとの検査は `IValidatable`、並びの検査は `MasterDataInvariantTests`
+
+### 2.3 不調カードで払う選択肢
+
+- `ClassOption`・`OutingOption` の最後に `GivesTroubleCard`(`bool`)を足す。真なら、選ぶと不調カードが 1 枚デッキに入る
+- 行は、授業が 10 行(初級 2・3・8・10 週、中級 2・4・9・13 週、上級 10・15 週)、おでかけが 6 行(イベントごとに 1 行)。どれも `Order` は同じ組の最後。`HpCost`・`PtCost` は 0
+- 不調カードの ID はマスタに持たず、`CardType.Trouble` のカードがちょうど 1 枚あることを `ProduceCatalog` の組み立てで確かめて使う
+- 検証: `GivesTroubleCard` が真の行は、`ClassOption` なら `HpCost` が 0、`OutingOption` なら `PtCost` が 0。2.1 の「必ず選べる選択肢」には、真の行を数えない
 
 ## 未決事項
 
