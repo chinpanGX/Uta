@@ -119,6 +119,32 @@ public class ProduceStateSerializerTests
     }
 
     [Fact]
+    public void Serializer_ConsultAndOuting_RoundTrip()
+    {
+        var catalog = TestProduceMaster.Create();
+        var engine = new ProduceEngine(catalog);
+        var streams = new SessionRandomStreams(1, []);
+        var state = engine.Start(new ProduceStartInput(ScenarioId, 1, 1, new SupportCardInput[0]), streams);
+        var snapshot = ProduceSnapshot.From(state, catalog);
+        snapshot.ProducePt = 200;
+        snapshot.OutingEventId = 3;
+        snapshot.OutingOptionIndex = 1;
+        snapshot.ConsultCards = [1, 2];
+        snapshot.ConsultDrinks = [1];
+        snapshot.ConsultDiscountIndex = 0;
+        snapshot.ConsultSoldIndexes = [2];
+        snapshot.InConsult = true;
+        snapshot.ConsultEnhanced = true;
+        snapshot.ConsultRemoved = true;
+        snapshot.ConsultEnhanceCount = 3;
+        snapshot.ConsultRemoveCount = 4;
+
+        var restored = ProduceStateSerializer.Deserialize(ProduceStateSerializer.Serialize(new ProduceSessionData(1, streams.Export(), snapshot))).Snapshot;
+
+        Assert.Equivalent(snapshot, restored, strict: true);
+    }
+
+    [Fact]
     public void Serializer_DrinksAndItems_RoundTrip()
     {
         var catalog = TestProduceMaster.Create();

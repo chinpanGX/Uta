@@ -386,4 +386,40 @@ public sealed class ProduceSnapshotBlob
 
     [Key(25)]
     public int[] ProduceItems { get; set; } = [];
+
+    [Key(26)]
+    public int ProducePt { get; set; }
+
+    [Key(27)]
+    public int OutingEventId { get; set; }
+
+    [Key(28)]
+    public int OutingOptionIndex { get; set; }
+
+    [Key(29)]
+    public int[] ConsultCards { get; set; } = [];
+
+    [Key(30)]
+    public int[] ConsultDrinks { get; set; } = [];
+
+    [Key(31)]
+    public int ConsultDiscountIndex { get; set; }
+
+    [Key(32)]
+    public int[] ConsultSoldIndexes { get; set; } = [];
+
+    [Key(33)]
+    public bool InConsult { get; set; }
+
+    [Key(34)]
+    public bool ConsultEnhanced { get; set; }
+
+    [Key(35)]
+    public bool ConsultRemoved { get; set; }
+
+    [Key(36)]
+    public int ConsultEnhanceCount { get; set; }
+
+    [Key(37)]
+    public int ConsultRemoveCount { get; set; }
 }

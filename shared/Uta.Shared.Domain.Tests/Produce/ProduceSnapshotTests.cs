@@ -267,6 +267,32 @@ namespace Uta.Shared.Domain.Tests.Produce
         }
 
         [Fact]
+        public void RoundTrip_ConsultAndOuting_SameState()
+        {
+            var snapshot = StartSnapshot();
+            snapshot.ProducePt = 200;
+            snapshot.OutingEventId = 3;
+            snapshot.OutingOptionIndex = 1;
+            snapshot.ConsultCards = new[] { 1, 2 };
+            snapshot.ConsultDrinks = new[] { 1 };
+            snapshot.ConsultDiscountIndex = 0;
+            snapshot.ConsultSoldIndexes = new[] { 2 };
+            snapshot.InConsult = true;
+            snapshot.ConsultEnhanced = true;
+            snapshot.ConsultRemoved = true;
+            snapshot.ConsultEnhanceCount = 3;
+            snapshot.ConsultRemoveCount = 4;
+
+            var state = snapshot.ToState(Catalog);
+
+            var lines = ProduceStateComparer.Describe(state);
+            Assert.Contains("producePt=200", lines);
+            Assert.Contains("outing=3,1", lines);
+            Assert.Contains("consult=1,2;1;0;2;111;3,4", lines);
+            AssertSameState(state, RoundTrip(state));
+        }
+
+        [Fact]
         public void ToState_ProduceParametersWrongLength_Throws()
         {
             var snapshot = StartSnapshot();

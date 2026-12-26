@@ -286,6 +286,18 @@ public static class ProduceStateSerializer
         Drinks = x.Drinks,
         PendingDrinkId = x.PendingDrinkId,
         ProduceItems = x.ProduceItems,
+        ProducePt = x.ProducePt,
+        OutingEventId = x.OutingEventId,
+        OutingOptionIndex = x.OutingOptionIndex,
+        ConsultCards = x.ConsultCards,
+        ConsultDrinks = x.ConsultDrinks,
+        ConsultDiscountIndex = x.ConsultDiscountIndex,
+        ConsultSoldIndexes = x.ConsultSoldIndexes,
+        InConsult = x.InConsult,
+        ConsultEnhanced = x.ConsultEnhanced,
+        ConsultRemoved = x.ConsultRemoved,
+        ConsultEnhanceCount = x.ConsultEnhanceCount,
+        ConsultRemoveCount = x.ConsultRemoveCount,
     };
 
     private static ProduceSnapshot FromBlob(ProduceSnapshotBlob x) => new()
@@ -316,5 +328,17 @@ public static class ProduceStateSerializer
         Drinks = x.Drinks,
         PendingDrinkId = x.PendingDrinkId,
         ProduceItems = x.ProduceItems,
+        ProducePt = x.ProducePt,
+        OutingEventId = x.OutingEventId,
+        OutingOptionIndex = x.OutingOptionIndex,
+        ConsultCards = x.ConsultCards,
+        ConsultDrinks = x.ConsultDrinks,
+        ConsultDiscountIndex = x.ConsultDiscountIndex,
+        ConsultSoldIndexes = x.ConsultSoldIndexes,
+        InConsult = x.InConsult,
+        ConsultEnhanced = x.ConsultEnhanced,
+        ConsultRemoved = x.ConsultRemoved,
+        ConsultEnhanceCount = x.ConsultEnhanceCount,
+        ConsultRemoveCount = x.ConsultRemoveCount,
     };
 }

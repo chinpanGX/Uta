@@ -52,6 +52,11 @@ namespace Uta.Shared.Domain.Produce
             lines.Add("drinks=" + Ids(state.Drinks));
             lines.Add("pendingDrink=" + Text(state.PendingDrinkId));
             lines.Add("produceItems=" + Ids(state.ProduceItems));
+            lines.Add("producePt=" + Text(state.ProducePt));
+            lines.Add("outing=" + Text(state.OutingEventId) + "," + Text(state.OutingOptionIndex));
+            lines.Add("consult=" + Ids(state.ConsultCards) + ";" + Ids(state.ConsultDrinks) + ";" + Text(state.ConsultDiscountIndex) + ";" + Ids(state.ConsultSoldIndexes)
+                + ";" + (state.InConsult ? "1" : "0") + (state.ConsultEnhanced ? "1" : "0") + (state.ConsultRemoved ? "1" : "0")
+                + ";" + Text(state.ConsultEnhanceCount) + "," + Text(state.ConsultRemoveCount));
 
             if (state.ExamBackup == null)
             {

@@ -5,10 +5,10 @@ namespace Uta.Server.Application.Produce;
 public static class ProduceVersions
 {
     /// <summary>state 列の形を変えたら上げる。</summary>
-    public const int StateVersion = 2;
+    public const int StateVersion = 3;
 
     /// <summary>Uta.Shared.Domain・マスタ・サーバーのルールを変えたコミットで上げる。</summary>
-    public const int RuleVersion = 5;
+    public const int RuleVersion = 6;
 
     /// <summary>Data == null（state_version が違う・state が読めない）も古いセッション扱い。</summary>
     public static bool IsCurrent(ProduceSessionRecord session, int appVersion) =>

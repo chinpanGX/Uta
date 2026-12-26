@@ -128,6 +128,9 @@ namespace Uta.Shared.Domain.Produce
         private readonly List<int> drinks = new List<int>();
         private readonly List<int> produceItems = new List<int>();
         private readonly List<OperationRecord> operations = new List<OperationRecord>();
+        private readonly List<int> consultCards = new List<int>();
+        private readonly List<int> consultDrinks = new List<int>();
+        private readonly List<int> consultSoldIndexes = new List<int>();
 
         internal ProduceState(
             ProduceStartInput input,
@@ -148,6 +151,8 @@ namespace Uta.Shared.Domain.Produce
             Week = 1;
             Attempt = 0;
             NextOperationNumber = 0;
+            OutingOptionIndex = -1;
+            ConsultDiscountIndex = -1;
         }
 
         public ProduceStartInput Input { get; }
@@ -209,6 +214,37 @@ namespace Uta.Shared.Domain.Produce
         public ProduceResult Result { get; internal set; }
 
         public IReadOnlyList<OperationRecord> Operations => operations;
+
+        /// <summary>育成pt</summary>
+        public int ProducePt { get; internal set; }
+
+        /// <summary>その週のおでかけのイベント。無ければ 0</summary>
+        public int OutingEventId { get; internal set; }
+
+        /// <summary>選んだおでかけの選択肢。無ければ -1</summary>
+        public int OutingOptionIndex { get; internal set; }
+
+        /// <summary>相談の品のカード ID</summary>
+        public IReadOnlyList<int> ConsultCards => consultCards;
+
+        /// <summary>相談の品のドリンク ID</summary>
+        public IReadOnlyList<int> ConsultDrinks => consultDrinks;
+
+        /// <summary>割引の品の番号。無ければ -1</summary>
+        public int ConsultDiscountIndex { get; internal set; }
+
+        /// <summary>交換した品の番号</summary>
+        public IReadOnlyList<int> ConsultSoldIndexes => consultSoldIndexes;
+
+        public bool InConsult { get; internal set; }
+        public bool ConsultEnhanced { get; internal set; }
+        public bool ConsultRemoved { get; internal set; }
+
+        /// <summary>相談で強化した回数（プロデュース中の累計）</summary>
+        public int ConsultEnhanceCount { get; internal set; }
+
+        /// <summary>相談で削除した回数（プロデュース中の累計）</summary>
+        public int ConsultRemoveCount { get; internal set; }
 
         internal void SetParam(ParamKind kind, int value)
         {
@@ -287,6 +323,49 @@ namespace Uta.Shared.Domain.Produce
         internal void AddOperation(OperationRecord record)
         {
             operations.Add(record);
+        }
+
+        /// <summary>品を入れ替える。交換した品の並びは空になる。</summary>
+        internal void SetConsultItems(IReadOnlyList<int> cardIds, IReadOnlyList<int> drinkIds, int discountIndex)
+        {
+            consultCards.Clear();
+            consultCards.AddRange(cardIds);
+            consultDrinks.Clear();
+            consultDrinks.AddRange(drinkIds);
+            consultSoldIndexes.Clear();
+            ConsultDiscountIndex = discountIndex;
+        }
+
+        internal void AddConsultSold(int itemIndex)
+        {
+            consultSoldIndexes.Add(itemIndex);
+        }
+
+        /// <summary>その週の相談とおでかけの状態を消す。回数の累計は残す。</summary>
+        internal void ClearWeekEvents()
+        {
+            OutingEventId = 0;
+            OutingOptionIndex = -1;
+            SetConsultItems(Array.Empty<int>(), Array.Empty<int>(), -1);
+            InConsult = false;
+            ConsultEnhanced = false;
+            ConsultRemoved = false;
+        }
+
+        internal void RemoveCard(int instanceId)
+        {
+            deck.RemoveAt(DeckIndexOf(instanceId));
+        }
+
+        internal void EnhanceCard(int instanceId)
+        {
+            var index = DeckIndexOf(instanceId);
+            deck[index] = new CardInstance(instanceId, deck[index].CardId, true);
+        }
+
+        private int DeckIndexOf(int instanceId)
+        {
+            return deck.FindIndex(x => x.InstanceId == instanceId);
         }
     }
 }
