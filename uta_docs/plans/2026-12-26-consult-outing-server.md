@@ -507,6 +507,6 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 | 5 | `3bd539f` | なし。client のテストの実行はまだ（タスク 6） |
 | 6（途中） | `711aa4e` | 手順 4（wiki）は済み。手順 1〜3（`unity recompile`・`.meta`・EditMode・PlayMode）は未検証 |
 
-次に行うのはタスク 6 の手順 1〜3。その後に、受け入れ（5.3）、コードレビュー、`status: done`、PR の本文の更新を行う。
+PR は #115（タスク 1 は #113 でマージ済み）。次に行うのはタスク 6 の手順 1〜3。その後に、受け入れ（5.3）、コードレビュー、`status: done`、PR の本文の更新を行う。
 
 手順 1 で止まった理由: Uta の Editor が動いているが、`unity recompile` が `PIPELINE_UNREACHABLE` になる。Editor のログは `Failed to start Pipeline Server: No available ports in range 7800-7849`。Editor のプロセスが、前に開いたポートを持ったまま残している。Editor の再起動が要る。
