@@ -17,7 +17,7 @@ spec: ../wiki/systems/produce.md, ../wiki/architecture/produce-domain.md, ../wik
 4. **`OfferPool.Draw` に、省略できる引数 `slotCount` を最後に足す。** 既にある呼び出しは変えない
 5. **DTO の組み立ては `ProduceStateResult` に持たせた表示用の値から行う。** エンジンの公開の関数を呼ぶのは `ProduceStateResultFactory` だけにする（今の形と同じ）
 6. **自動操作は、相談を選んだら何もせずに終える。** `ProduceBot`・`ProduceDriver` は、局面 `Consult` で「終える」、`CardSelect` で「選ばない」を送る。おでかけは、選べる選択肢のうち番号が最も大きいものを選ぶ（追加の効果を通すため）
-7. **2/2 が入るまで、クライアントは相談・おでかけを選べない。** 初級 7 週・中級 8 週・上級 4・9・12 週は支給の枠が無くなるので、体力が減っていなければ進めなくなる。続けて 2/2 を実装する
+7. **2/2 が入るまで、クライアントは相談・おでかけを選べない。** 初級 7 週・中級 8 週・上級 4・9・12 週は支給の枠が無くなるので、体力が減っていなければ進めなくなる。上級 4 週は休めない週なので、必ず進めなくなる。続けて 2/2 を実装する
 
 ## ユーザーの確認が要ること
 
@@ -94,18 +94,18 @@ uta_docs/wiki/architecture/api-design.md
 | 1 | 作成 | `masterdata/csv/` の `supplySetting.csv`・`consultSetting.csv`・`outingEvent.csv`・`outingOption.csv` | 3.1 |
 | 1 | 変更 | `masterdata/Definitions/Produce/Scenario.cs`・`ExamRankReward.cs`、`masterdata/csv/scenario.csv`・`examRankReward.csv` | 3.1 |
 | 1 | 変更 | `D/` の `ProduceEnums.cs`・`ProduceRows.cs`・`ProduceMasterRows.cs`・`ProduceDefinitions.cs`・`ProduceCatalog.cs` | 3.2 |
-| 1 | 変更 | `S/Infrastructure/MasterData/ProduceCatalogFactory.cs`、`DT/TestProduceMaster.cs`・`ProduceCatalogTests.cs`、`ST/MasterData/MasterDataTests.cs`・`MasterDataInvariantTests.cs`・`ProduceCatalogFactoryTests.cs` | 3.2・3.7・5.2 |
+| 1 | 変更 | `S/Infrastructure/MasterData/ProduceCatalogFactory.cs`、`DT/` の `TestProduceMaster.cs`・`ProduceCatalogTests.cs`・`ProduceAdvancedScenarioTests.cs`・`ProduceEngineExamTests.cs`・`ProduceEngineStartTests.cs`・`ProduceEngineDrinkTests.cs`（後ろの 4 つは `ScenarioRow` の引数だけ）、`ST/MasterData/MasterDataTests.cs`・`MasterDataInvariantTests.cs` | 3.2・3.7・5.2 |
 | 1 | 生成 | `S/Infrastructure/MasterData/Generated/**`・`masterdata.bytes`、`client/uta/Assets/Scripts/MasterData/Generated/**`、`client/uta/Assets/StreamingAssets/MasterData/masterdata.bytes` | `master-gen` が書く |
 | 2 | 変更 | `D/` の `ProduceState.cs`・`ProduceSnapshot.cs`・`ProduceStateComparer.cs`、`S/Infrastructure/Produce/ProduceStateBlobs.cs`・`ProduceStateSerializer.cs`、`S/Application/Produce/ProduceVersions.cs` | 3.3 |
 | 2 | 変更 | `DT/ProduceSnapshotTests.cs`、`ST/Infrastructure/ProduceStateSerializerTests.cs`、`ST/Integration/ProduceStartTests.cs` | 3.7・5.2 |
-| 3 | 変更 | `D/` の `ProduceEngine.cs`・`ProduceCommand.cs`・`OfferPool.cs`・`ProduceCatalog.cs` | 3.4 |
+| 3 | 変更 | `D/` の `ProduceEngine.cs`・`ProduceCommand.cs`・`ProduceRules.cs`・`OfferPool.cs`・`ProduceCatalog.cs` | 3.4 |
 | 3 | 作成 | `D/ProduceViews.cs`（表示用の値の型） | 3.4 |
 | 3 | 作成・変更 | `DT/ProduceEngineConsultTests.cs`・`ProduceEngineOutingTests.cs`（作成）、`ProduceBot.cs`・`ProduceCatalogTests.cs`・`ProduceEngineWeekTests.cs`・`ProduceEngineDrinkTests.cs`・`ProduceReplayTests.cs`・`ProduceSnapshotTests.cs`（変更） | 3.7・5.2 |
 | 4 | 作成 | `C/` の `ConsultActionKind.cs`・`ExecuteConsultActionRequest.cs`・`SelectCardRequest.cs`・`OutingDto.cs`・`OutingOptionDto.cs`・`ConsultDto.cs`・`ConsultItemDto.cs`・`CardSelectDto.cs` | 3.5 |
 | 4 | 変更 | `C/ProduceStateResponse.cs`・`IProduceService.cs`、`S/Api/ProduceService.cs`・`ProduceResponseMapper.cs`、`S/Application/Produce/` の `ProduceStateResult.cs`・`ProduceStateResultFactory.cs`・`ProduceCommandNormalizer.cs` | 3.5 |
 | 4 | 変更 | `ST/Api/ProduceResponseMapperTests.cs`・`Integration/Support/ProduceDriver.cs`、`client/uta/Assets/Tests/EditMode/ProduceMapperTests.cs`・`Fakes/TestProduce.cs`・`Fakes/FakeProduceService.cs` | 3.5・3.7 |
 | 5 | 変更・生成 | `masterdata/csv/weekActionSlot.csv` と生成物 | 3.6 |
-| 5 | 変更 | `D/ProduceCatalog.cs`、`DT/ProduceAdvancedScenarioTests.cs`・`ProduceIntermediateScenarioTests.cs`、`ST/MasterData/MasterDataTests.cs`・`MasterDataInvariantTests.cs`、`ST/Integration/ProduceOperationTests.cs`、`client/uta/Assets/Tests/EditMode/MasterDataLoaderTests.cs` | 3.6・3.7・5.2 |
+| 5 | 変更 | `D/ProduceCatalog.cs`、`DT/ProduceAdvancedScenarioTests.cs`・`ProduceIntermediateScenarioTests.cs`・`ProduceCatalogTests.cs`、`ST/MasterData/MasterDataTests.cs`・`MasterDataInvariantTests.cs`、`ST/Integration/ProduceOperationTests.cs`、`client/uta/Assets/Tests/EditMode/MasterDataLoaderTests.cs` | 3.6・3.7・5.2 |
 | 6 | 生成 | タスク 1〜4 で足した `shared/`・`client/` の `.cs` の `.meta` | Unity が作る |
 | 6 | 変更 | 0.4 の wiki | 3.8 |
 
@@ -124,7 +124,7 @@ uta_docs/wiki/architecture/api-design.md
 | `Scenario` に足す | `LessonClearPt`、`FinishingClearPt`（最後の列） |
 | `ExamRankReward` に足す | `Pt`（最後の列） |
 
-`OutingGroup`: `Nothing` 0・`BeforeMidExam` 1・`AfterMidExam` 2。`OutingEffect`: `Nothing` 0・`Drink` 1・`CardOffer` 2・`EnhanceCard` 3・`RemoveCard` 4・`ChangeCard` 5。
+2 つの enum は `ActionKind.cs` と同じ形で、どのメンバーにも `[InputName]` を付ける。`OutingGroup`: `Nothing` 0・`BeforeMidExam` 1・`AfterMidExam` 2。`OutingEffect`: `Nothing` 0・`Drink` 1・`CardOffer` 2・`EnhanceCard` 3・`RemoveCard` 4・`ChangeCard` 5。
 
 CSV は、既にあるものと同じ 4 行の見出し（表の名前、出典、型、列名）を付ける。出典は `uta_docs/wiki/systems/produce.md`。データの行:
 
@@ -294,9 +294,11 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 処理は [produce-domain.md](../wiki/architecture/produce-domain.md) 5.2 のとおり。今のコードから変えるところ:
 
+- **`Apply`** の局面の `switch` に、`Consult`・`CardSelect` の `case` を足す（今の `default` は `ApplyLesson`）
+- `ConsultItem.Selectable` は、`Sold` が偽で、`Price` ≤ `state.ProducePt`
 - **`GetWeekChoices`**: `ActionKind.Outing` → `WeekChoiceKind.Outing`、`ActionKind.Consult` → `WeekChoiceKind.Consult`。どちらも選べる
 - **`BeginWeek`** の `WeekKind.Action`: 授業の抽選の後に、次を行う。どれも `Week` ストリーム
-  1. `week.Actions` に `Outing` があれば、グループを決めてイベントを 1 回引く。中間試験の週は、`scenario.Weeks` の中の `Kind` が `MidExam` の週。`state.Week` がそれより小さければ `BeforeMidExam`、ほかは `AfterMidExam`（中間試験の週が無いシナリオも `AfterMidExam`）
+  1. `week.Actions` に `Outing` があれば、グループを決めてイベントを 1 回引く。中間試験の週は、`scenario.Weeks` の中の `Kind` が `MidExam` の週。`state.Week` がそれより小さければ `BeforeMidExam`、ほかは `AfterMidExam`（中間試験の週が無いシナリオは、`MasterDataInvariantTests` の検査により `Outing` を持たない。コードの上では `AfterMidExam` にする）
   2. `week.Actions` に `Consult` があれば、カードを引く（`OfferPool.GetCandidates` → `OfferPool.Draw(…, ConsultCardCount)`）→ ドリンクを最大 `ConsultDrinkCount` 回、残っている候補から `NextInt` で引いて外す → 品の数が 1 以上なら割引の番号を `NextInt(品の数)` で引く → `SetConsultItems`
 - **`GainDrink`** から、候補を作る部分を `List<int> GetDrinkCandidates(ProduceState state)` に分ける。相談でも使う
 - **`FinishAction(ProduceState state, bool givesOffer, IRandomStreamSource streams)`**（`private`）: `givesOffer` なら `DrawOffer` → `ProceedAfterRewards`。授業・支給・休む・レッスンの終わりが、`DrawOffer`・`ProceedAfterRewards`・`EndWeek` を直接呼ぶ代わりにこれを呼ぶ
@@ -324,7 +326,7 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 - `ProduceService.SelectCardAsync`: `CardInstanceId` が 0 なら `CardSelectDecline()`、ほかは `CardSelectPick`
 - `ProduceCommandNormalizer`: `WeekChoiceKind.Outing => ProduceCommand.ChooseOuting(slot, raw.Arg2)`
 - `ProduceStateResult` の最後に、`IReadOnlyList<OutingOption> OutingOptions`、`ConsultView? Consult`、`IReadOnlyList<int> SelectableCards`、`OutingEffect SelectEffect` を足す。同じファイルに `public sealed record ConsultView(IReadOnlyList<ConsultItem> Items, int EnhanceCost, int RemoveCost, IReadOnlyList<int> EnhanceableCards, IReadOnlyList<int> RemovableCards);` を置く。`ProduceStateResultFactory` が、局面が合うときだけエンジンの関数で埋める。`SelectEffect` は、`CardSelect` のとき、選んだ選択肢の `Effect`（ほかは `Nothing`）。進行中のセッションが無いとき（`State` が `null`）の組み立ても直す
-- `ProduceResponseMapper`: `Outing` は、`WeekSelect` で `OutingOptions` が 1 つ以上あるときだけ作る。`Consult`・`CardSelect` は、その局面のときだけ作る。無いときは `null!`。`State` が `null` の応答は `0, null!, null!, null!`
+- `ProduceResponseMapper`: `Outing` は、`WeekSelect` で `OutingOptions` が 1 つ以上あるときだけ作る。`Consult`・`CardSelect` は、その局面のときだけ作る。`EnhanceUsed`・`RemoveUsed` は `State` の `ConsultEnhanced`・`ConsultRemoved` から写す。無いときは `null!`。`State` が `null` の応答は `0, null!, null!, null!`
 - `FakeProduceService`・`TestProduce` は、新しい引数を既定値（0・`null`）で通す
 
 ### 3.6 週の枠
@@ -345,12 +347,12 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 | タスク | テスト | 変更 |
 |---|---|---|
-| 1 | `ScenarioRow`・`ExamRankRewardRow`・`ScenarioDefinition`・`WeekDefinition` を直に作っているテスト | 引数を足すだけ（期待値は変えない） |
+| 1 | `ScenarioRow`・`ExamRankRewardRow`・`ScenarioDefinition`・`WeekDefinition` を直に作っているテスト（2章のタスク 1 の 4 つ） | 引数を足すだけ（期待値は変えない） |
 | 2 | `ProduceStartTests.Start_InitialHoldings_ReturnsWeekSelect` | `state_version` 2 → 3、`rule_version` 5 → 6 |
 | 3 | `ProduceEngineWeekTests.Choose_UnsupportedKind_Rejected` の `ConsultFinish` の行 | `InvalidArgument` → `UnexpectedPhase`（週の選択では局面が違うため） |
 | 3 | `ProduceEngineDrinkTests.Supply_DrawsDrinkBeforeOffer` | 引いたストリームの並びの先頭に、育成pt の `Week` の 1 回を足す |
 | 3 | `ProduceEngineDrinkTests.Supply_NoCandidate_GainsNothingAndDrawsNothing` | 同じ。`Offer` の前に、育成pt の `Week` の 1 回を足す |
-| 3 | `ProduceCatalogTests.Create_OutingSlot_Throws` と、`AddOutingSlot` を使う 342 行のテスト | 「未対応」になる行動を、`Outing` から `(ActionKind)99` に替える |
+| 3 | `ProduceCatalogTests.Create_OutingSlot_Throws` と、`AddOutingSlot` を使う 342 行のテスト | 「未対応」になる行動を、`Outing` から `(ActionKind)99` に替える。名前も `Create_UnsupportedActionSlot_Throws`・`AddUnsupportedSlot` に変える |
 | 4 | `ProduceMapperTests`・`ProduceResponseMapperTests` | 引数を足すだけ |
 | 5 | `MasterDataTests`（191 行） | `WeekActionSlotTable.Count` 52 → 70 |
 | 5 | client の `MasterDataLoaderTests`（34 行） | 同じ |
@@ -361,7 +363,10 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 - `produce-tables.md` 2.1、`produce-domain.md` 5.2・6.2（相談・おでかけの行）・5章の `CardSelect`、`produce-server.md` 6.1（段 A）の「未実装」を外し、実装済みの日付を書く。`produce-server.md` の `Common`・バージョン・Contracts の enum の数を直す
 - `produce-domain.md` 8章の RPC の一覧と Response の表に、足したものを書く。「まだ宣言しない」から 2 つの RPC を外す
-- `api-design.md` の RPC の一覧から「未実装」を外す。`master/README.md` の索引の「設計だけ」から 4 つの表を外す
+- `produce-domain.md` 3章の「相談中は MVP の後」、6章の「6.2(未実装)」のうち相談・おでかけの分も直す
+- `produce-server.md` 5章の操作の RPC の一覧と、引数をそろえる処理の説明に、足したものを書く
+- `api-design.md`: 「MVP で作らない RPC」から 2 つの RPC を外す。`Common` の説明とエラーの表の「操作の 5 つ」を「操作の 7 つ」にし、「足したら」「未実装」の文を消す
+- `master/README.md`: 表の数、合計、索引の表に 4 つの表を足し、「設計だけ」から外す
 
 ## 4. タスク
 
@@ -449,6 +454,7 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 | タスク | テスト | 見ること |
 |---|---|---|
 | 1 | `ProduceCatalogTests` に 7 件 | 3.2 の検査の表の 1 行ごとに、崩した行でその文の例外が出る |
+| 1 | `MasterDataInvariantTests` に 3 件 | `ConsultSetting` が 1 行。2 つのグループのどちらにもイベントがある。必ず選べる選択肢が、イベントごとに 1 つ |
 | 1 | `ProduceCatalogTests.Create_ConsultAndOuting_MatchesSpec` | 値段（N 50・R 80・SR 150・SSR 200、ドリンク 50・80）、前半のイベントが 1〜3、後半が 4〜6、O03 の 50pt が回復 20% と `RemoveCard` |
 | 1 | `MasterDataTests` に 1 件 | 足した 4 表の行数（14・1・6・18） |
 | 1 | `MasterDataTests.EnumMirrors_MatchDomain` に追加 | `OutingGroup`・`OutingEffect` |
@@ -461,7 +467,19 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 | 3 | `ProduceSnapshotTests.RoundTrip_ConsultPhases_SameState` | 局面 `Consult`・`CardSelect` の途中で写して戻しても同じ |
 | 4 | `ProduceResponseMapperTests` に 4 件 | 3 つの項目が、その局面のときだけ入る。`WeekSelect` の間、相談の品を返さない |
 | 5 | `ProduceOperationTests` に 3 件 | RPC で、相談の交換と終わり、おでかけの「カードを選ぶ」と「選ばない」ができる。`Kind` が `Nothing` なら `PRODUCE_INVALID_ARGUMENT`。週の選択で相談の操作を送ると `PRODUCE_UNEXPECTED_PHASE` |
+| 5 | `ProduceCatalogTests` に 2 件 | 3.6 の 2 つの検査の例外が、崩した行で出る |
 | 5 | `MasterDataInvariantTests` に 2 件 | `SupplySetting` が支給の週と 1 対 1。`Outing` を出すシナリオに `MidExam` の週がある |
+
+`ProduceOperationTests` の 3 件は、保存した状態を書き換えて作る。初級（`ScenarioId` 2）で `StartAsync` → `produce_sessions.state` を `ProduceStateSerializer.Deserialize` で読む → `Snapshot` を書き換える → `Serialize` して `UPDATE` で書き戻す → RPC を呼ぶ。読み方は `ProducePlayTests.Replay_FromSavedOperations_MatchesSavedState` と同じ。書き換える値:
+
+| テスト | `Snapshot` の値 |
+|---|---|
+| カードを選ぶ・選ばない | `Week` 4、`ProducePt` 200、`OutingEventId` 3、`ClassOptionParams` は空。50pt の選択肢（`RemoveCard`）を選ぶ |
+| 相談の交換と終わり | `Week` 4、`ProducePt` 200、`ConsultCards` は `{ 1, 2 }`、`ConsultDrinks` は空、`ConsultDiscountIndex` は 0。`Order` 3 の枠で相談に入る |
+
+`Kind` が `Nothing` の 1 件は相談に入った後、局面が違う 1 件は `StartAsync` の直後に送る。
+
+自動操作は、相談より前の枠を選ぶので、局面 `Consult` を通らない。相談は上の個別のテストで確かめる。
 
 エンジンのテストのマスタは、`TestProduceMaster.LoadRows()` の `WeekActionSlots` のうち、使う週の行を 3.6 と同じ形に替えて作る（タスク 5 の後も、同じ値なので動く）。
 
@@ -471,7 +489,7 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 ## 6. 未決事項
 
-なし（「ユーザーの確認が要ること」を除く）
+計画で決め残したことは無い。仕様の [Uta案] の規則がユーザーの確認待ちなので、確認が済むまで `ready` にしない（索引）
 
 ## 7. 実装メモ
 

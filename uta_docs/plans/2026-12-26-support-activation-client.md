@@ -11,14 +11,14 @@ spec: ../wiki/architecture/screen-design.md, ../wiki/architecture/server/produce
 
 ## この計画で決めたこと
 
-1. **応答の写し → サポートイベントとアビリティの差 → レッスンの画面 → 再抽選と信頼度 → サポートカードの詳細、の順に作る。**
+1. **応答の写し → サポートイベントとアビリティの差 → レッスンの画面 → 再抽選と信頼度、の順に作る。**
 2. **サポートイベントの文は、新しい `SupportEventDtoFactory` が作り、`ProduceFlow` が出す。** 局面の画面を出す所が 1 か所だけなので、Presenter ごとに書かずに済む
 3. **`ProduceStateResult`・`ProduceLesson`・`ProduceEndResult` に足す引数は、最後に置いて省略できるようにする。**
-4. **サポートイベントのダイアログの 1 行目は「サポートイベント」にする。** PlayMode のテストが、文の始まりで見分けられるようにするため
+4. **サポートイベントのダイアログの 1 行目は「サポートイベント」にする。** 行がカード名で始まるので、何のダイアログかが 1 行目で分かるようにするため
 
 ## ユーザーの確認が要ること
 
-**既存のテストの期待値を、3.7 の表のとおりに書き換えてよいか。** 推奨: 書き換える。サポートカードの詳細から番号を外すと、画面の設計で決めたため。
+なし（既存のテストの期待値は変えない）
 
 ## 0. ゲート（自動マージの判定）
 
@@ -38,7 +38,6 @@ local: PlayMode のテスト（全件）
 client/uta/Assets/Scripts/Application/Produce/**
 client/uta/Assets/Scripts/Infrastructure/Produce/**
 client/uta/Assets/Scripts/Presentation/Produce/**
-client/uta/Assets/Scripts/Presentation/Owned/SupportDetailDtoFactory.cs
 client/uta/Assets/Scripts/Presentation/Common/DisplayText.cs
 client/uta/Assets/Scripts/Bootstrap/BootstrapEntry.cs
 client/uta/Assets/Scripts/Editor/Prefabs/Screens/Produce/CardOfferModalBuilder.cs
@@ -52,7 +51,7 @@ client/uta/Assets/Tests/PlayMode/**
 ```gate-stop
 - 仕様・ADR と食い違った、仕様に書いていない挙動を決める必要が出た
 - テストを消す・緩める・スキップする、許容値を緩めたくなった
-- 3.7 の「期待値の書き換え」の表に無い期待値を書き換える必要が出た
+- 既存のテストの期待値を書き換える必要が出た
 - 変更してよい範囲（0.2。この計画のファイルと 0.4 のページは含む）の外を変える必要が出た（server・shared・masterdata は範囲の外）
 - 受け入れ条件（0.1）が、直しても通らない
 ```
@@ -62,6 +61,8 @@ client/uta/Assets/Tests/PlayMode/**
 ```gate-wiki
 uta_docs/wiki/architecture/screen-design.md
 uta_docs/wiki/overview/game-spec.md
+uta_docs/wiki/overview/screen-wireframes.md
+uta_docs/wiki/glossary.md
 uta_docs/wiki/systems/idol-support.md
 uta_docs/wiki/systems/produce.md
 ```
@@ -71,7 +72,7 @@ uta_docs/wiki/systems/produce.md
 - 関係する ADR: [0009](../wiki/decisions/0009-client-stack.md)、[0022](../wiki/decisions/0022-client-external-concretes-in-infrastructure.md)
 - 1/2 と、相談・おでかけの [2/2](2026-12-26-consult-outing-client.md) が `main` に入っていること
 - 言語とファイルの決まりは [索引](2026-12-26-ingame-logic-index.md)。Prefab は手で直さない
-- 範囲外: 所持アイドルの一覧の信頼度、アビリティの名前を出す表示、不調カード
+- 範囲外: サポートカードの詳細（1/2 で済んでいる）、所持アイドルの一覧の信頼度、アビリティの名前を出す表示、不調カード
 
 ## 2. 触るファイル
 
@@ -83,12 +84,11 @@ uta_docs/wiki/systems/produce.md
 | 1 | 変更 | `A/` の `ProduceStateResult.cs`・`ProduceLesson.cs`・`ProduceEndResult.cs`・`IProduceUseCase.cs`、`I/` の `ProduceMapper.cs`・`ProduceUseCase.cs`、`T/Fakes/FakeProduceUseCase.cs`・`T/Fakes/TestProduce.cs`、`T/` の `ProduceMapperTests.cs`・`ProduceUseCaseTests.cs` | 3.1 |
 | 2 | 作成 | `P/SupportEventDtoFactory.cs`、`T/SupportEventDtoFactoryTests.cs` | 3.2 |
 | 2 | 変更 | `P/` の `ProduceFlow.cs`・`WeekPresenter.cs`・`ConsultPresenter.cs`・`ConsultCardSelectPresenter.cs`・`CardOfferPresenter.cs`、`DisplayText.cs`、`BootstrapEntry.cs`、`T/Fakes/FakeProduceFlow.cs`、`T/` の `ProduceFlowTests.cs`・`ProduceEntryTests.cs`・`ProduceMenuTests.cs`・`WeekPresenterTests.cs`・`ConsultPresenterTests.cs`・`ConsultCardSelectPresenterTests.cs`・`CardOfferPresenterTests.cs`・`DisplayTextTests.cs` | 3.2・3.3 |
-| 3 | 変更 | `P/LessonDtoFactory.cs`・`P/LessonPresenter.cs`、`T/LessonDtoFactoryTests.cs`・`T/LessonPresenterTests.cs` | 3.4 |
+| 3 | 変更 | `P/LessonDtoFactory.cs`・`P/LessonPresenter.cs`、`T/LessonDtoFactoryTests.cs`・`T/LessonPresenterTests.cs`・`T/Support/LessonTestData.cs` | 3.4 |
 | 4 | 変更 | `P/` の `ICardOfferView.cs`・`CardOfferViewDto.cs`・`CardOfferModal.cs`・`CardOfferDtoFactory.cs`・`CardOfferPresenter.cs`・`ProduceResultDtoFactory.cs`、`CardOfferModalBuilder.cs`、`T/` の `CardOfferDtoFactoryTests.cs`・`CardOfferPresenterTests.cs`・`ProduceResultDtoFactoryTests.cs`・`ProducePrefabTests.cs` | 3.5 |
 | 4 | 生成 | `CardOfferModal.prefab` | `BuildAll` が書く |
-| 5 | 変更 | `SupportDetailDtoFactory.cs`、`DisplayText.cs`、`T/SupportDetailDtoFactoryTests.cs`・`T/DisplayTextTests.cs` | 3.6・3.7 |
-| 6 | 作成 | `TP/CardOfferScreenTests.cs` | 5.2 |
-| 6 | 変更 | 0.4 の wiki | 3.8 |
+| 5 | 作成 | `TP/CardOfferScreenTests.cs` | 5.2 |
+| 5 | 変更 | 0.4 の wiki | 3.7 |
 
 ## 3. 型とシグネチャ
 
@@ -101,7 +101,8 @@ public sealed class ProduceSupportEvent { public ProduceSupportEvent(int support
 - `ProduceStateResult`: 最後に `IReadOnlyList<ProduceSupportEvent> supportEvents = null, int rerollLeft = 0`。`null` は空の並びにする
 - `ProduceLesson`: 最後に `int supportedCardMasterId = 0, int supportedInstanceId = 0`
 - `ProduceEndResult`: 最後に `int trustPoints = 0, int trustLevel = 0`
-- `ProduceMapper`: 6 つを写す
+- `ProduceMapper`: 6 つを写す。DTO の名前は [produce-server.md](../wiki/architecture/server/produce-server.md) 6.1 の段 B（`SupportCardMasterId` → `supportCardId`、`GainedMasterId` → `gainedId`）
+- `LessonTestData`: `Lesson(…)` の最後に、足した 2 つを省略できる引数で足す。`Db()` に `SupportCard` を 1 行足す（タスク 3）
 - `IProduceUseCase.RerollCardOfferAsync()`（`UniTask<ProduceStepResultKind>`）: `ResolveCardOfferAsync` に `CardOfferActionKind.Reroll`、添字 0 を渡す。書き方は `DeclineCardOfferAsync` と同じ。`FakeProduceUseCase` の記録は `RerollCardOffer`
 - `TestProduce.StateResult`・`StateResponse`: `supportEvents`・`rerollLeft` を、省略できる引数で最後に足す
 
@@ -143,12 +144,14 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 | `ConsultCardSelectPresenter.PickAsync` | `ChangeWithoutPt` |
 | `CardOfferPresenter.PickAsync`・`DeclineAsync` | `Change` |
 
+差には、レッスンや試験の 1 ターン目に育成アイテムで回復した体力も入る。分けて出さない（応答に発動の記録が無いため）。
+
 `CardOfferPresenter` の `RerollAsync`（3.5）と、`ConsultPresenter.FinishAsync` は出さない。
 
 ### 3.4 レッスンの画面
 
 - `LessonDtoFactory`: コンストラクターの最後に `Uta.MasterData.MemoryDatabase memoryDatabase` を足す
-- `public string SkillSupportText(ProduceStateResult state)`: `state.Lesson` が `null` か `SupportedCardMasterId` が 0 なら `""`。ほかは `<サポートカードの Name>: 「<スキルカードの Name>」を強化`。スキルカードは、`state.Deck` から `SupportedInstanceId` で引き、`CardTable` の `Name` を使う。デッキに無ければ `「カード？」`
+- `public string SkillSupportText(ProduceStateResult state)`: `state.Lesson` が `null` か `SupportedCardMasterId` が 0 なら `""`。ほかは `<サポートカードの Name>: 「<スキルカードの Name>」を強化`。スキルカードは、`state.Deck` から `SupportedInstanceId` で引き、`CardTable` の `Name` を使う。デッキに無ければ、名前を `カード？` にする。例: `はじめての応援: 「まっすぐ一声」を強化`
 - `StepResultText`: `after.Lesson.Turn != before.Lesson.Turn` のとき、`SkillSupportText(after)` が `""` でなければ、並びの最初（`action` より前）に入れる
 - `LessonPresenter.InitializeAsync` の `SetLastResult("")` を `SetLastResult(lessonDtoFactory.SkillSupportText(produceSessionState.Current))` に替える。`StepAsync` の、レッスンから試験に入った分岐（`LessonEndText` の後の `stillHere`）の `SetLastResult("")` も同じ。`Recovered` の分岐は変えない。`Current` が `null` のときは `""` を渡す
 
@@ -161,23 +164,21 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 - `CardOfferPresenter.RerollAsync()`: `dto` が `null` か `RerollEnabled` が偽なら何もしない → 確認 → `RerollCardOfferAsync()` → `HandleStepAsync`。二重押しと例外の扱いは `DeclineAsync` と同じ。局面が `CardOffer` のままなので、`ShowCurrentAsync` がモーダルを作り直す
 - `ProduceResultDtoFactory.Create`: 経験値の行の次に、`TrustLevel` が 1 以上なら `$"信頼度 +{TrustPoints}（Lv {TrustLevel}）"`
 
-### 3.6 サポートカードの詳細
+### 3.6 期待値の書き換え
 
-`DisplayText.Ability(SupportAbilityKind kind, ParamKind param, int value, SupportTrigger trigger = SupportTrigger.Nothing, ParamKind triggerParam = ParamKind.Nothing, int limitPerProduce = 0)`。足す 5 種の文と「（とき）」の文は、[screen-design.md](../wiki/architecture/screen-design.md) 7.6.1 の表のとおり。全角のかっこの「（とき）」は、その文言に置き換える（例: `歌唱レッスン終了時、歌唱 +3`）。
+無い。コンストラクターの引数を足すだけの変更（3.2・3.4・3.5）は、期待値の書き換えに数えない。
 
-`SupportDetailDtoFactory`: 行は `DisplayText.Ability(…)` だけにして、先頭の `Order` を外す。`UnlockLevel` が `card.Level` より大きければ、先頭に `（Lv N で解放）` を付ける。
+### 3.7 wiki
 
-### 3.7 期待値の書き換え
-
-| タスク | テスト | 変更 |
-|---|---|---|
-| 5 | `SupportDetailDtoFactoryTests` 38 行 | `"1 初期歌唱 +"` → `"初期歌唱 +"` |
-
-コンストラクターの引数を足すだけの変更（3.2・3.4・3.5）は、期待値の書き換えに数えない。
-
-### 3.8 wiki
-
-`screen-design.md` 7.6.1 の「サポートカードの発動」、`game-spec.md`「上級の次」の 3、`idol-support.md` 2.3.1〜2.5、`produce.md` 6.2 の「未実装」を外す。実装メモに、作ったものと計画へのリンクを足す。
+- `screen-design.md`
+  - 2章の表の「SUP-05（未実装）」「PRD-11（未実装）」「PRD-11（再抽選。未実装）」から「未実装」を外す
+  - 7.6.1 の見出しを「不調カードは未実装」に替える
+- `game-spec.md`「上級の次」の 3 に「実装済み（日付、計画へのリンク）。次は 4」を足す
+- `idol-support.md`: 冒頭と 2.3 の「次点」「MVP では作らない」、2.4・2.5 の見出しの「MVP では作らない」に「実装済み（日付）」を足す。要件の表の SUP-03〜05 を「次点(実装済み。日付)」にする
+- `produce.md`: 5.1 と 5.2 の「MVP では信頼度を作らない」「信頼度 0 固定」に「実装済み（日付）。6.2」を足す。要件の表の PRD-11 を「次点(実装済み。日付)」にする
+- `screen-wireframes.md`: サポートイベントの「MVP では出さない」、信頼度の「MVP で作らない」、サポートカードの詳細の行の番号 1〜6 を消す
+- `glossary.md`: 信頼度・サポートイベント・スキルカードサポートの「MVP では作らない」を消す
+- `systems/`・`overview/` を変えるので、この PR にはゲートが `needs-human` を付ける。マージはユーザーが行う
 
 ## 4. タスク
 
@@ -201,13 +202,9 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 
 参照: 3.5。
 
-### タスク 5: サポートカードの詳細
+### タスク 5: 通しの確認と wiki
 
-参照: 3.6・3.7。
-
-### タスク 6: 通しの確認と wiki
-
-参照: 3.8・5.2。進行役が行う。
+参照: 3.7・5.2。進行役が行う。
 
 ## 5. 動作検証
 
@@ -217,10 +214,12 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 
 | タスク | コマンド | 期待する結果 |
 |---|---|---|
-| 1〜5 | `unity recompile --format json`、EditMode の全件 | エラー 0、失敗 0 |
-| 4 | 上の 2 つと、`unity command eval 'return Uta.Client.Editor.Prefabs.PrefabBuildCommands.BuildAll();'` | `built <件数>` が返る。件数は前と同じ |
-| 6 | ローカルのサーバーを上げて、PlayMode の全件 | 失敗 0。`CardOfferScreenTests` が走っている |
-| 6 | `python -I .claude/skills/linting-wiki/lint_wiki.py`（リポジトリのルートで） | 終了コード 0 |
+| 1〜4 | `unity recompile --format json`、EditMode の全件 | エラー 0、失敗 0。そのタスクで足したテストが走っている |
+| 2・3 | 上の 2 つと、PlayMode の `Smoke` | 失敗 0 |
+| 2 | ローカルのサーバーを上げて、`ProduceShortestScenarioTests` | 失敗 0。`ProduceFlow` の登録の漏れは、EditMode の偽物では見つからないため |
+| 4 | 1 行目の 2 つと、PlayMode の `Smoke`、`unity command eval 'return Uta.Client.Editor.Prefabs.PrefabBuildCommands.BuildAll();'` | `built <件数>` が返る。件数は前と同じ |
+| 5 | ローカルのサーバーを上げて、PlayMode の全件 | 失敗 0。`CardOfferScreenTests` が走っている |
+| 5 | `python -I .claude/skills/linting-wiki/lint_wiki.py`（リポジトリのルートで） | 終了コード 0 |
 
 ### 5.2 足すテストケース
 
@@ -235,20 +234,21 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 | 3 | `LessonPresenterTests` に 2 件 | 画面を開いたときと、レッスンから試験に入ったときに出る |
 | 4 | `CardOfferDtoFactoryTests` に 2 件、`CardOfferPresenterTests` に 3 件 | 残り 0 で押せない。確認の後に送る。確認で「いいえ」。残り 0 で押しても送らない |
 | 4 | `ProduceResultDtoFactoryTests` に 1 件 | `信頼度 +40（Lv 3）` の行が、経験値の次に出る |
-| 4 | `ProducePrefabTests` の `CardOfferModal` の表に追加 | `Panel/RerollButton` |
-| 5 | `DisplayTextTests` に 5 件と、トリガーの `[TestCase]` 11 行 | 5 種の文、回数の制限、トリガーごとの文 |
-| 5 | `SupportDetailDtoFactoryTests` に 1 件 | 未解放の行の先頭に `（Lv 10 で解放）` が付く |
-| 6 | `CardOfferScreenTests`（PlayMode・`Smoke`）に 2 件 | `DrinkOrganizeScreenTests` と同じ形。局面 `CardOffer` で、残り 1 なら `RerollButton` が押せて、残り 0 なら押せない |
+| 4 | `ProducePrefabTests` の `CardOfferModal` の表に追加 | `Panel/RerollButton`。`CardOfferModal_FieldsPointToChildren` に `rerollButton` も足す |
+| 5 | `CardOfferScreenTests`（PlayMode・`Smoke`）に 2 件 | `DrinkOrganizeScreenTests` と同じ形。局面 `CardOffer` で、残り 1 なら `RerollButton` が押せて、残り 0 なら押せない |
 
 ### 5.3 受け入れ
 
 1. 0.1 を全部回す
 2. サポートイベントは確率で起きるので、サーバーにつないだ PlayMode では確かめない。確かめるのは、EditMode と 1/2 のテスト。PR に書く
-3. Editor で遊ぶ確かめは、ユーザーに頼むか、PR に「未検証」と書く
+3. Editor で遊ぶ確かめは、ユーザーに頼む。頼めなければ、PR に「未検証」と書く
+   1. ローカルのサーバーを起動し、Play を押す。所持一覧からサポートカードの詳細を開き、7〜8 行のアビリティが枠からあふれないことを見る
+   2. サポートカードを 5 枚編成して中級を始める。レッスンを何回か行い、「サポートイベント」のダイアログと、「直前の結果」の行の「…を強化」を見る。行の終わりが「…」で切れることは、今と同じく許す
+   3. 詳細のアビリティがあふれたら、`SupportDetailPageBuilder` は範囲の外なので、別の変更で直す
 
 ## 6. 未決事項
 
-なし（「ユーザーの確認が要ること」を除く）
+なし
 
 ## 7. 実装メモ
 

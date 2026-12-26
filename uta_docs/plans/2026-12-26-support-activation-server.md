@@ -2,7 +2,7 @@
 title: 実装計画: サポートカードの発動 1/2 ドメインとサーバー
 status: draft
 updated: 2026-12-26
-spec: ../wiki/systems/idol-support.md, ../wiki/systems/produce.md, ../wiki/architecture/produce-domain.md, ../wiki/architecture/lesson-domain-types.md, ../wiki/architecture/server/produce-server.md, ../wiki/architecture/master/idol-support-tables.md, ../wiki/architecture/master/produce-tables.md
+spec: ../wiki/systems/idol-support.md, ../wiki/systems/produce.md, ../wiki/systems/lesson-card.md, ../wiki/architecture/produce-domain.md, ../wiki/architecture/lesson-domain-types.md, ../wiki/architecture/server/produce-server.md, ../wiki/architecture/master/idol-support-tables.md, ../wiki/architecture/master/produce-tables.md, ../wiki/architecture/master/lesson-tables.md
 ---
 
 # 実装計画: サポートカードの発動 1/2 ドメインとサーバー
@@ -16,11 +16,12 @@ spec: ../wiki/systems/idol-support.md, ../wiki/systems/produce.md, ../wiki/archi
 3. **`ExamTurnFactory.Create` の `trustScorePercent` も、最後の省略できる引数（既定 0）にする。**
 4. **専用スキルカードのテストの定義は、`Uta.Shared.Domain.Testing` の新しいファイル `SupportEventCards.cs` に置く。** `LessonReplayScenario` は `Phase1〜4Cards` だけを読むので、IL2CPP の期待値は変わらない
 5. **専用スキルカードの名前は仮のもの。** X01「はじける合図」、X02「静かな約束」、X03「ゆるやかな支度」
-6. **カードの獲得のアビリティと、強化・削除のアビリティは、カードを足す・変える 3 つの関数の中で呼ぶ。** 呼び忘れを防ぐため
+6. **サポートカードの詳細の文言も、この計画で足す。** 詳細は `SupportAbility` の全行を並べるので、行だけを先に足すと `-` の行が並ぶ
+7. **カードの獲得のアビリティと、強化・削除のアビリティは、カードを足す・変える 3 つの関数の中で呼ぶ。** 呼び忘れを防ぐため
 
 ## ユーザーの確認が要ること
 
-**既存のテストの期待値を、3.9 の表のとおりに書き換えてよいか。** 推奨: 書き換える。変わるのは、マスタの行数、バージョン、足した引数だけ。
+**既存のテストの期待値を、3.9 の表のとおりに書き換えてよいか。** 推奨: 書き換える。変わるのは、マスタの行数、バージョン、足した引数と、詳細の行から外す番号だけ。
 
 ## 0. ゲート（自動マージの判定）
 
@@ -56,6 +57,11 @@ server/Uta.Server/Migrations/**
 server/Uta.Server.Tests/**
 client/uta/Assets/Scripts/MasterData/Generated/**
 client/uta/Assets/StreamingAssets/MasterData/masterdata.bytes
+client/uta/Assets/Scripts/Presentation/Common/DisplayText.cs
+client/uta/Assets/Scripts/Presentation/Owned/SupportDetailDtoFactory.cs
+client/uta/Assets/Tests/EditMode/DisplayTextTests.cs
+client/uta/Assets/Tests/EditMode/SupportDetailDtoFactoryTests.cs
+client/uta/Assets/Tests/EditMode/SupportDetailPresenterTests.cs
 client/uta/Assets/Tests/EditMode/ProduceMapperTests.cs
 client/uta/Assets/Tests/EditMode/MasterDataLoaderTests.cs
 client/uta/Assets/Tests/EditMode/CardCatalogFactoryTests.cs
@@ -83,6 +89,10 @@ uta_docs/wiki/architecture/master/README.md
 uta_docs/wiki/architecture/lesson-domain-types.md
 uta_docs/wiki/architecture/produce-domain.md
 uta_docs/wiki/architecture/server/produce-server.md
+uta_docs/wiki/architecture/server/server-foundation.md
+uta_docs/wiki/architecture/api-design.md
+uta_docs/wiki/architecture/lesson-phases.md
+uta_docs/wiki/architecture/screen-design.md
 ```
 
 ## 1. 目的と前提
@@ -90,7 +100,7 @@ uta_docs/wiki/architecture/server/produce-server.md
 - 関係する ADR: [0007](../wiki/decisions/0007-masterdata-with-addons.md)、[0008](../wiki/decisions/0008-shared-domain-and-onion.md)、[0012](../wiki/decisions/0012-migration-dbup.md)（マイグレーションは DbUp）
 - 相談・おでかけの [1/2](2026-12-26-consult-outing-server.md)・[2/2](2026-12-26-consult-outing-client.md) が `main` に入っていること
 - 言語とファイルの決まりは [索引](2026-12-26-ingame-logic-index.md)
-- 範囲外: 画面、特別レッスンに関係するアビリティ、不調カード、所持アイドルの一覧への信頼度の表示
+- 範囲外: 画面（サポートカードの詳細の文言を除く）、特別レッスンに関係するアビリティ、不調カード、所持アイドルの一覧への信頼度の表示
 
 ## 2. 触るファイル
 
@@ -100,15 +110,16 @@ uta_docs/wiki/architecture/server/produce-server.md
 |---|---|---|---|
 | 1 | 変更 | `masterdata/csv/` の `card.csv`・`cardFace.csv`・`cardCost.csv`・`effect.csv`・`condition.csv`・`produceItem.csv` と生成物 | 3.1 |
 | 1 | 作成 | `shared/Uta.Shared.Domain.Testing/Lesson/SupportEventCards.cs` | 3.1 |
-| 1 | 変更 | `shared/Uta.Shared.Domain.Testing/Lesson/TestCardCatalog.cs`、`ST/MasterData/` の `TestCardsMatchMasterTests.cs`・`MasterDataTests.cs`、`CT/MasterDataLoaderTests.cs`・`CardCatalogFactoryTests.cs` | 3.1・3.9 |
-| 2 | 作成 | `masterdata/Definitions/Support/` の `SupportTrigger.cs`・`SupportEventKind.cs`・`SupportEvent.cs`・`SupportSetting.cs`、`masterdata/Definitions/Produce/TrustLevel.cs`、`masterdata/csv/` の `supportEvent.csv`・`supportSetting.csv`・`trustLevel.csv` | 3.2 |
-| 2 | 変更 | `masterdata/Definitions/Support/` の `SupportAbility.cs`・`SupportAbilityKind.cs`、`masterdata/Definitions/Produce/EvaluationRankReward.cs`、`masterdata/csv/` の `supportAbility.csv`・`evaluationRankReward.csv` と生成物 | 3.2 |
-| 2 | 変更 | `D/` の `ProduceEnums.cs`・`ProduceRows.cs`・`ProduceMasterRows.cs`・`ProduceDefinitions.cs`・`ProduceCatalog.cs`・`OfferPool.cs`、`S/Infrastructure/MasterData/ProduceCatalogFactory.cs`、`DT/Produce/TestProduceMaster.cs` | 3.3 |
-| 2 | 変更 | `DT/Produce/ProduceCatalogTests.cs`・`OfferPoolTests.cs`、`ST/MasterData/` の `MasterDataTests.cs`・`MasterDataInvariantTests.cs`、`CT/MasterDataLoaderTests.cs` | 3.9・5.2 |
+| 1 | 変更 | `shared/Uta.Shared.Domain.Testing/Lesson/TestCardCatalog.cs`、`ST/MasterData/` の `TestCardsMatchMasterTests.cs`・`MasterDataTests.cs`・`CardCatalogFactoryTests.cs`・`ProduceCatalogFactoryTests.cs`、`DT/Produce/ProduceCatalogTests.cs`、`CT/MasterDataLoaderTests.cs`・`CardCatalogFactoryTests.cs` | 3.1・3.9 |
+| 1 | 作成 | `masterdata/Definitions/Support/` の `SupportTrigger.cs`・`SupportEventKind.cs`・`SupportEvent.cs`・`SupportSetting.cs`、`masterdata/Definitions/Produce/TrustLevel.cs`、`masterdata/csv/` の `supportEvent.csv`・`supportSetting.csv`・`trustLevel.csv` | 3.2 |
+| 1 | 変更 | `masterdata/Definitions/Support/` の `SupportAbility.cs`・`SupportAbilityKind.cs`、`masterdata/Definitions/Produce/EvaluationRankReward.cs`、`masterdata/csv/` の `supportAbility.csv`・`evaluationRankReward.csv` と生成物 | 3.2 |
+| 1 | 変更 | `D/` の `ProduceEnums.cs`・`ProduceRows.cs`・`ProduceMasterRows.cs`・`ProduceDefinitions.cs`・`ProduceCatalog.cs`・`OfferPool.cs`、`S/Infrastructure/MasterData/ProduceCatalogFactory.cs`、`DT/Produce/TestProduceMaster.cs` | 3.3 |
+| 1 | 変更 | `DT/Produce/OfferPoolTests.cs`、`ST/MasterData/` の `MasterDataTests.cs`・`MasterDataInvariantTests.cs`、`CT/MasterDataLoaderTests.cs` | 3.9・5.2 |
+| 2 | 変更 | `client/uta/Assets/Scripts/Presentation/Common/DisplayText.cs`・`Owned/SupportDetailDtoFactory.cs`、`CT/` の `DisplayTextTests.cs`・`SupportDetailDtoFactoryTests.cs`・`SupportDetailPresenterTests.cs` | 3.11 |
 | 3 | 変更 | `L/LessonState.cs`・`L/LessonStateComparer.cs`、`D/` の `ProduceInputs.cs`・`ProduceState.cs`・`ProduceSnapshot.cs`・`LessonSnapshot.cs`・`ProduceStateComparer.cs`、`S/Infrastructure/Produce/` の `ProduceStateBlobs.cs`・`ProduceStateSerializer.cs`、`S/Application/Produce/ProduceVersions.cs` | 3.4 |
 | 3 | 作成 | `L/LessonSupport.cs` | 3.4 |
 | 3 | 変更 | `DT/Produce/ProduceSnapshotTests.cs`・`DT/Lesson/LessonStateComparerTests.cs`、`ST/Infrastructure/ProduceStateSerializerTests.cs`、`ST/Integration/ProduceStartTests.cs` | 3.9・5.2 |
-| 4 | 変更 | `L/LessonEngine.cs`、`D/ProduceEngine.cs` | 3.5 |
+| 4 | 変更 | `L/LessonEngine.cs`、`D/ProduceEngine.cs`、`DT/Produce/ProduceEngineLessonTests.cs` | 3.5 |
 | 4 | 作成 | `DT/Lesson/LessonSupportTests.cs` | 5.2 |
 | 5 | 変更 | `D/ProduceEngine.cs` | 3.6 |
 | 5 | 作成 | `DT/Produce/ProduceEngineAbilityTests.cs` | 5.2 |
@@ -293,7 +304,7 @@ public bool IsSupportEventCard(int cardId);                // SupportEvent.CardI
 | `GainParam`・`RecoverHp` の `Trigger` が `Nothing`、ほかの `Trigger` が `Nothing` でない | `<name>: Trigger の有無が Kind と合わない` |
 | `TriggerParam` が `Nothing` でなく、`Trigger` が `LessonEnd` でない | `<name>: TriggerParam は LessonEnd だけに置ける` |
 | `UnlockLevel` < 1、`LimitPerProduce` < 0 | `<name>: UnlockLevel か LimitPerProduce が範囲外` |
-| `SupportEvent` の `SupportCardId`・`CardId`・`ProduceItemId` が無い | `SupportEvent <id>/<order>: <参照先> がない` |
+| `SupportEvent` の `SupportCardId`・`CardId`・`ProduceItemId` が無い | `SupportEvent <id>/<order>: <参照先> がない`。`<参照先>` は `SupportCard`・`Card`・`ProduceItem` |
 | `SupportEvent` の `Kind` と、値を持つ列が合わない | `SupportEvent <id>/<order>: Kind と列が合わない` |
 | `SupportSetting` が 1 行でない、率が 0〜10000 の外 | `SupportSetting: 1 行で、率は 0〜10000 でなければならない` |
 | `TrustLevel` が 1 から連続でない、Lv 1 の `RequiredPoints` が 0 でない、単調増加でない | `TrustLevel: Level か RequiredPoints の並びが不正` |
@@ -323,7 +334,7 @@ internal void AddAbilityUse(int supportCardId, int order);       // 無ければ
 ```
 
 - `ProduceSnapshot`・`LessonSnapshot`・Blob: [produce-domain.md](../wiki/architecture/produce-domain.md) 6.2 の「サポートカードの発動」の行を、表の順で最後に足す。`TrustLevel` の既定値は 1。写しの型 `SupportEventSnapshot`・`AbilityUseSnapshot`・`LessonSupportSnapshot` と、同じ形の Blob を作る
-- 復元の検査: 並びとその要素が `null` でない。サポートカードの ID は、その編成（`SupportCards`）にあること。違えば `ArgumentException`
+- 復元の検査: 並びとその要素が `null` でない。サポートカードの ID は、その編成（`SupportCards`）にあること（`SupportedCardId` の 0 は除く）。`LessonSnapshot` は編成を持たないので、`Supports` と `SupportedCardId` の検査も `ProduceSnapshot.ToState` に置く。違えば `ArgumentException`
 - `ProduceStateComparer.Describe`: 1/2（相談・おでかけ）で足した行の次に、`trustLevel=`・`rerollLeft=`・`supportEvents=<ID>/<Order>,…`・`abilityUses=<ID>/<Order>:<Count>,…` の 4 行
 - `ProduceVersions`: `StateVersion` 3 → 4、`RuleVersion` 6 → 7
 
@@ -359,7 +370,7 @@ private int GetAbilityTotal(ProduceState state, int supportIndex, SupportAbility
 ### 3.7 サポートイベント・信頼度・再抽選
 
 - `private void FireSupportEvents(ProduceState state, bool beforeAction, IRandomStreamSource streams)`: 週の `Kind` が `Action` でなければ何もしない。編成の順、`Order` の順に、解放済みで、まだ起きていない行を見る。`beforeAction` なら `Card`・`Item` だけ、偽ならほかだけ。1 行ごとに `Week` ストリームで `RandomOps.NextInt(random, 10000) < RatePerTenThousand` を判定する
-- 起きたら `AddSupportEvent` → 種類ごとの処理（[produce-domain.md](../wiki/architecture/produce-domain.md) 5.3）。`Param` は `ProduceFormulas.AddParam`、`RecoverHp` は `ProduceFormulas.Heal`、`Item` は `state.AddProduceItem`、`Card` は `GainCard`
+- 起きたら `AddSupportEvent` → 種類ごとの処理（[produce-domain.md](../wiki/architecture/produce-domain.md) 5.3）。`Param` で上げるのは、`SupportType` が歌唱・律動・表現ならそのパラメータ、アシストなら表現（`ProduceFormulas.AddParam`。パラメータボーナスは掛けない）、`RecoverHp` は `ProduceFormulas.Heal`、`Item` は `state.AddProduceItem`、`Card` は `GainCard`。`Param`・`RecoverHp`・`ProducePt` の量は `Value × (100 + GetAbilityTotal(state, i, SupportEventUp)) / 100`（整数の切り捨て）
 - 呼ぶ場所: `ApplyWeekSelect` の各行動で、拒否の検査がすべて終わった直後に `beforeAction: true`。`FinishAction` の、アビリティの直後に `beforeAction: false`
 - `ProduceViews.cs` に `public readonly struct SupportEventView { int SupportCardId; int Order; SupportEventKind Kind; int Value; int GainedId; }`。`public IReadOnlyList<SupportEventView> GetSupportEvents(ProduceState state)` が、起きた順に返す。`Value` は枠 6 を掛けた後の量（`Card`・`Item` は 0）
 - `ExamTurnFactory.Create(…, IRandom random, int trustScorePercent = 0)`: ターンのスコアボーナスを `value * (100 + trustScorePercent) / 100` にする。`StartExam` は `GetTrustLevelDefinition(state.Input.TrustLevel).ScoreBonusPercent` を渡す
@@ -393,28 +404,61 @@ ALTER TABLE produce_results ADD COLUMN trust_points int NOT NULL DEFAULT 0;
 | 1 | `MasterDataTests.Cards_HaveExpectedCounts`・`Cards_NamesAreDistinct`・`CardFaces_DescriptionIsNotBlank` | カード 36 → 39、面 72 → 78、コスト 72 → 78、効果 155 → 173、条件 22 → 24 |
 | 1 | `MasterDataTests.Effects_CountAndValueSumByOp` | `GainParam` 29・348 → 31・368、`AddShield` 29・125 → 34・152、`RecoverHp` 2・9 → 4・14、`AddStatus` 64・170 → 73・191 |
 | 1 | `MasterDataTests.CardCosts_SumByKind` | `Consume` 176 → 190 |
+| 1 | サーバーの `CardCatalogFactoryTests.Create_Mvp_Has36Cards`（13・15 行）、client の `CardCatalogFactoryTests`（45 行） | 枚数 36 → 39、最後の ID 215 → 303。サーバーのメソッドの名前は `Create_Master_Has39Cards` に変える |
+| 1 | `ProduceCatalogFactoryTests`（22 行） | `ProduceItemIds.Count` 10 → 12 |
+| 1 | `ProduceCatalogTests.Create_RealMaster_DrinksAndItems`（146 行） | 育成アイテムの ID の並びの最後に 401・402 を足す |
+| 1 | `ProduceCatalogTests.Create_RealMaster_IdolAndSupport`（68 行） | カード 9 の `Abilities.Count` 2 → 7 |
 | 1 | `MasterDataTests`（202 行） | `ProduceItemTable.Count` 10 → 12 |
 | 1 | `TestCardsMatchMasterTests.CardIds_MatchBetweenTestCardsAndMaster`、client の `CardCatalogFactoryTests`（43 行） | 36 → 39 |
 | 1 | client の `MasterDataLoaderTests`（27〜31・44・117 行） | 上と同じ件数 |
-| 2 | `MasterDataTests`（232 行）、client の `MasterDataLoaderTests`（49 行） | `SupportAbilityTable.Count` 16 → 66 |
+| 1 | `MasterDataTests`（232 行）、client の `MasterDataLoaderTests`（49 行） | `SupportAbilityTable.Count` 16 → 66 |
+| 2 | `SupportDetailDtoFactoryTests`（38 行） | `"1 初期歌唱 +"` → `"初期歌唱 +"` |
+| 2 | `SupportDetailPresenterTests`（142 行） | `"SetAbilities:1 初期歌唱 +"` → `"SetAbilities:初期歌唱 +"` |
 | 3 | `ProduceStartTests.Start_InitialHoldings_ReturnsWeekSelect` | `state_version` 3 → 4、`rule_version` 6 → 7 |
-| 2・8 | 行・DTO・`ProduceEndResult`・`ProduceResultRecord` を直に作っているテスト | 引数を足すだけ |
+| 1・8 | 行・DTO・`ProduceEndResult`・`ProduceResultRecord` を直に作っているテスト | 引数を足すだけ |
 
 ### 3.10 wiki
 
 0.4 のページの「未実装」を外し、実装済みの日付を書く。`idol-support-tables.md` 1章の「2.1 を作ったら」と書いた検証の文は、2.1 の検証に置き換える。`produce-server.md` 3章のバージョンとマイグレーションの番号を直す。
 
+- `api-design.md` の `player_idols`・`produce_results` の行の「PRD-11 を作るときに足す」を、足した列の説明に替える
+- `server-foundation.md` の「信頼度。…未実装」から「未実装」を外す
+- `lesson-phases.md` 7章の「信頼度は 0 固定」を、信頼度のボーナスを掛けた値を渡す、に直す
+- `screen-design.md` 7.6.1 の「サポートカードの詳細」に、実装済みの日付を書く
+
+### 3.11 サポートカードの詳細の文言
+
+`DisplayText.Ability(SupportAbilityKind kind, ParamKind param, int value, SupportTrigger trigger = SupportTrigger.Nothing, ParamKind triggerParam = ParamKind.Nothing, int limitPerProduce = 0)`。5 種の文は [screen-design.md](../wiki/architecture/screen-design.md) 7.6.1 の表のとおり。「（とき）」に入る文:
+
+| `SupportTrigger` | 文 |
+|---|---|
+| `LessonEnd` | レッスン終了時（`TriggerParam` があれば「歌唱レッスン終了時」の形） |
+| `ActiveCardGained` | アクティブ獲得時 |
+| `MentalCardGained` | メンタル獲得時 |
+| `CardEnhanced` | スキルカード強化時 |
+| `CardRemoved` | スキルカード削除時 |
+| `Consult` | 相談に入ったとき |
+| `Supply` | 支給を選んだとき |
+| `Rest` | 休んだとき |
+| `ClassEnd` | 授業の終了時 |
+| `OutingEnd` | おでかけの終了時 |
+| `ExamEnd` | 試験の終了時 |
+
+例: `歌唱レッスン終了時、歌唱 +3`、`試験の終了時、歌唱 +10（プロデュース中 2 回）`。
+
+`SupportDetailDtoFactory`: 行は `DisplayText.Ability(…)` だけにして、先頭の `Order` を外す。`UnlockLevel` が `card.Level` より大きければ、先頭に `（Lv N で解放）` を付ける。
+
 ## 4. タスク
 
-各タスクの終わりで、5.1 の 3 つのコマンドが通ること。
+各タスクの終わりで、5.1 のそのタスクのコマンドが通ること。
 
-### タスク 1: 専用のカードとアイテム
+### タスク 1: 専用のカード、マスタの表、カタログ
 
-参照: 3.1・3.9。`master-gen` を回す。境界の扱い: このタスクの終わりでは、専用スキルカードが選択肢の候補に出る。タスク 2 の `OfferPool` の変更で外れる。乱数で選ばれるカードが変わって落ちるテストは、タスク 2 の後で直っていることを見る。タスク 1 と 2 は同じ実装担当に続けて渡し、タスク 2 の後にコミットする。
+参照: 3.1・3.2・3.3・3.9。`master-gen` を回す。カードの行と、`OfferPool` で専用スキルカードを外す変更を分けると、途中で選択肢の候補が変わってテストが落ちる。そのため 1 つのタスクにする。
 
-### タスク 2: マスタの表とカタログ
+### タスク 2: サポートカードの詳細の文言
 
-参照: 3.2・3.3・3.9。`master-gen` を回す。
+参照: 3.11・3.9。進行役が、Editor を開いた環境で確かめる。
 
 ### タスク 3: 状態と保存の形
 
@@ -464,7 +508,7 @@ ALTER TABLE produce_results ADD COLUMN trust_points int NOT NULL DEFAULT 0;
 
 ### 5.1 タスクごとの確かめ方
 
-タスク 2〜8 は、どれも次の 3 つを回す（タスク 1 は 1 つ目だけ）。サーバーのテストは Docker が要る。
+タスク 1 と 3〜8 は、どれも次の 3 つを回す。サーバーのテストは Docker が要る。タスク 2 は、`unity recompile` がエラー 0、EditMode が失敗 0。タスク 1・8 で変える client のテストは、タスク 2・9 の EditMode で初めて確かめる。
 
 | コマンド | 期待する結果 |
 |---|---|
@@ -472,25 +516,27 @@ ALTER TABLE produce_results ADD COLUMN trust_points int NOT NULL DEFAULT 0;
 | `dotnet test --project shared/Uta.Shared.Domain.Tests` | 失敗 0。そのタスクで足したテストが走っている |
 | `dotnet test --project server/Uta.Server.Tests` | 失敗 0。そのタスクで足したテストが走っている |
 
-タスク 1・2 は、`powershell -NoProfile -File masterdata/gen.ps1 check` が終了コード 0 で終わることも見る。タスク 9 は、`unity recompile` がエラー 0、EditMode・PlayMode が失敗 0、Lint が終了コード 0。
+タスク 1 は、`powershell -NoProfile -File masterdata/gen.ps1 check` が終了コード 0 で終わることも見る。タスク 9 は、`unity recompile` がエラー 0、EditMode・PlayMode が失敗 0、Lint が終了コード 0。
 
 ### 5.2 足すテストケース
 
 | タスク | テスト | 見ること |
 |---|---|---|
 | 1 | `TestCardsMatchMasterTests`（既にある `Theory`） | 301〜303 がマスタと一致する |
-| 2 | `ProduceCatalogTests` に 10 件 | 3.3 の検査の表のうち、文が新しい 8 行を 1 件ずつ。`GetTrustLevel` の境（19 → 1、20 → 2、900 → 10、5000 → 10）。`MaxTrustPoints` が 900 |
-| 2 | `OfferPoolTests.GetCandidates_ExcludesSupportEventCards` | 301〜303 が候補に無い |
-| 2 | `MasterDataTests` に 2 件 | 足した 3 表の行数（22・1・10）。枠 2〜6 が、どのカードにも 5 行ずつある |
-| 2 | `MasterDataTests.EnumMirrors_MatchDomain` に追加 | `SupportTrigger`・`SupportEventKind` |
-| 2 | `MasterDataInvariantTests` に 5 件 | [idol-support-tables.md](../wiki/architecture/master/idol-support-tables.md) 2.2 の「表をまたぐ検査」と、`TrustLevel` の並び |
+| 1 | `ProduceCatalogTests` に 10 件 | 3.3 の検査の表のうち、文が新しい 8 行を 1 件ずつ。`GetTrustLevel` の境（19 → 1、20 → 2、900 → 10、5000 → 10）。`MaxTrustPoints` が 900 |
+| 1 | `OfferPoolTests.GetCandidates_ExcludesSupportEventCards` | 301〜303 が候補に無い |
+| 1 | `MasterDataTests` に 2 件 | 足した 3 表の行数（22・1・10）。枠 2〜6 が、どのカードにも 5 行ずつある |
+| 1 | `MasterDataTests.EnumMirrors_MatchDomain` に追加 | `SupportTrigger`・`SupportEventKind`・`SupportAbilityKind` |
+| 1 | `MasterDataInvariantTests` に 6 件 | [idol-support-tables.md](../wiki/architecture/master/idol-support-tables.md) 2.2 の「表をまたぐ検査」の 5 つと、`TrustLevel` の並び |
+| 2 | `DisplayTextTests` に 5 件と、トリガーの `[TestCase]` 11 行 | 5 種の文、回数の制限、3.11 の表の 1 行ごと |
+| 2 | `SupportDetailDtoFactoryTests` に 1 件 | 未解放の行の先頭に `（Lv 10 で解放）` が付く。マスタはこのテストの中で組む（`OwnedFixtures.CreateMaster` は変えない） |
 | 3 | `ProduceSnapshotTests` に 2 件、`ProduceStateSerializerTests` に 1 件 | 足した項目の往復。編成に無いサポートカードの ID で `ArgumentException` |
 | 3 | `LessonStateComparerTests` に 1 件 | サポートが 0 件なら、行が増えない |
 | 4 | `LessonSupportTests` に 8 件 | 決めた乱数（`ScriptedRandom`）で、発生・外れ・1 ターンに 1 回・タイプ違いは判定しない・アシストは全ターン・試験は審査のパラメータ・対象 0 枚・次のターンで ID が 0 に戻る |
 | 4 | `ProduceEngineLessonTests` に 1 件 | 枠 3 の上乗せ（カード 1 の Lv 2 で 11%: `500 × 111 / 100 = 555`。値は `AbilityValue` で求めて比べる） |
 | 5 | `ProduceEngineAbilityTests` に 14 件 | `InitialPt`、11 個のトリガーを 1 件ずつ、未解放は発動しない、`LimitPerProduce` 2 回で止まる |
 | 5 | `ProduceEngineAbilityTests.LessonEnd_RecoverHpBeforePerfectRecover` | アビリティの回復 → パーフェクトの回復の順で、最大体力で止まる |
-| 6 | `ProduceEngineSupportEventTests` に 9 件 | 率を 10000 にしたマスタで、5 種類の結果、行動の前と後の順、2 回目は起きない、未解放は起きない、レッスンの前に得たカードがその山札に入る、枠 6 の上乗せ。率 0 のマスタで、判定の回数ぶん `Week` を引く |
+| 6 | `ProduceEngineSupportEventTests` に 12 件 | 率を 10000 にしたマスタで、5 種類の結果を 1 件ずつ、アシストの `Param` が表現に入る、行動の前と後の順、2 回目は起きない、未解放は起きない、レッスンの前に得たカードがその山札に入る、枠 6 の上乗せ。率 0 のマスタで、判定の回数ぶん `Week` を引く |
 | 7 | `ExamTurnFactoryTests` に 1 件 | 50% で `floor(値 × 1.5)` |
 | 7 | `ProduceEngineWeekTests` に 2 件 | Lv 5 で 1 回だけ引き直せて、2 回目は `InvalidArgument`。引き直しても局面が `CardOffer` のまま |
 | 7 | `ProduceReplayTests.Replay_WithSupportsAndTrust_SameState` | サポート 5 枚・Lv 10 の自動操作を再生して同じ状態になる |

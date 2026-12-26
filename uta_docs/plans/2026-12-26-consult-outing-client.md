@@ -84,14 +84,14 @@ uta_docs/wiki/systems/produce.md
 |---|---|---|---|
 | 1 | 作成 | `A/` の `ProduceOuting.cs`・`ProduceOutingOption.cs`・`ProduceConsult.cs`・`ProduceConsultItem.cs`・`ProduceCardSelect.cs` | 3.1 |
 | 1 | 変更 | `A/` の `ProduceStateResult.cs`・`ProduceChange.cs`・`IProduceUseCase.cs`、`I/` の `ProduceMapper.cs`・`ProduceUseCase.cs`、`client/uta/Assets/Scripts/Presentation/Common/DisplayText.cs`、`P/LessonDtoFactory.cs` | 3.1・3.2 |
-| 1 | 変更 | `T/Fakes/FakeProduceUseCase.cs`・`T/Fakes/FakeProduceService.cs`・`T/Fakes/TestProduce.cs`、`T/` の `ProduceMapperTests.cs`・`ProduceUseCaseTests.cs`・`ProduceChangeTests.cs`・`DisplayTextCardTests.cs` | 5.2 |
+| 1 | 変更 | `T/Fakes/FakeProduceUseCase.cs`・`T/Fakes/FakeProduceService.cs`・`T/Fakes/TestProduce.cs`、`T/` の `ProduceMapperTests.cs`・`ProduceUseCaseTests.cs`・`ProduceChangeTests.cs`・`DisplayTextCardTests.cs`・`DisplayTextTests.cs`・`LessonDtoFactoryTests.cs`・`Support/LessonTestData.cs` | 5.2 |
 | 2 | 作成 | `P/OutingDtoFactory.cs`・`P/OutingPresenter.cs`、`T/OutingDtoFactoryTests.cs`・`T/OutingPresenterTests.cs` | 3.3 |
 | 2 | 変更 | `P/` の `WeekDtoFactory.cs`・`WeekPresenter.cs`・`SupplyPresenter.cs`・`ExamResultPresenter.cs`、`E/WeekPageBuilder.cs`、`BootstrapEntry.cs`、対応する `T/` のテスト、`TP/ProduceDrinkTests.cs` | 3.2・3.3・3.7 |
 | 3 | 作成 | `P/` の `CardSelectModal.cs`・`ICardSelectView.cs`・`CardSelectViewDto.cs`・`CardSelectRowViewDto.cs`・`CardSelectDtoFactory.cs`・`CardSelectPresenter.cs`、`E/CardSelectModalBuilder.cs`、`T/CardSelectDtoFactoryTests.cs`・`T/CardSelectPresenterTests.cs` | 3.4 |
 | 3 | 変更 | `P/ProduceFlow.cs`、`BootstrapEntry.cs`、`T/ProduceFlowTests.cs`・`T/ProducePrefabTests.cs` | 3.4・3.6 |
 | 4 | 作成 | `P/` の `ConsultPage.cs`・`IConsultView.cs`・`ConsultViewDto.cs`・`ConsultItemRowViewDto.cs`・`ConsultDtoFactory.cs`・`ConsultPresenter.cs`・`ConsultCardSelectArgs.cs`・`ConsultCardSelectPresenter.cs`、`E/ConsultPageBuilder.cs`、`T/ConsultDtoFactoryTests.cs`・`T/ConsultPresenterTests.cs`・`T/ConsultCardSelectPresenterTests.cs` | 3.5 |
 | 4 | 変更 | `P/ProduceFlow.cs`・`P/WeekPresenter.cs`、`BootstrapEntry.cs`、`T/ProduceFlowTests.cs`・`T/WeekPresenterTests.cs`・`T/ProducePrefabTests.cs` | 3.5・3.6 |
-| 3・4 | 生成 | `client/uta/Assets/Prefabs/Screens/Produce/` の `CardSelectModal.prefab`・`ConsultPage.prefab`・`WeekPage.prefab`、`Screens.asset` | `BuildAll` が書く |
+| 2〜4 | 生成 | `client/uta/Assets/Prefabs/Screens/Produce/` の `CardSelectModal.prefab`・`ConsultPage.prefab`・`WeekPage.prefab`、`Screens.asset` | `BuildAll` が書く |
 | 5 | 作成 | `TP/ConsultScreenTests.cs`・`TP/ProduceConsultTests.cs` | 5.2 |
 | 5 | 変更 | 0.4 の wiki | 3.8 |
 
@@ -115,6 +115,8 @@ ProduceCardSelect(OutingEffect effect, IReadOnlyList<int> instanceIds)
 - `LessonDtoFactory.LessonEndText` の `new ProduceChange(…)` に `c.ProducePt` を足す
 - `ProduceMapper.ToStateResult`: 4 つを写す。DTO が `null` なら `null`
 - `TestProduce.StateResult`・`StateResponse`: 同じ 4 つを、省略できる引数で最後に足す
+- `LessonTestData.State`: 最後に `int producePt = 0` を足す
+- `FakeProduceService` の記録: `ExecuteConsultAction:<Kind>:<ItemIndex>:<CardInstanceId>`・`SelectCard:<CardInstanceId>`
 
 `IProduceUseCase` に足すもの（`ProduceUseCase` は `DiscardDrinkAsync` と同じ形で書く）:
 
@@ -195,7 +197,7 @@ public interface ICardSelectView
 `CardSelectPresenter`（`[AssetAddress(nameof(CardSelectModal))]`、`IPresenter`）は、`CardOfferPresenter` と同じ形で書く。
 
 - `PickAsync(int instanceId)`: 行に無い ID なら何もしない → `ConfirmText` で確認 → `SelectCardAsync(instanceId)` → `Succeeded` で `ResultText` が `""` でなければ `ShowInfoAsync` → `HandleStepAsync`
-- `CloseAsync()`: 「選ばずに進みます。払ったコストは戻りません。よろしいですか？」→ `DeclineCardSelectAsync()` → `ResultText(…, 0)` → `HandleStepAsync`
+- `CloseAsync()`: 「選ばずに進みます。払ったコストは戻りません。よろしいですか？」→ `DeclineCardSelectAsync()` → `Succeeded` で `ResultText(…, 0)` が `""` でなければ `ShowInfoAsync` → `HandleStepAsync`
 - 操作の前の状態は、送る前に `produceSessionState.Current` を変数に取る
 
 ### 3.5 相談
@@ -204,7 +206,7 @@ public interface ICardSelectView
 public sealed class ConsultItemRowViewDto { public ConsultItemRowViewDto(int index, string label, bool enabled, string confirmText); /* 同名のプロパティ */ }
 public sealed class ConsultViewDto
 {
-    public ConsultViewDto(string header, IReadOnlyList<ConsultItemRowViewDto> items, string enhanceLabel, bool enhanceEnabled, string removeLabel, bool removeEnabled);
+    public ConsultViewDto(string header, IReadOnlyList<ConsultItemRowViewDto> items, string enhanceLabel, bool enhanceEnabled, string removeLabel, bool removeEnabled);   // 同名のプロパティ
 }
 public interface IConsultView
 {
@@ -218,12 +220,12 @@ public interface IConsultView
 public sealed class ConsultCardSelectArgs { public ConsultCardSelectArgs(bool enhance); public bool Enhance { get; } }
 ```
 
-`ConsultDtoFactory(SkillCardRowDtoFactory skillCardRowDtoFactory, DrinkDtoFactory drinkDtoFactory)` の `ConsultViewDto Create(ProduceStateResult state)`:
+`ConsultDtoFactory(SkillCardRowDtoFactory skillCardRowDtoFactory, DrinkDtoFactory drinkDtoFactory, Uta.MasterData.MemoryDatabase memoryDatabase)` の `ConsultViewDto Create(ProduceStateResult state)`:
 
 - 見出し: `相談　育成pt N`
-- 品の行: `<Title>　N pt`。割引なら ` （30% 引き）`、交換済みなら `（交換済み）` を足す。両方なら `（30% 引き）（交換済み）` の順。カードは未強化の `Title`、ドリンクは `DrinkDtoFactory.Create` の `Title`。割引の % は `Uta.MasterData` の `ConsultSetting` から読む（コンストラクターの最後の引数に `MemoryDatabase` を足す）
+- 品の行: `<Title>　Npt`。割引なら ` （30% 引き）`、交換済みなら `（交換済み）` を足す。両方なら `（30% 引き）（交換済み）` の順。カードは未強化の `Title`、ドリンクは `DrinkDtoFactory.Create` の `Title`。割引の % は `Uta.MasterData` の `ConsultSetting` から読む
 - 品の `confirmText`: `<Title>\n<Costs>\n<Description>\n\n育成pt N と交換します。よろしいですか？`
-- 強化のボタン: `スキルカードを強化（N pt）`。押せるのは、`EnhanceUsed` が偽、`ProducePt >= EnhanceCost`、`EnhanceableInstanceIds` が 1 つ以上、のすべてを満たすとき。削除も同じ形
+- 強化のボタン: `スキルカードを強化（Npt）`。押せるのは、`EnhanceUsed` が偽、`ProducePt >= EnhanceCost`、`EnhanceableInstanceIds` が 1 つ以上、のすべてを満たすとき。削除も同じ形
 - `state.Consult` が `null` なら `ArgumentException`
 
 `ConsultPage`: フィールドは `header`（`HeaderView`）・`menuButton`・`itemList`（`RectTransform`。縦スクロールの Content）・`itemButtonPrefab`（`ButtonView`）・`enhanceButton`・`removeButton`・`finishButton`。`Set` は `ClassPage.Set` と同じ形で、行の名前は `"Item" + Index`。
@@ -252,18 +254,26 @@ public sealed class ConsultCardSelectArgs { public ConsultCardSelectArgs(bool en
 
 - `ProduceFlow.PushForPhaseAsync`: `ProducePhase.Consult` → `PushPageAsync<ConsultPresenter>(playAnimation: false)`、`ProducePhase.CardSelect` → `PushModalAsync<CardSelectPresenter>(playAnimation: false)`
 - `BootstrapEntry`: `OutingDtoFactory`・`CardSelectDtoFactory`・`ConsultDtoFactory` を、`ClassDtoFactory` の次に `builder.Register<…>(Lifetime.Singleton)` で登録する
+- 足すタスク: `OutingDtoFactory` はタスク 2、`CardSelect` の分岐と `CardSelectDtoFactory` はタスク 3、`Consult` の分岐と `ConsultDtoFactory` はタスク 4
 
 ### 3.7 期待値の書き換え
 
 | タスク | テスト | 変更 |
 |---|---|---|
 | 2 | `WeekDtoFactoryTests` 37 行の `StatusLines` | `体力 30 / 30` の次に `育成pt 0` を足す |
+| 2 | `WeekPresenterTests.Initialize_SetsDto`（129 行） | `体力 30 / 30,` の次に `育成pt 0,` を足す |
 | 2 | `ProduceDrinkTests` の `FirstButtonMessages` と、得た数の数え方 | 支給の文が `育成pt +N` で始まるようになる。`FirstButtonMessages` に `育成pt +` を足す。数えるのは、`ドリンク「` か `育成pt +` で始まり、`ドリンク「` を含む文 |
 
 ### 3.8 wiki
 
-- `screen-design.md`: 2章の表、3章の注記、7.6.1 の相談・おでかけの「未実装」を外す。実装メモに、作ったものと計画へのリンクを足す
-- `screen-wireframes.md` の相談・おでかけ、`game-spec.md`「上級の次」の 2、`produce.md` 3.8〜3.10 の「未実装」を外す
+- `screen-design.md`
+  - 2章の表と 3章の注記の、相談・おでかけ・カードを選ぶの「未実装」を外す
+  - 7.6 の局面と画面の対応に `Consult`・`CardSelect` を足す。支給と中間試験の合格の文を、育成pt の差も出す形に直す
+  - 7.6.1 の見出しの「未実装」を「サポートカードの発動・不調カードは未実装」に替える
+- `game-spec.md`「上級の次」の 2 に「実装済み（日付、計画へのリンク）。次は 3」を足す。書き方は 1 と同じ
+- `produce.md`: 冒頭の「この順に作る」の文に、相談・おでかけが実装済みであることを足す。実装メモに 1 行足す
+- `screen-wireframes.md`: 対応表の「PRD-09 は次点」を外す
+- `systems/`・`overview/` を変えるので、この PR にはゲートが `needs-human` を付ける。マージはユーザーが行う
 
 ## 4. タスク
 
@@ -279,13 +289,13 @@ public sealed class ConsultCardSelectArgs { public ConsultCardSelectArgs(bool en
 
 ### タスク 3: カードを選ぶ
 
-参照: 3.4・3.6。
+参照: 3.4、3.6 のうち `CardSelect` の分。`BuildAll` の後、`client/uta/Assets/Fonts/NotoSansJP/` の差分は `git restore` で戻す（タスク 2・4 も同じ）。
 
 境界の扱い: 再開で `CardSelect` から始まっても、同じ画面が出る。`Recovered` では結果の文を出さない。
 
 ### タスク 4: 相談
 
-参照: 3.5・3.6。
+参照: 3.5、3.6 のうち `Consult` の分。
 
 境界の扱い: 相談の強化・削除の一覧を「やめる」で閉じると、相談のページがそのまま残る。
 
@@ -313,6 +323,7 @@ public sealed class ConsultCardSelectArgs { public ConsultCardSelectArgs(bool en
 | 1 | `ProduceMapperTests` に 2 件 | 4 つの項目が写る。`null` の DTO は `null` のまま |
 | 1 | `ProduceUseCaseTests` に 6 件 | 3.1 の表の 1 行ごとに、送る Request の中身 |
 | 1 | `ProduceChangeTests`・`DisplayTextCardTests` に 1 件ずつ | 育成pt だけの差で `IsEmpty` が偽。`育成pt -50` と出る |
+| 1 | `LessonDtoFactoryTests` に 1 件 | レッスン終了の文に `育成pt +30` が出る |
 | 1 | `DisplayTextTests.JoinBlocks_*` に 3 件 | 片方が空の 2 通りと、両方ある場合 |
 | 2 | `OutingDtoFactoryTests` に 4 件 | 見出し、`育成pt 50: 体力回復 30% / ドリンク 1 つ`、`コストなし: 体力回復 20%`、効果 5 種の文 |
 | 2 | `OutingPresenterTests` に 5 件 | 選ぶ→確認→送信→結果→`HandleStep` の順。確認で「いいえ」。押せない選択肢。例外。破棄 |
@@ -326,12 +337,27 @@ public sealed class ConsultCardSelectArgs { public ConsultCardSelectArgs(bool en
 | 4 | `ConsultPresenterTests` に 6 件、`ConsultCardSelectPresenterTests` に 4 件 | 3.5 の表の 1 行ごと、確認で「いいえ」、例外。強化と削除で送る先が違う。「やめる」は何も送らない |
 | 4 | `WeekPresenterTests` に 1 件 | 相談が、確認の後に送信して `HandleStep` を呼ぶ |
 | 5 | `ConsultScreenTests`（PlayMode・`Smoke`）に 2 件 | `DrinkOrganizeScreenTests` と同じ形。局面 `Consult`（品 8、うち割引 1・交換済み 1）で 8 行が並び、交換済みの行が押せない。局面 `CardSelect` で、渡したカードの枚数だけ行が並ぶ |
-| 5 | `ProduceConsultTests.Beginner_OutingAndConsult_Finish`（PlayMode・`Server`） | `ProduceDrinkTests` と同じ形。初級を始め、週ごとに「おでかけ」（まだ選んでいないとき）→「相談」（まだ終えていないとき）→「支給」→「レッスン」の順で押す。おでかけは押せる選択肢のうち最後のもの。`CardSelect` は 1 枚目。相談は、押せる品があれば 1 つ交換してから終える。おでかけを 1 回選び、相談を 1 回終えたら成功。300 秒まで |
+| 5 | `ProduceConsultTests.Intermediate_OutingAndConsult_Finish`（PlayMode・`Server`） | 下の手順 |
+
+`ProduceConsultTests` の手順（`ProduceDrinkTests` と同じ組み立て。300 秒まで）:
+
+1. 中級（`ScenarioId` 3）を始める。初級は、相談の前に中間試験で終わるので使わない
+2. 週の画面は「おでかけ」（まだ選んでいないとき）→「相談」（まだ終えていないとき）→「支給」→「レッスン」→「授業」の順に、最初に押せるものを押す。3 週がおでかけ、5 週が相談になる
+3. レッスンは `SkipButton` で送る。スキルカード獲得は「受け取らない」。ドリンクの整理は 1 番目を捨てる
+4. 授業とおでかけの画面は、押せる選択肢のうち最後のものを押す
+5. `CardSelectModal` は `Panel/CardScroll/Viewport/Content` の 1 枚目を押す
+6. `ConsultPage` は、まだ交換していなくて押せる品があれば最初の品を押す。無ければ `FinishButton` を押す
+7. 0 番のボタンを押すダイアログは、`ProduceDrinkTests.FirstButtonMessages` の文に、次を足したもの。始まりが `歌唱 +`・`律動 +`・`表現 +`・`体力 `・`育成pt `・`相談に入ります。`・`相談を終えます。`。終わりが `よろしいですか？`。文の中に ` になりました` を含むもの
+8. おでかけを 1 回選び、相談を 1 回終えたら成功
 
 ### 5.3 受け入れ
 
 1. 0.1 を全部回す
-2. Editor で遊ぶ確かめは、ユーザーに頼むか、PR に「未検証」と書く。見るもの: 相談の行の文字が切れていないこと、強化の一覧がスクロールできること
+2. Editor で遊ぶ確かめは、ユーザーに頼む。頼めなければ、PR に「未検証」と書く
+   1. ローカルのサーバーを起動し、Play を押して中級を始める
+   2. 3 週で「おでかけ」を押す。選択肢が 3 つ並ぶ。50pt のものを選ぶと、体力と育成pt の差が出る
+   3. 5 週で「相談」を押す。品が 8 つ並び、文字が切れていない
+   4. 「スキルカードを強化」を押す。一覧がスクロールでき、「やめる」で相談に戻る
 
 ## 6. 未決事項
 

@@ -17,7 +17,7 @@ spec: ../wiki/architecture/screen-design.md, ../wiki/architecture/server/produce
 
 ## ユーザーの確認が要ること
 
-なし（既存のテストの期待値は変えない。変わるのは、コンストラクターの引数だけ）
+なし。既存のテストの期待値は変えない。変わるのは、コンストラクターの引数と、`ProduceConsultTests` が押すおでかけの選択肢（3.5）だけ
 
 ## 0. ゲート（自動マージの判定）
 
@@ -56,6 +56,7 @@ client/uta/Assets/Tests/PlayMode/**
 ```gate-wiki
 uta_docs/wiki/architecture/screen-design.md
 uta_docs/wiki/overview/game-spec.md
+uta_docs/wiki/overview/screen-wireframes.md
 uta_docs/wiki/systems/lesson-card.md
 uta_docs/wiki/systems/produce.md
 ```
@@ -75,8 +76,9 @@ uta_docs/wiki/systems/produce.md
 |---|---|---|---|
 | 1 | 変更 | `A/` の `ProduceClassOption.cs`・`ProduceOutingOption.cs`・`ProduceLesson.cs`、`I/ProduceMapper.cs`、`T/ProduceMapperTests.cs` | 3.1 |
 | 2 | 作成 | `P/TroubleCardDtoFactory.cs`、`T/TroubleCardDtoFactoryTests.cs` | 3.2 |
-| 2 | 変更 | `P/` の `ClassDtoFactory.cs`・`OutingDtoFactory.cs`・`CardSelectDtoFactory.cs`、`BootstrapEntry.cs`、`T/` の `ClassDtoFactoryTests.cs`・`ClassPresenterTests.cs`・`OutingDtoFactoryTests.cs`・`OutingPresenterTests.cs`・`CardSelectDtoFactoryTests.cs`・`CardSelectPresenterTests.cs`・`ConsultCardSelectPresenterTests.cs` | 3.2 |
-| 3 | 変更 | `P/LessonCardDtoFactory.cs`・`P/LessonDtoFactory.cs`、`T/LessonDtoFactoryTests.cs`・`T/DeckListDtoFactoryTests.cs` | 3.3 |
+| 2 | 変更 | `P/` の `ClassDtoFactory.cs`・`OutingDtoFactory.cs`・`CardSelectDtoFactory.cs`、`client/uta/Assets/Scripts/Bootstrap/BootstrapEntry.cs`、`T/` の `ClassDtoFactoryTests.cs`・`ClassPresenterTests.cs`・`OutingDtoFactoryTests.cs`・`OutingPresenterTests.cs`・`CardSelectDtoFactoryTests.cs`・`CardSelectPresenterTests.cs`・`ConsultCardSelectPresenterTests.cs` | 3.2 |
+| 3 | 変更 | `P/LessonCardDtoFactory.cs`・`P/LessonDtoFactory.cs`、`T/LessonDtoFactoryTests.cs`・`T/DeckListDtoFactoryTests.cs`・`T/Support/LessonTestData.cs` | 3.3 |
+| 2 | 変更 | `TP/ProduceConsultTests.cs` | 3.5 |
 | 4 | 作成 | `TP/LessonScreenTests.cs` | 5.2 |
 | 4 | 変更 | 0.4 の wiki | 3.4 |
 
@@ -108,14 +110,31 @@ public sealed class TroubleCardDtoFactory
 
 ### 3.3 レッスンの画面
 
-- `LessonCardDtoFactory.Create`: `state.Deck` に無ければ、`state.Lesson.GeneratedCards` から探す。どちらにも無ければ、今と同じ `カード？`
+- `LessonCardDtoFactory.Create`: `state.Deck` に無ければ、`state.Lesson.GeneratedCards` から探す。どちらにも無ければ、今と同じ `カード？`。メソッドのコメントの「デッキに無い ID は…（MVP は起きない）」も、この動きに合わせて直す
+- `LessonTestData.Lesson` の最後に、`int repeatNext = 0, IReadOnlyList<ProduceDeckCard> generatedCards = null` を足す
 - `LessonDtoFactory.Create`: `RepeatNext` が 1 以上なら、`statusParts` の最後に `もう1回 N` を足す
 - `LessonDtoFactory.SkillSupportText`: `state.Deck` に無ければ、`GeneratedCards` から探す
 - 残りターン・試験の「次」の並び・集中強化と好印象強化の % は、サーバーの値がそのまま出るので変えない
 
 ### 3.4 wiki
 
-`screen-design.md` 7.6.1 の「後回しにした効果・不調カード」、`game-spec.md`「上級の次」の 4、`lesson-card.md` 7.7・12.1・14.5、`produce.md` 3.11 の「未実装」を外す。実装メモに、作ったものと計画へのリンクを足す。
+- `screen-design.md`: 7.6.1 の見出しから、最後に残った「不調カードは未実装」を外す
+- `game-spec.md`「上級の次」の 4 に「実装済み（日付、計画へのリンク）」を足す。書き方は 1 と同じ
+- `lesson-card.md`
+  - 7.6 の「MVP では作らない。14.5 のカードと一緒に作る」と、12.1 の「MVP の後に作る」に「実装済み（日付）」を足す
+  - 7.7 の「まだエンジンで動かせない 7 種」を「フェーズ 1〜6 に入れなかった 7 種」に直す
+  - 実装メモに、画面を作ったことと計画へのリンクを足す
+- `produce.md`
+  - 冒頭の「この順に作る」の文に、3 つとも実装済みであることを足す
+  - 3.2.2 の「不調カードを作った後に 3.11 のとおり足す」を「3.11 のとおり足した」に直す
+  - 3.4 の「不調カード(lesson-card.md F08)を作るまで持たない。作った後は 3.11」を「3.11」への参照だけにする
+  - 実装メモに 1 行足す
+- `screen-wireframes.md`: 「不調カードを作った後は、…最後に並べる」から「不調カードを作った後は、」を消す
+- `systems/`・`overview/` を変えるので、この PR にはゲートが `needs-human` を付ける。マージはユーザーが行う
+
+### 3.5 `ProduceConsultTests` のおでかけ
+
+押す選択肢を「押せる選択肢のうち最後のもの」から「押せる選択肢のうち、ボタンの文が `不調カード` で始まらない最後のもの」に替える。育成pt で払う道の確認を残すため。授業の画面も同じ押し方にする。
 
 ## 4. タスク
 
@@ -125,7 +144,7 @@ public sealed class TroubleCardDtoFactory
 
 ### タスク 2: 不調カードの文
 
-参照: 3.2。
+参照: 3.2・3.5。
 
 境界の扱い: おでかけの「カードを選ぶ」に進む選択肢では、選ぶ・選ばないの後に不調カードが増える。`OutingDtoFactory` は出さず、`CardSelectDtoFactory` が出す。どちらも前後の差から作るので、分岐は要らない。
 
@@ -159,12 +178,16 @@ public sealed class TroubleCardDtoFactory
 | 2 | `CardSelectDtoFactoryTests` に 1 件 | チェンジと不調カードが同時のとき、チェンジの文 → 差 → 不調カードの文の順 |
 | 3 | `LessonDtoFactoryTests` に 3 件 | `もう1回 1` が出る。0 なら出ない。生成したカードの名前が手札とスキルカードサポートの文に出る |
 | 3 | `DeckListDtoFactoryTests` に 1 件 | 山札の生成したカードが `カード？` にならない |
-| 4 | `LessonScreenTests`（PlayMode・`Smoke`）に 1 件 | `DrinkOrganizeScreenTests` と同じ形。局面 `Lesson` で、手札に生成した不調カードがある状態を出し、行の名前が「寝不足」で始まり、ステータスの欄に `もう1回 1` がある |
+| 4 | `LessonScreenTests`（PlayMode・`Smoke`）に 1 件 | `DrinkOrganizeScreenTests` と同じ形。局面 `Lesson` で、手札に生成した不調カード（`CardId` 8。`GeneratedCards` にだけある）を 1 枚置く。手札の 1 行目の `TitleText` が「寝不足」で始まり、ステータスの欄に `もう1回 1` がある |
 
 ### 5.3 受け入れ
 
 1. 0.1 を全部回す
-2. Editor で遊ぶ確かめは、ユーザーに頼むか、PR に「未検証」と書く。見るもの: 上級の授業で選択肢が 4 つ並んだときの収まり
+2. Editor で遊ぶ確かめは、ユーザーに頼む。頼めなければ、PR に「未検証」と書く
+   1. ローカルのサーバーを起動し、Play を押して初級を始める
+   2. 2 週の「授業」を押す。選択肢が 4 つ並び、最後が「不調カード 1 枚: …」で、画面に収まっている
+   3. 最後の選択肢を押す。結果のダイアログの最後に「不調カードを 1 枚得ました」が出る
+   4. 選択肢が収まらなければ、`ClassPage` の Prefab を直す別の変更にする（この計画では Prefab を変えない）
 
 ## 6. 未決事項
 
