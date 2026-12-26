@@ -1,6 +1,6 @@
 ---
 title: 実装計画: 後回しのカード効果 2/2 画面
-status: draft
+status: ready
 updated: 2026-12-26
 spec: ../wiki/architecture/screen-design.md, ../wiki/architecture/server/produce-server.md, ../wiki/systems/lesson-card.md, ../wiki/systems/produce.md
 ---

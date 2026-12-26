@@ -1,6 +1,6 @@
 ---
 title: 実装計画: 相談・おでかけ、サポートカードの発動、後回しのカード効果（索引）
-status: draft
+status: ready
 updated: 2026-12-26
 spec: ../wiki/overview/game-spec.md, ../wiki/systems/produce.md, ../wiki/systems/idol-support.md, ../wiki/systems/lesson-card.md
 ---
@@ -24,7 +24,7 @@ spec: ../wiki/overview/game-spec.md, ../wiki/systems/produce.md, ../wiki/systems
 
 - 1 本ずつ、上の順に実装する。並行しない。`StateVersion`・`RuleVersion`・`Common` のキーを、段ごとに順に動かすため
 - 各段の 1/2 が `main` に入ってから 2/2 が入るまで、クライアントはその段の新しい局面を進められない。続けて実装する
-- 仕様の [Uta案] の規則が前提。仕様の PR がマージされるまで、どの計画も `ready` にしない
+- 仕様の規則は、2026-12-26 にユーザーが了承した（#110）
 - 3章の C# は、書いてある型・名前・引数のとおりに書く。省略した本体は「処理」の箇条書きのとおりに書く
 - 新しい `.cs` は BOM 付き UTF-8・LF。`shared/`・`client/`・`masterdata/` は C# 9 の範囲で書く（`shared/` は `record`・`init` を使わない）。`shared/`・`client/` の新しいファイルの `.meta` は、Unity に作らせて同じ PR に入れる
 - 期待値を書き換えてよい既存のテストは、各計画の「期待値の書き換え」の表にあるものだけ。ほかが落ちたら、止まって報告する

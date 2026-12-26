@@ -1,6 +1,6 @@
 ---
 title: 実装計画: 相談・おでかけ 1/2 ドメインとサーバー
-status: draft
+status: ready
 updated: 2026-12-26
 spec: ../wiki/systems/produce.md, ../wiki/architecture/produce-domain.md, ../wiki/architecture/server/produce-server.md, ../wiki/architecture/master/produce-tables.md
 ---
@@ -493,7 +493,7 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 ## 6. 未決事項
 
-計画で決め残したことは無い。仕様の [Uta案] の規則がユーザーの確認待ちなので、確認が済むまで `ready` にしない（索引）
+なし
 
 ## 7. 実装メモ
 
