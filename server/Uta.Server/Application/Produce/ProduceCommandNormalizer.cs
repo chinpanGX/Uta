@@ -24,6 +24,7 @@ public static class ProduceCommandNormalizer
         {
             WeekChoiceKind.Lesson => ProduceCommand.ChooseLesson(slot, (ParamKind)raw.Arg3),
             WeekChoiceKind.Class => ProduceCommand.ChooseClass(slot, raw.Arg2),
+            WeekChoiceKind.Outing => ProduceCommand.ChooseOuting(slot, raw.Arg2),
             _ => ProduceCommand.ChooseOther(slot),
         };
     }

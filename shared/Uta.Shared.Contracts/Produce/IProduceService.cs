@@ -24,5 +24,9 @@ namespace Uta.Shared.Contracts.Produce
         UnaryResult<ProduceStateResponse> ExecuteLessonActionAsync(ExecuteLessonActionRequest request);
 
         UnaryResult<ProduceStateResponse> DiscardDrinkAsync(DiscardDrinkRequest request);
+
+        UnaryResult<ProduceStateResponse> ExecuteConsultActionAsync(ExecuteConsultActionRequest request);
+
+        UnaryResult<ProduceStateResponse> SelectCardAsync(SelectCardRequest request);
     }
 }

@@ -54,10 +54,64 @@ public class ProduceResponseMapperTests
         Assert.Equal([1, -1], response.Lesson.ProduceItemRemainingCounts);
     }
 
+    private static ProduceStateResponse MapPhase(ProducePhase phase) => Map(x =>
+    {
+        x.Lesson = null;
+        x.Phase = phase;
+        x.ProducePt = 200;
+        x.OutingEventId = 3;
+        x.OutingOptionIndex = phase == ProducePhase.CardSelect ? 1 : -1;
+        x.ConsultCards = [1, 2];
+        x.ConsultDiscountIndex = 0;
+        x.ConsultEnhanced = true;
+    });
+
+    [Fact]
+    public void ToStateResponse_Outing_OnlyInWeekSelect()
+    {
+        var response = MapPhase(ProducePhase.WeekSelect);
+
+        Assert.Equal(200, response.ProducePt);
+        Assert.Equal(3, response.Outing.OutingEventMasterId);
+        Assert.NotEmpty(response.Outing.Options);
+        Assert.Null(MapPhase(ProducePhase.Consult).Outing);
+        Assert.Null(MapPhase(ProducePhase.CardSelect).Outing);
+    }
+
+    [Fact]
+    public void ToStateResponse_Consult_OnlyInConsult()
+    {
+        var consult = MapPhase(ProducePhase.Consult).Consult;
+
+        Assert.Equal([1, 2], consult.Items.Select(x => x.MasterId));
+        Assert.True(consult.Items[0].Discounted);
+        Assert.True(consult.EnhanceUsed);
+        Assert.False(consult.RemoveUsed);
+        Assert.Null(MapPhase(ProducePhase.CardSelect).Consult);
+    }
+
+    [Fact]
+    public void ToStateResponse_CardSelect_OnlyInCardSelect()
+    {
+        var cardSelect = MapPhase(ProducePhase.CardSelect).CardSelect;
+
+        Assert.Equal(OutingEffect.RemoveCard, cardSelect.Effect);
+        Assert.NotEmpty(cardSelect.InstanceIds);
+        Assert.Equal(cardSelect.InstanceIds.Order(), cardSelect.InstanceIds);
+        Assert.Null(MapPhase(ProducePhase.WeekSelect).CardSelect);
+        Assert.Null(MapPhase(ProducePhase.Consult).CardSelect);
+    }
+
+    [Fact]
+    public void ToStateResponse_WeekSelect_HidesConsultItems()
+    {
+        Assert.Null(MapPhase(ProducePhase.WeekSelect).Consult);
+    }
+
     [Fact]
     public void ToStateResponse_NoSession_EmptyArrays()
     {
-        var response = ProduceResponseMapper.ToStateResponse(new ProduceStateResult(null, [], [], [], null, null, []));
+        var response = ProduceResponseMapper.ToStateResponse(new ProduceStateResult(null, [], [], [], null, null, [], [], null, [], OutingEffect.Nothing));
 
         Assert.Empty(response.DrinkMasterIds);
         Assert.Equal(0, response.PendingDrinkMasterId);

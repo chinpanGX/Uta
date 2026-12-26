@@ -98,6 +98,29 @@ public sealed class ProduceService(
         return await RunOperationAsync(playerId, appVersion, request.OperationNumber, ProduceCommand.DiscardDrink(request.SlotIndex));
     }
 
+    public async UnaryResult<ProduceStateResponse> ExecuteConsultActionAsync(ExecuteConsultActionRequest request)
+    {
+        var playerId = Context.GetAuthContext().PlayerId;
+        var appVersion = AppVersionHeader.Require(Context);
+        var command = request.Kind switch
+        {
+            ConsultActionKind.Exchange => ProduceCommand.ConsultExchange(request.ItemIndex),
+            ConsultActionKind.Enhance => ProduceCommand.ConsultEnhance(request.CardInstanceId),
+            ConsultActionKind.Remove => ProduceCommand.ConsultRemove(request.CardInstanceId),
+            ConsultActionKind.Finish => ProduceCommand.ConsultFinish(),
+            _ => throw new BusinessException(ProduceErrors.InvalidArgument, "invalid kind"),
+        };
+        return await RunOperationAsync(playerId, appVersion, request.OperationNumber, command);
+    }
+
+    public async UnaryResult<ProduceStateResponse> SelectCardAsync(SelectCardRequest request)
+    {
+        var playerId = Context.GetAuthContext().PlayerId;
+        var appVersion = AppVersionHeader.Require(Context);
+        var command = request.CardInstanceId == 0 ? ProduceCommand.CardSelectDecline() : ProduceCommand.CardSelectPick(request.CardInstanceId);
+        return await RunOperationAsync(playerId, appVersion, request.OperationNumber, command);
+    }
+
     private Task<ProduceStateResponse> RunOperationAsync(Ulid playerId, int appVersion, int operationNumber, ProduceCommand command) =>
         transactions.RunAsync(Context, async tx =>
             ProduceResponseMapper.ToStateResponse(await operation.ExecuteAsync(tx, playerId, appVersion, operationNumber, command)));

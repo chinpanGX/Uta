@@ -86,6 +86,12 @@ public sealed class ProduceDriver(PlayerClient player, bool skipOnly = false, bo
             case ProducePhase.ExamResult:
                 return Accept(await CallAsync(x => x.DecideExamRetryAsync(new DecideExamRetryRequest(op, false))));
 
+            case ProducePhase.Consult:
+                return Accept(await CallAsync(x => x.ExecuteConsultActionAsync(new ExecuteConsultActionRequest(op, ConsultActionKind.Finish, 0, 0))));
+
+            case ProducePhase.CardSelect:
+                return Accept(await CallAsync(x => x.SelectCardAsync(new SelectCardRequest(op, 0))));
+
             default:
                 throw new InvalidOperationException($"cannot step at phase {current.Phase}");
         }
@@ -162,7 +168,9 @@ public sealed class ProduceDriver(PlayerClient player, bool skipOnly = false, bo
 
         var other = current.WeekActions.FirstOrDefault(x => x.Selectable)
             ?? throw new InvalidOperationException("no selectable week action");
-        return (other.SlotIndex, -1, ParamKind.Nothing);
+        // おでかけは、選べる選択肢のうち番号が最も大きいもの（追加の効果を通すため）
+        var otherOption = other.Kind == WeekChoiceKind.Outing ? current.Outing.Options.Last(x => x.Selectable).Index : -1;
+        return (other.SlotIndex, otherOption, ParamKind.Nothing);
     }
 
     private static bool HasReason(RpcException e, string reason)

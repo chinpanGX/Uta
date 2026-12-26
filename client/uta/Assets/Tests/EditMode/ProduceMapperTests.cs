@@ -70,7 +70,7 @@ namespace Uta.Client.Tests
         public void ToStateResult_NullArrays_BecomeEmpty()
         {
             var lesson = new LessonDto(LessonKind.Normal, ParamKind.Singing, 6, 0, 0, null, 1, 0, 0, 0, null, null, null, null, null, null, null, null, null, null, null);
-            var response = new ProduceStateResponse(0, ProducePhase.Lesson, 1, 1, 1, 0, 0, 0, 0, 0, 0, null, null, null, null, lesson, null, null, null, 0, null);
+            var response = new ProduceStateResponse(0, ProducePhase.Lesson, 1, 1, 1, 0, 0, 0, 0, 0, 0, null, null, null, null, lesson, null, null, null, 0, null, 0, null, null, null);
 
             var state = ProduceMapper.ToStateResult(response);
 
@@ -105,7 +105,7 @@ namespace Uta.Client.Tests
         [Test]
         public void ToStateResult_NullDrinksAndItems_BecomeEmpty()
         {
-            var response = new ProduceStateResponse(0, ProducePhase.WeekSelect, 1, 1, 1, 0, 0, 0, 0, 0, 0, null, null, null, null, null, null, null, null, 0, null);
+            var response = new ProduceStateResponse(0, ProducePhase.WeekSelect, 1, 1, 1, 0, 0, 0, 0, 0, 0, null, null, null, null, null, null, null, null, 0, null, 0, null, null, null);
 
             var state = ProduceMapper.ToStateResult(response);
 
