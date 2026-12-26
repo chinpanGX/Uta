@@ -53,6 +53,7 @@ server/Uta.Server/Infrastructure/Produce/**
 server/Uta.Server.Tests/**
 client/uta/Assets/Scripts/MasterData/Generated/**
 client/uta/Assets/StreamingAssets/MasterData/masterdata.bytes
+client/uta/Assets/StreamingAssets/MasterData/masterdata.manifest.json
 client/uta/Assets/Tests/EditMode/ProduceMapperTests.cs
 client/uta/Assets/Tests/EditMode/MasterDataLoaderTests.cs
 client/uta/Assets/Tests/EditMode/Fakes/**

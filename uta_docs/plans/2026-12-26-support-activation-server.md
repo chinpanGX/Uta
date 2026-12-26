@@ -58,6 +58,7 @@ server/Uta.Server/Migrations/**
 server/Uta.Server.Tests/**
 client/uta/Assets/Scripts/MasterData/Generated/**
 client/uta/Assets/StreamingAssets/MasterData/masterdata.bytes
+client/uta/Assets/StreamingAssets/MasterData/masterdata.manifest.json
 client/uta/Assets/Scripts/Presentation/Common/DisplayText.cs
 client/uta/Assets/Scripts/Presentation/Owned/SupportDetailDtoFactory.cs
 client/uta/Assets/Tests/EditMode/DisplayTextTests.cs
