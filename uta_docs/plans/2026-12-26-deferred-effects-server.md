@@ -1,6 +1,6 @@
 ---
 title: 実装計画: 後回しのカード効果 1/2 ドメインとサーバー
-status: draft
+status: ready
 updated: 2026-12-26
 spec: ../wiki/systems/lesson-card.md, ../wiki/systems/produce.md, ../wiki/architecture/lesson-domain-types.md, ../wiki/architecture/lesson-enums.md, ../wiki/architecture/produce-domain.md, ../wiki/architecture/server/produce-server.md, ../wiki/architecture/master/lesson-tables.md, ../wiki/architecture/master/produce-tables.md
 ---
@@ -111,10 +111,10 @@ uta_docs/wiki/systems/lesson-card.md
 | 4 | 変更 | `D/LessonSnapshot.cs`、`S/Infrastructure/Produce/` の `ProduceStateBlobs.cs`・`ProduceStateSerializer.cs`、`S/Application/Produce/ProduceVersions.cs`、`DT/Produce/ProduceSnapshotTests.cs`、`ST/Infrastructure/ProduceStateSerializerTests.cs`、`ST/Integration/ProduceStartTests.cs` | 3.4・3.8 |
 | 5 | 変更 | `masterdata/Definitions/Lesson/` の `Effect.cs`・`Card.cs`・`CardFace.cs`、`masterdata/csv/` の `card.csv`・`cardFace.csv`・`cardCost.csv`・`effect.csv` と生成物、`D/ProduceCatalog.cs` | 3.5 |
 | 5 | 作成 | `shared/Uta.Shared.Domain.Testing/Lesson/Phase7Cards.cs` | 3.5 |
-| 5 | 変更 | `shared/Uta.Shared.Domain.Testing/Lesson/TestCardCatalog.cs`、`DT/Produce/ProduceSnapshotTests.cs`、`ST/MasterData/` の `TestCardsMatchMasterTests.cs`・`MasterDataTests.cs`・`MasterDataInvariantTests.cs`・`CardCatalogFactoryTests.cs`、`DT/Produce/OfferPoolTests.cs`、`CT/MasterDataLoaderTests.cs`・`CT/CardCatalogFactoryTests.cs` | 3.5・3.8 |
-| 6 | 変更 | `masterdata/Definitions/Produce/` の `ClassOption.cs`・`OutingOption.cs`、`masterdata/csv/` の `classOption.csv`・`outingOption.csv` と生成物、`D/` の `ProduceRows.cs`・`ProduceDefinitions.cs`・`ProduceCatalog.cs`・`ProduceEngine.cs`・`ProduceViews.cs`、`S/Infrastructure/MasterData/ProduceCatalogFactory.cs`、`DT/Produce/TestProduceMaster.cs`・`ProduceBot.cs`・`ProduceReplayTests.cs`、`ST/Integration/Support/ProduceDriver.cs` と 3.8 のテスト | 3.6・3.8 |
+| 5 | 変更 | `shared/Uta.Shared.Domain.Testing/Lesson/TestCardCatalog.cs`、`DT/Produce/ProduceSnapshotTests.cs`、`ST/MasterData/` の `TestCardsMatchMasterTests.cs`・`MasterDataTests.cs`・`MasterDataInvariantTests.cs`・`CardCatalogFactoryTests.cs`、`DT/Produce/OfferPoolTests.cs`・`DT/Produce/ProduceCatalogTests.cs`、`CT/MasterDataLoaderTests.cs`・`CT/CardCatalogFactoryTests.cs` | 3.5・3.8 |
+| 6 | 変更 | `masterdata/Definitions/Produce/` の `ClassOption.cs`・`OutingOption.cs`、`masterdata/csv/` の `classOption.csv`・`outingOption.csv` と生成物、`D/` の `ProduceRows.cs`・`ProduceDefinitions.cs`・`ProduceCatalog.cs`・`ProduceEngine.cs`・`ProduceViews.cs`、`S/Infrastructure/MasterData/ProduceCatalogFactory.cs`、`DT/Produce/TestProduceMaster.cs`・`ProduceBot.cs`・`ProduceReplayTests.cs`・`ProduceCatalogTests.cs`、`ST/Integration/Support/ProduceDriver.cs` と 3.8 のテスト | 3.6・3.8 |
 | 6 | 作成 | `DT/Produce/ProduceEngineTroubleCardTests.cs` | 5.2 |
-| 7 | 変更 | `C/` の `ClassOptionDto.cs`・`OutingOptionDto.cs`・`LessonDto.cs`、`S/Api/ProduceResponseMapper.cs`、`ST/Api/ProduceResponseMapperTests.cs`、`ST/Integration/Support/ProduceDriver.cs`（3.6 の最後の直し）、`CT/ProduceMapperTests.cs`・`CT/Fakes/**`・`CT/Support/**` | 3.7 |
+| 7 | 変更 | `C/` の `ClassOptionDto.cs`・`OutingOptionDto.cs`・`LessonDto.cs`、`S/Api/ProduceResponseMapper.cs`、`ST/Api/ProduceResponseMapperTests.cs`、`ST/Integration/Support/ProduceDriver.cs`、`CT/ProduceMapperTests.cs`・`CT/Fakes/**`・`CT/Support/**` | 3.7 |
 | 8 | 生成・変更 | 足した `.cs` の `.meta`（Unity が作る）、0.4 の wiki | 3.9 |
 
 ## 3. 型とシグネチャ
@@ -151,7 +151,7 @@ public PersistentEffect(…, bool skipNextDecrement, int interval = 0, int grant
 
 - `LessonState.RemoveExpired`: `RemainingTurns` が 0 の `StatusPercents` も消す
 - `Zones.cs`: `internal void MoveToTop(int instanceId)` を足す。山札からその ID を抜き、先頭（次に引かれる位置）へ入れる。先頭の側は、今の `Draw` が引く側と同じにする
-- `LessonStateComparer.Describe`: 足す行と条件は [lesson-domain-types.md](../wiki/architecture/lesson-domain-types.md) 5.3 の「比べる項目」。行の形は `repeatNext=N`・`extraTurns=N`・`statusPercent.<i>=<Status>,<Percent>,<RemainingTurns>,<SkipNextDecrement>`。`SkipNextDecrement` は、今ある `paramBonus` の行と同じく 1 か 0。足す行は、`paramBonus` の行の後に `statusPercent`、`extraTurns`、`repeatNext` の順で置く。持続効果の行の最後に足すのは `,<Interval>,<GrantTurn>`
+- `LessonStateComparer.Describe`: 足す行と条件は [lesson-domain-types.md](../wiki/architecture/lesson-domain-types.md) 5.3 の「比べる項目」。行の形は `repeatNext=N`・`extraTurns=N`・`statusPercent.<i>=<Status>,<Percent>,<RemainingTurns>,<SkipNextDecrement>`。`SkipNextDecrement` は、今ある `paramBonus` の行と同じく 1 か 0。足す行は、`paramBonus` の行の後に `statusPercent`、`extraTurns`、`repeatNext` の順で置く。持続効果の行の最後に足すのは `,<Interval>,<GrantTurn>` で、`Trigger` が `EveryNTurns` のときだけ足す（いつも足すと、IL2CPP の期待値が変わる）
 - `TestStates.cs` の写しを作る補助に、足した 3 つと `Interval`・`GrantTurn` を写す
 
 ### 3.2 効果の処理
@@ -226,7 +226,7 @@ public PersistentEffect(…, bool skipNextDecrement, int interval = 0, int grant
 - `LessonSnapshot`: [produce-domain.md](../wiki/architecture/produce-domain.md) 6.2 の表の最後の 2 行を足す。写しの型は `StatusPercentSnapshot`・`ScheduledSnapshot`。Blob も同じ形で、最後のキーに足す
 - `FindOrigin` を `private static Origin FindOrigin(ProduceCatalog catalog, EffectOp op, IReadOnlyList<EffectDef> children)` に変える。`Origin` は `OriginKind`・`OriginId`・`Enhanced`・`EffectIndex` を持つ `private readonly struct`。`op` が同じで、`Children` が同じ参照の最初の効果を探す。見つからなければ `InvalidOperationException("効果の由来が見つかりません。")`
 - `OriginEffects` も、`PersistentSnapshot` ではなく `OriginKind`・`OriginId`・`Enhanced` を受け取る形にして、両方で使う
-- `From` の `NotSupportedException` を消す。`ToState` は `Scheduled` を復元して渡す。`Op` が `ScheduleEffect` でなければ `ArgumentException`
+- `From` の `NotSupportedException` を消す。`ToState` は `Scheduled` を復元して渡す。`Op` が `ScheduleEffect` でない、または `EffectIndex` が範囲の外なら `ArgumentException`（例外に渡す引数名は `Scheduled`。`OriginEffects` に引数で渡す）
 - 持続効果の `Interval` は、由来の効果の `Trigger` が `EveryNTurns` なら `Value`、ほかは 0
 - 復元の検査: 足した並びとその要素が `null` でない。`RepeatNext`・`ExtraTurns` が 0 以上。違えば `ArgumentException`
 - `ProduceVersions`: `StateVersion` 4 → 5、`RuleVersion` 7 → 8
@@ -310,6 +310,7 @@ outingOption に足す行:
 - `ClassOptionDto` の `[Key(6)]`・`OutingOptionDto` の `[Key(5)]` に `GivesTroubleCard`、`LessonDto` の `[Key(23)]` に `RepeatNext`、`[Key(24)]` に `GeneratedCards`（`DeckCardDto[]`）
 - `ProduceResponseMapper.ToLessonDto`: `MaxTurns` は `lesson.TotalTurns`。`ExamTurns` は、試験なら 1 から `TotalTurns` までの `lesson.GetExamTurn(i)`、レッスン（`Setup.Exam` が `null`）なら今と同じく空。`StatusValues` の `FocusBoost`・`ImpressionBoost` は `lesson.GetStatusPercent(…)`
 - `GeneratedCards`: `lesson.Deck` のうち、`ProduceState.Deck` に無いインスタンス ID。`ToLessonDto` にプロデュースのデッキを渡す
+- `ProduceDriver`: おでかけは、`OutingOptionDto` の `Selectable` が真で `GivesTroubleCard` が偽の選択肢のうち、番号が最も大きいものを選ぶ。タスク 6 の「番号 3 を除く」形を置き換える
 - `Common` のキーは 27 のまま
 
 ### 3.8 期待値の書き換え
@@ -427,6 +428,8 @@ PlayMode の `ProduceConsultTests` は、授業とおでかけで最後の選択
 | 5 | `TestCardsMatchMasterTests`（既にある `Theory`） | 14 枚がマスタと一致する |
 | 5 | `MasterDataTests.Effects_CountAndValueSumByOp` に 9 行 | `AddParamBonus` 2・50、`AddStatusPercent` 4・160、`ReplaceHand` 2・0、`EnhanceHand` 2・0、`CreateCard` 2・2、`ScheduleEffect` 4・6、`RepeatNext` 4・4、`AddLessonTurn` 2・2、`MoveActiveToDeckTop` 2・0 |
 | 5 | `MasterDataInvariantTests` に 2 件 | `EffectGroupId` が空欄の面は `Trouble` だけ。`AddLessonTurn` のグループを、ドリンク・育成アイテム・子が指していない |
+| 5 | `ProduceCatalogTests` に 1 件 | `new TestCardCatalog(…)` に `Trouble` のカードを 1 枚足し（合計 2 枚）、「不調カードがちょうど 1 枚」の例外が出る。0 枚は、`TestCardCatalog` がいつも F08 を含むので作らない |
+| 6 | `ProduceCatalogTests` に 2 件 | 不調カードの選択肢のコストが 0 でないとき、例外が出る（授業の `HpCost`、おでかけの `PtCost`） |
 | 6 | `ProduceEngineTroubleCardTests` に 7 件 | 授業で 1 枚入る、体力が減らない、獲得のアビリティが発動しない、おでかけの「カード削除」の対象に出ない、選んだ後と「選ばない」の後に入る、相談で削除できる、強化の対象に出ない |
 | 6 | `ProduceReplayTests.Replay_WithTroubleCard_SameState` | 最初の授業で最後の選択肢を `ChooseClass` で送り、残りを `ProduceBot` で続けた操作列を再生して、同じ状態になる |
 | 7 | `ProduceResponseMapperTests` に 4 件 | 不調カードの印、追加のターンを含む `MaxTurns` と `ExamTurns`、% の合計、生成したカード |

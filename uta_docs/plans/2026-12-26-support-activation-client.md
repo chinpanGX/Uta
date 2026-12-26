@@ -1,6 +1,6 @@
 ---
 title: 実装計画: サポートカードの発動 2/2 画面
-status: draft
+status: ready
 updated: 2026-12-26
 spec: ../wiki/architecture/screen-design.md, ../wiki/architecture/server/produce-server.md, ../wiki/systems/idol-support.md, ../wiki/systems/produce.md
 ---
@@ -244,7 +244,7 @@ public IReadOnlyList<string> CreateTexts(ProduceStateResult prev, ProduceStateRe
 1. 0.1 を全部回す
 2. サポートイベントは確率で起きるので、サーバーにつないだ PlayMode では確かめない。確かめるのは、EditMode と 1/2 のテスト。PR に書く
 3. Editor で遊ぶ確かめは、ユーザーに頼む。頼めなければ、PR に「未検証」と書く
-   1. ローカルのサーバーを起動し、Play を押す。所持一覧からサポートカードの詳細を開き、7〜8 行のアビリティが枠からあふれないことを見る
+   1. ローカルのサーバーを起動し、Play を押す。所持一覧からサポートカードの詳細を開き、6〜8 行のアビリティが枠からあふれないことを見る
    2. サポートカードを 5 枚編成して中級を始める。レッスンを何回か行い、「サポートイベント」のダイアログと、「直前の結果」の行の「…を強化」を見る。行の終わりが「…」で切れることは、今と同じく許す
    3. 詳細のアビリティがあふれたら、`SupportDetailPageBuilder` は範囲の外なので、別の変更で直す
 
