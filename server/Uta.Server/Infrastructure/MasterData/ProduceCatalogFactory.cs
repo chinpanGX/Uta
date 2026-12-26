@@ -15,7 +15,7 @@ public static class ProduceCatalogFactory
         {
             Scenarios = db.ScenarioTable.All
                 .Select(x => new ScenarioRow(x.ScenarioId, x.Name, (Difficulty)(int)x.Difficulty, x.WeekCount, x.ParamCap, x.RetryCount, x.RestStartWeek,
-                    x.ClearDrinkRatePerTenThousand))
+                    x.ClearDrinkRatePerTenThousand, x.LessonClearPt, x.FinishingClearPt))
                 .ToList(),
             ScenarioWeeks = db.ScenarioWeekTable.All
                 .Select(x => new ScenarioWeekRow(
@@ -35,7 +35,7 @@ public static class ProduceCatalogFactory
                     x.FinalLogicThirdTurns, x.FirstTurnSecondRatePerTenThousand))
                 .ToList(),
             ExamRankRewards = db.ExamRankRewardTable.All
-                .Select(x => new ExamRankRewardRow((ExamKind)(int)x.ExamKind, x.Rank, x.ParamAll))
+                .Select(x => new ExamRankRewardRow((ExamKind)(int)x.ExamKind, x.Rank, x.ParamAll, x.Pt))
                 .ToList(),
             ScoreBonusSettings = db.ScoreBonusSettingTable.All
                 .Select(x => new ScoreBonusSettingRow(x.Id, x.APerThousand, x.BFirst, x.BSecond, x.BThird))
@@ -81,6 +81,20 @@ public static class ProduceCatalogFactory
                 .Select(x => new ProduceItemRow(
                     x.ProduceItemId, (Plan)(int)x.Plan, (PersistentTrigger)(int)x.Trigger, x.ConditionGroupId, x.EffectGroupId,
                     x.LimitPerLesson, x.InExamPool))
+                .ToList(),
+            SupplySettings = db.SupplySettingTable.All
+                .Select(x => new SupplySettingRow(x.ScenarioId, x.Week, x.MinPt, x.MaxPt))
+                .ToList(),
+            ConsultSettings = db.ConsultSettingTable.All
+                .Select(x => new ConsultSettingRow(
+                    x.Id, x.CardPtN, x.CardPtR, x.CardPtSR, x.CardPtSSR, x.DrinkPtFree, x.DrinkPtPlan, x.DiscountPercent, x.EnhancePt,
+                    x.RemovePt, x.CostStepPt))
+                .ToList(),
+            OutingEvents = db.OutingEventTable.All
+                .Select(x => new OutingEventRow(x.OutingEventId, (OutingGroup)(int)x.Group))
+                .ToList(),
+            OutingOptions = db.OutingOptionTable.All
+                .Select(x => new OutingOptionRow(x.OutingEventId, x.Order, x.PtCost, x.HpRecoverPercent, (OutingEffect)(int)x.Effect))
                 .ToList(),
         };
         return ProduceCatalog.Create(rows, cards);

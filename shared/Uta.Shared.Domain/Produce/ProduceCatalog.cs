@@ -19,7 +19,8 @@ namespace Uta.Shared.Domain.Produce
         private readonly Dictionary<int, ExamPatternDefinition> examPatterns;
         private readonly Dictionary<Rarity, int> offerWeights;
         private readonly Dictionary<long, int> maxLevels;
-        private readonly Dictionary<long, int> examRankParamAll;
+        private readonly Dictionary<long, ExamRankRewardRow> examRankRewards;
+        private readonly Dictionary<int, OutingEventDefinition> outingEvents;
         private readonly int scoreBonusA;
         private readonly int[] scoreBonusB;
         private readonly Dictionary<int, DrinkDefinition> drinks;
@@ -34,15 +35,19 @@ namespace Uta.Shared.Domain.Produce
             IReadOnlyList<int> commonDeckCardIds,
             Dictionary<Rarity, int> offerWeights,
             Dictionary<long, int> maxLevels,
-            Dictionary<long, int> examRankParamAll,
+            Dictionary<long, ExamRankRewardRow> examRankRewards,
             int scoreBonusA,
             int[] scoreBonusB,
             IReadOnlyList<EvaluationScoreBandRow> scoreBands,
             IReadOnlyList<EvaluationRankRow> evaluationRanks,
             Dictionary<int, DrinkDefinition> drinks,
-            Dictionary<int, ProduceItemDefinition> produceItems)
+            Dictionary<int, ProduceItemDefinition> produceItems,
+            ConsultDefinition consult,
+            Dictionary<int, OutingEventDefinition> outingEvents)
         {
             Cards = cards;
+            Consult = consult;
+            this.outingEvents = outingEvents;
             this.scenarios = scenarios;
             this.idols = idols;
             this.supportCards = supportCards;
@@ -50,7 +55,7 @@ namespace Uta.Shared.Domain.Produce
             CommonDeckCardIds = commonDeckCardIds;
             this.offerWeights = offerWeights;
             this.maxLevels = maxLevels;
-            this.examRankParamAll = examRankParamAll;
+            this.examRankRewards = examRankRewards;
             this.scoreBonusA = scoreBonusA;
             this.scoreBonusB = scoreBonusB;
             EvaluationScoreBands = scoreBands;
@@ -80,6 +85,9 @@ namespace Uta.Shared.Domain.Produce
 
         /// <summary>全育成アイテムの ID。昇順</summary>
         public IReadOnlyList<int> ProduceItemIds { get; }
+
+        /// <summary>相談の値段と費用</summary>
+        public ConsultDefinition Consult { get; }
 
         /// <summary>行から組み立てる。問題があれば InvalidOperationException（メッセージに問題を全部、改行区切りで入れる）。</summary>
         public static ProduceCatalog Create(ProduceMasterRows rows, ICardCatalog cards)
@@ -127,6 +135,18 @@ namespace Uta.Shared.Domain.Produce
             return produceItems[produceItemId];
         }
 
+        /// <summary>グループのイベントの ID。昇順</summary>
+        public IReadOnlyList<int> GetOutingEventIds(OutingGroup group)
+        {
+            return outingEvents.Values.Where(x => x.Group == group).Select(x => x.OutingEventId).OrderBy(x => x).ToArray();
+        }
+
+        /// <summary>無ければ KeyNotFoundException</summary>
+        public OutingEventDefinition GetOutingEvent(int outingEventId)
+        {
+            return outingEvents[outingEventId];
+        }
+
         /// <summary>OfferRarityWeight の Weight</summary>
         public int GetOfferWeight(Rarity rarity)
         {
@@ -152,7 +172,18 @@ namespace Uta.Shared.Domain.Produce
                 return 0;
             }
 
-            return examRankParamAll.TryGetValue(Key((int)kind, rank), out var value) ? value : 0;
+            return examRankRewards.TryGetValue(Key((int)kind, rank), out var row) ? row.ParamAll : 0;
+        }
+
+        /// <summary>ExamRankReward の Pt。rank が 1〜3 でない、または行が無ければ 0</summary>
+        public int GetExamRankPt(ExamKind kind, int rank)
+        {
+            if (rank < 1 || rank > 3)
+            {
+                return 0;
+            }
+
+            return examRankRewards.TryGetValue(Key((int)kind, rank), out var row) ? row.Pt : 0;
         }
 
         /// <summary>1 → BFirst、2 → BSecond、3 → BThird。それ以外は ArgumentOutOfRangeException</summary>
@@ -213,8 +244,13 @@ namespace Uta.Shared.Domain.Produce
                 var drinkRows = Index(rows.Drinks, r => r.DrinkId, k => "Drink " + k);
                 var itemRows = Index(rows.ProduceItems, r => r.ProduceItemId, k => "ProduceItem " + k);
 
+                var supplyRows = IndexComposite(rows.SupplySettings, r => Key(r.ScenarioId, r.Week), r => "SupplySetting " + r.ScenarioId + " week " + r.Week);
+                Index(rows.ConsultSettings, r => r.Id, k => "ConsultSetting " + k);
+                var eventRows = Index(rows.OutingEvents, r => r.OutingEventId, k => "OutingEvent " + k);
+                var outingOptionRows = IndexComposite(rows.OutingOptions, r => Key(r.OutingEventId, r.Order), r => "OutingOption " + r.OutingEventId + "/" + r.Order);
+
                 var patterns = BuildExamPatterns(patternRows);
-                var scenarios = BuildScenarios(scenarioRows, weekRows, slotRows, optionRows);
+                var scenarios = BuildScenarios(scenarioRows, weekRows, slotRows, optionRows, supplyRows);
                 var idols = BuildIdols(idolRows, recommendRows, patternRows, itemRows);
                 var supports = BuildSupportCards(supportRows, abilityRows, capRows);
                 var maxLevels = BuildMaxLevels(capRows);
@@ -227,6 +263,8 @@ namespace Uta.Shared.Domain.Produce
                 var groups = new EffectGroupFactory(rows.Effects, rows.Conditions, Problem);
                 var drinks = BuildDrinks(drinkRows, groups);
                 var produceItems = BuildProduceItems(itemRows, groups);
+                var consult = BuildConsult();
+                var outingEvents = BuildOutingEvents(eventRows, outingOptionRows);
 
                 if (problems.Count > 0)
                 {
@@ -248,7 +286,9 @@ namespace Uta.Shared.Domain.Produce
                     bands,
                     ranks,
                     drinks,
-                    produceItems);
+                    produceItems,
+                    consult,
+                    outingEvents);
             }
 
             private void Problem(string message)
@@ -349,8 +389,17 @@ namespace Uta.Shared.Domain.Produce
                 Dictionary<int, ScenarioRow> scenarioRows,
                 Dictionary<long, ScenarioWeekRow> weekRows,
                 Dictionary<long, WeekActionSlotRow> slotRows,
-                Dictionary<long, ClassOptionRow> optionRows)
+                Dictionary<long, ClassOptionRow> optionRows,
+                Dictionary<long, SupplySettingRow> supplyRows)
             {
+                foreach (var supply in supplyRows.Values)
+                {
+                    if (supply.MinPt < 0 || supply.MaxPt < supply.MinPt)
+                    {
+                        Problem("SupplySetting " + supply.ScenarioId + "/" + supply.Week + ": 範囲が不正");
+                    }
+                }
+
                 foreach (var week in weekRows.Values)
                 {
                     if (!scenarioRows.TryGetValue(week.ScenarioId, out var owner))
@@ -426,7 +475,8 @@ namespace Uta.Shared.Domain.Produce
 
                         slotsByWeek.TryGetValue(Key(scenario.ScenarioId, w), out var slots);
                         optionsByWeek.TryGetValue(Key(scenario.ScenarioId, w), out var options);
-                        weeks.Add(BuildWeek(name + " week " + w, weekRow, slots ?? new WeekActionSlotRow[0], options ?? new ClassOptionRow[0]));
+                        supplyRows.TryGetValue(Key(scenario.ScenarioId, w), out var supply);
+                        weeks.Add(BuildWeek(name + " week " + w, weekRow, slots ?? new WeekActionSlotRow[0], options ?? new ClassOptionRow[0], supply));
                     }
 
                     if (weekRows.TryGetValue(Key(scenario.ScenarioId, scenario.WeekCount), out var last) && last.Kind != WeekKind.FinalExam)
@@ -436,13 +486,13 @@ namespace Uta.Shared.Domain.Produce
 
                     result.Add(
                         scenario.ScenarioId,
-                        new ScenarioDefinition(scenario.ScenarioId, scenario.Name, scenario.Difficulty, scenario.WeekCount, scenario.ParamCap, scenario.RetryCount, scenario.RestStartWeek, scenario.ClearDrinkRatePerTenThousand, weeks));
+                        new ScenarioDefinition(scenario.ScenarioId, scenario.Name, scenario.Difficulty, scenario.WeekCount, scenario.ParamCap, scenario.RetryCount, scenario.RestStartWeek, scenario.ClearDrinkRatePerTenThousand, scenario.LessonClearPt, scenario.FinishingClearPt, weeks));
                 }
 
                 return result;
             }
 
-            private WeekDefinition BuildWeek(string name, ScenarioWeekRow week, WeekActionSlotRow[] slots, ClassOptionRow[] options)
+            private WeekDefinition BuildWeek(string name, ScenarioWeekRow week, WeekActionSlotRow[] slots, ClassOptionRow[] options, SupplySettingRow supply)
             {
                 var actions = slots.Select(x => x.Kind).ToArray();
                 var classOptions = options.Select(x => new ClassOptionDefinition(x.HpCost, x.ParamGain, x.GivesCard)).ToArray();
@@ -514,7 +564,9 @@ namespace Uta.Shared.Domain.Produce
                     week.ExamEarlyEndScore,
                     week.RivalBaseScore,
                     actions,
-                    classOptions);
+                    classOptions,
+                    supply.MinPt,
+                    supply.MaxPt);
             }
 
             // V5
@@ -842,9 +894,8 @@ namespace Uta.Shared.Domain.Produce
             }
 
             // V10 の ExamRankReward
-            private Dictionary<long, int> BuildRewards(Dictionary<long, ExamRankRewardRow> rewardRows)
+            private Dictionary<long, ExamRankRewardRow> BuildRewards(Dictionary<long, ExamRankRewardRow> rewardRows)
             {
-                var result = new Dictionary<long, int>();
                 foreach (var kind in new[] { ExamKind.Mid, ExamKind.Final })
                 {
                     for (var rank = 1; rank <= 3; rank++)
@@ -862,8 +913,70 @@ namespace Uta.Shared.Domain.Produce
                     {
                         Problem("ExamRankReward " + row.ExamKind + "/" + row.Rank + ": ParamAll が負");
                     }
+                }
 
-                    result.Add(Key((int)row.ExamKind, row.Rank), row.ParamAll);
+                return rewardRows;
+            }
+
+            private ConsultDefinition BuildConsult()
+            {
+                if (rows.ConsultSettings.Count != 1)
+                {
+                    Problem("ConsultSetting: 1 行でなければならない");
+                    return null;
+                }
+
+                var row = rows.ConsultSettings[0];
+                var values = new[] { row.CardPtN, row.CardPtR, row.CardPtSR, row.CardPtSSR, row.DrinkPtFree, row.DrinkPtPlan, row.DiscountPercent, row.EnhancePt, row.RemovePt, row.CostStepPt };
+                if (values.Any(x => x < 0) || row.DiscountPercent > 100)
+                {
+                    Problem("ConsultSetting: 値が範囲外");
+                }
+
+                return new ConsultDefinition(
+                    row.CardPtN, row.CardPtR, row.CardPtSR, row.CardPtSSR, row.DrinkPtFree, row.DrinkPtPlan,
+                    row.DiscountPercent, row.EnhancePt, row.RemovePt, row.CostStepPt);
+            }
+
+            private Dictionary<int, OutingEventDefinition> BuildOutingEvents(
+                Dictionary<int, OutingEventRow> eventRows,
+                Dictionary<long, OutingOptionRow> outingOptionRows)
+            {
+                foreach (var option in outingOptionRows.Values)
+                {
+                    if (!eventRows.ContainsKey(option.OutingEventId))
+                    {
+                        Problem("OutingOption " + option.OutingEventId + "/" + option.Order + ": OutingEvent がない");
+                    }
+                }
+
+                var result = new Dictionary<int, OutingEventDefinition>();
+                foreach (var row in eventRows.Values)
+                {
+                    var name = "OutingEvent " + row.OutingEventId;
+                    var options = outingOptionRows.Values
+                        .Where(x => x.OutingEventId == row.OutingEventId)
+                        .OrderBy(x => x.Order)
+                        .Select(x => new OutingOptionDefinition(x.PtCost, x.HpRecoverPercent, x.Effect))
+                        .ToArray();
+                    if (row.Group == OutingGroup.Nothing || options.Length == 0)
+                    {
+                        Problem(name + ": Group か選択肢がない");
+                    }
+                    else if (options.Count(x => x.PtCost == 0 && x.Effect == OutingEffect.Nothing) != 1)
+                    {
+                        Problem(name + ": 必ず選べる選択肢が 1 つでない");
+                    }
+
+                    result.Add(row.OutingEventId, new OutingEventDefinition(row.OutingEventId, row.Group, options));
+                }
+
+                foreach (var group in new[] { OutingGroup.BeforeMidExam, OutingGroup.AfterMidExam })
+                {
+                    if (eventRows.Values.All(x => x.Group != group))
+                    {
+                        Problem("OutingEvent: " + group + " のイベントがない");
+                    }
                 }
 
                 return result;

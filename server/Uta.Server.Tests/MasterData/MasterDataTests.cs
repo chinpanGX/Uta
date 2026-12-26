@@ -22,6 +22,8 @@ public class MasterDataTests
         { typeof(Uta.MasterData.ConditionSubject), typeof(Uta.Shared.Domain.Lesson.ConditionSubject) },
         { typeof(Uta.MasterData.Comparator), typeof(Uta.Shared.Domain.Lesson.Comparator) },
         { typeof(Uta.MasterData.CardFaceKind), typeof(Uta.Shared.Domain.Lesson.CardFaceKind) },
+        { typeof(Uta.MasterData.OutingGroup), typeof(Uta.Shared.Domain.Produce.OutingGroup) },
+        { typeof(Uta.MasterData.OutingEffect), typeof(Uta.Shared.Domain.Produce.OutingEffect) },
     };
 
     [Fact]
@@ -200,6 +202,15 @@ public class MasterDataTests
         Assert.Equal(100, Db.PlayerLevelExpTable.Count);
         Assert.Equal(12, Db.DrinkTable.Count);
         Assert.Equal(10, Db.ProduceItemTable.Count);
+    }
+
+    [Fact]
+    public void ConsultAndOuting_HaveExpectedCounts()
+    {
+        Assert.Equal(14, Db.SupplySettingTable.Count);
+        Assert.Equal(1, Db.ConsultSettingTable.Count);
+        Assert.Equal(6, Db.OutingEventTable.Count);
+        Assert.Equal(18, Db.OutingOptionTable.Count);
     }
 
     [Fact]

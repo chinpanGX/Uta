@@ -133,7 +133,7 @@ namespace Uta.Shared.Domain.Tests.Produce
         {
             var rows = TestProduceMaster.LoadRows();
             rows.Scenarios = rows.Scenarios
-                .Select(s => s.ScenarioId == 1 ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, s.ParamCap, s.RetryCount, 0, s.ClearDrinkRatePerTenThousand) : s)
+                .Select(s => s.ScenarioId == 1 ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, s.ParamCap, s.RetryCount, 0, s.ClearDrinkRatePerTenThousand, s.LessonClearPt, s.FinishingClearPt) : s)
                 .ToArray();
 
             AssertThrowsContaining(rows, "Scenario 1", "RestStartWeek");
@@ -174,7 +174,7 @@ namespace Uta.Shared.Domain.Tests.Produce
         {
             var rows = TestProduceMaster.LoadRows();
             rows.Scenarios = rows.Scenarios
-                .Select(s => s.ScenarioId == 1 ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, s.ParamCap, s.RetryCount, s.RestStartWeek, rate) : s)
+                .Select(s => s.ScenarioId == 1 ? new ScenarioRow(s.ScenarioId, s.Name, s.Difficulty, s.WeekCount, s.ParamCap, s.RetryCount, s.RestStartWeek, rate, s.LessonClearPt, s.FinishingClearPt) : s)
                 .ToArray();
 
             AssertThrowsContaining(rows, "Scenario 1", "ClearDrinkRatePerTenThousand");
@@ -342,6 +342,86 @@ namespace Uta.Shared.Domain.Tests.Produce
             AddOutingSlot(rows);
 
             AssertThrowsContaining(rows, "FinalExam", "未対応");
+        }
+
+        [Fact]
+        public void Create_ConsultAndOuting_MatchesSpec()
+        {
+            var consult = Catalog.Consult;
+            Assert.Equal(new[] { 50, 80, 150, 200 }, new[] { Rarity.N, Rarity.R, Rarity.SR, Rarity.SSR }.Select(consult.GetCardPt).ToArray());
+            Assert.Equal(50, consult.GetDrinkPt(Plan.Free));
+            Assert.Equal(80, consult.GetDrinkPt(Plan.Sense));
+            Assert.Equal(new[] { 1, 2, 3 }, Catalog.GetOutingEventIds(OutingGroup.BeforeMidExam).ToArray());
+            Assert.Equal(new[] { 4, 5, 6 }, Catalog.GetOutingEventIds(OutingGroup.AfterMidExam).ToArray());
+            var option = Catalog.GetOutingEvent(3).Options[1];
+            Assert.Equal(50, option.PtCost);
+            Assert.Equal(20, option.HpRecoverPercent);
+            Assert.Equal(OutingEffect.RemoveCard, option.Effect);
+        }
+
+        [Fact]
+        public void Create_TwoConsultSettings_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.ConsultSettings = rows.ConsultSettings.Concat(rows.ConsultSettings).ToList();
+
+            AssertThrowsContaining(rows, "ConsultSetting: 1 行でなければならない");
+        }
+
+        [Fact]
+        public void Create_ConsultSettingOutOfRange_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.ConsultSettings = new[] { new ConsultSettingRow(1, 50, 80, 150, 200, 50, 80, 101, 100, 100, 25) };
+
+            AssertThrowsContaining(rows, "ConsultSetting: 値が範囲外");
+        }
+
+        [Fact]
+        public void Create_OutingOptionWithoutEvent_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.OutingOptions = rows.OutingOptions.Concat(new[] { new OutingOptionRow(99, 1, 0, 0, OutingEffect.Nothing) }).ToList();
+
+            AssertThrowsContaining(rows, "OutingOption 99/1: OutingEvent がない");
+        }
+
+        [Fact]
+        public void Create_OutingEventWithoutOption_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.OutingOptions = rows.OutingOptions.Where(x => x.OutingEventId != 1).ToList();
+
+            AssertThrowsContaining(rows, "OutingEvent 1: Group か選択肢がない");
+        }
+
+        [Fact]
+        public void Create_OutingEventWithoutFreeOption_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.OutingOptions = rows.OutingOptions.Where(x => !(x.OutingEventId == 1 && x.Order == 1)).ToList();
+
+            AssertThrowsContaining(rows, "OutingEvent 1: 必ず選べる選択肢が 1 つでない");
+        }
+
+        [Fact]
+        public void Create_OutingGroupWithoutEvent_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.OutingEvents = rows.OutingEvents.Where(x => x.Group != OutingGroup.AfterMidExam).ToList();
+
+            AssertThrowsContaining(rows, "OutingEvent: AfterMidExam のイベントがない");
+        }
+
+        [Fact]
+        public void Create_SupplyRangeInvalid_Throws()
+        {
+            var rows = TestProduceMaster.LoadRows();
+            rows.SupplySettings = rows.SupplySettings
+                .Select(x => x.ScenarioId == 2 && x.Week == 2 ? new SupplySettingRow(2, 2, 60, 40) : x)
+                .ToList();
+
+            AssertThrowsContaining(rows, "SupplySetting 2/2: 範囲が不正");
         }
 
         [Fact]

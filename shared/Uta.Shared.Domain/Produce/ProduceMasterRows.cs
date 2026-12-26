@@ -34,5 +34,9 @@ namespace Uta.Shared.Domain.Produce
 
         public IReadOnlyList<DrinkRow> Drinks { get; set; } = new DrinkRow[0];
         public IReadOnlyList<ProduceItemRow> ProduceItems { get; set; } = new ProduceItemRow[0];
+        public IReadOnlyList<SupplySettingRow> SupplySettings { get; set; } = new SupplySettingRow[0];
+        public IReadOnlyList<ConsultSettingRow> ConsultSettings { get; set; } = new ConsultSettingRow[0];
+        public IReadOnlyList<OutingEventRow> OutingEvents { get; set; } = new OutingEventRow[0];
+        public IReadOnlyList<OutingOptionRow> OutingOptions { get; set; } = new OutingOptionRow[0];
     }
 }
