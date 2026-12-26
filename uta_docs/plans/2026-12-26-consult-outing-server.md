@@ -1,6 +1,6 @@
 ---
 title: 実装計画: 相談・おでかけ 1/2 ドメインとサーバー
-status: ready
+status: in-progress
 updated: 2026-12-26
 spec: ../wiki/systems/produce.md, ../wiki/architecture/produce-domain.md, ../wiki/architecture/server/produce-server.md, ../wiki/architecture/master/produce-tables.md
 ---
@@ -497,4 +497,5 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 ## 7. 実装メモ
 
-（実装のときに書く）
+| タスク | コミット | ズレ・確認できていないこと |
+|---|---|---|
