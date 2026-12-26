@@ -470,17 +470,17 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 | 3 | `ProduceEngineWeekTests.Supply_GainsProducePt` ほか 3 件 | 支給の量が範囲の中（100 個のシード）。クリア報酬が 30・50。中間試験の 1 位で 125。最終試験で増えない |
 | 3 | `ProduceReplayTests.Replay_ConsultAndOuting_SameState` | 相談とおでかけを含む操作列を、同じシードで再生して同じ状態になる |
 | 3 | `ProduceSnapshotTests.RoundTrip_ConsultPhases_SameState` | 局面 `Consult`・`CardSelect` の途中で写して戻しても同じ |
-| 4 | `ProduceResponseMapperTests` に 4 件 | 3 つの項目が、その局面のときだけ入る。`WeekSelect` の間、相談の品を返さない |
-| 5 | `ProduceOperationTests` に 5 件 | RPC で、相談の交換と終わり、おでかけの「カードを選ぶ」、「選ばない」ができる。`Kind` が `Nothing` なら `PRODUCE_INVALID_ARGUMENT`。週の選択で相談の操作を送ると `PRODUCE_UNEXPECTED_PHASE` |
+| 4 | `ProduceResponseMapperTests` に 4 件 | 3 つの項目が、その局面のときだけ入る。`WeekSelect` の間、相談の品を返さない。相談の 1 件は、`ConsultEnhanceCount`・`ConsultRemoveCount` に違う値を入れ、`EnhanceCost`・`RemoveCost`・`EnhanceableInstanceIds`・`RemovableInstanceIds` が入れ替わっていないことも見る（対象の並びの 2 つは、違う中身になるデッキで比べる） |
+| 5 | `ProduceOperationTests` に 6 件 | RPC で、相談の交換と終わり、おでかけの「カードを選ぶ」、「選ばない」ができる。`Kind` が `Nothing` なら `PRODUCE_INVALID_ARGUMENT`。週の選択で相談の操作を送ると `PRODUCE_UNEXPECTED_PHASE`。相談の強化と削除を 1 回ずつ送る: 強化は、対象のカードの `Enhanced` が真になり、デッキの枚数が変わらない。削除は、対象のカードだけが消える。どちらも `ProducePt` が 100 減る |
 | 5 | `ProduceCatalogTests` に 2 件 | 3.6 の 2 つの検査の例外が、崩した行で出る |
 | 5 | `MasterDataInvariantTests` に 2 件 | `SupplySetting` が支給の週と 1 対 1。`Outing` を出すシナリオに `MidExam` の週がある |
 
-`ProduceOperationTests` の 5 件のうち 4 件は、保存した状態を書き換えて作る。初級（`ScenarioId` 2）で `StartAsync` → `produce_sessions.state` を `ProduceStateSerializer.Deserialize` で読む → `Snapshot` を書き換える → `Serialize` して `UPDATE` で書き戻す → RPC を呼ぶ。読み方は `ProducePlayTests.Replay_FromSavedOperations_MatchesSavedState` と同じ。書き換える値:
+`ProduceOperationTests` の 6 件のうち 5 件は、保存した状態を書き換えて作る。初級（`ScenarioId` 2）で `StartAsync` → `produce_sessions.state` を `ProduceStateSerializer.Deserialize` で読む → `Snapshot` を書き換える → `Serialize` して `UPDATE` で書き戻す → RPC を呼ぶ。読み方は `ProducePlayTests.Replay_FromSavedOperations_MatchesSavedState` と同じ。書き換える値:
 
 | テスト | `Snapshot` の値 |
 |---|---|
 | カードを選ぶ、選ばない（2 件） | `Week` 4、`ProducePt` 200、`OutingEventId` 3、`ClassOptionParams` は空。`SlotIndex` 1（おでかけ）、`OptionIndex` 1（50pt の `RemoveCard`）を選ぶ |
-| 相談の交換と終わり、`Kind` が `Nothing`（2 件） | `Week` 4、`ProducePt` 200、`ConsultCards` は `{ 1, 2 }`、`ConsultDrinks` は空、`ConsultDiscountIndex` は 0。`SlotIndex` 2 で相談に入る |
+| 相談の交換と終わり、強化と削除、`Kind` が `Nothing`（3 件） | `Week` 4、`ProducePt` 200、`ConsultCards` は `{ 1, 2 }`、`ConsultDrinks` は空、`ConsultDiscountIndex` は 0。`SlotIndex` 2 で相談に入る。交換は `ItemIndex` 1 を送り、2 番目の品が交換されることを見る |
 
 残りの 1 件（局面が違う）は、状態を書き換えず、`StartAsync` の直後に送る。
 

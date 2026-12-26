@@ -54,7 +54,9 @@ public class ProduceResponseMapperTests
         Assert.Equal([1, -1], response.Lesson.ProduceItemRemainingCounts);
     }
 
-    private static ProduceStateResponse MapPhase(ProducePhase phase) => Map(x =>
+    private static ProduceStateResponse MapPhase(ProducePhase phase) => Map(x => SetPhase(x, phase));
+
+    private static void SetPhase(ProduceSnapshot x, ProducePhase phase)
     {
         x.Lesson = null;
         x.Phase = phase;
@@ -64,7 +66,7 @@ public class ProduceResponseMapperTests
         x.ConsultCards = [1, 2];
         x.ConsultDiscountIndex = 0;
         x.ConsultEnhanced = true;
-    });
+    }
 
     [Fact]
     public void ToStateResponse_Outing_OnlyInWeekSelect()
@@ -81,12 +83,31 @@ public class ProduceResponseMapperTests
     [Fact]
     public void ToStateResponse_Consult_OnlyInConsult()
     {
-        var consult = MapPhase(ProducePhase.Consult).Consult;
+        var uniqueInstanceId = 0;
+        var enhancedInstanceId = 0;
+        var consult = Map(x =>
+        {
+            SetPhase(x, ProducePhase.Consult);
+            x.ConsultEnhanceCount = 1;
+            x.ConsultRemoveCount = 2;
+            // 固有カードは強化だけ、強化済みのカードは削除だけができるので、対象の並びが違う中身になる
+            var uniqueCardId = Catalog.GetIdol(1).UniqueCardId;
+            uniqueInstanceId = x.Deck.Where(c => c.CardId == uniqueCardId).Min(c => c.InstanceId);
+            var other = x.Deck.First(c => c.CardId != uniqueCardId);
+            other.Enhanced = true;
+            enhancedInstanceId = other.InstanceId;
+        }).Consult;
 
         Assert.Equal([1, 2], consult.Items.Select(x => x.MasterId));
         Assert.True(consult.Items[0].Discounted);
         Assert.True(consult.EnhanceUsed);
         Assert.False(consult.RemoveUsed);
+        Assert.Equal(125, consult.EnhanceCost);
+        Assert.Equal(150, consult.RemoveCost);
+        Assert.Contains(uniqueInstanceId, consult.EnhanceableInstanceIds);
+        Assert.DoesNotContain(enhancedInstanceId, consult.EnhanceableInstanceIds);
+        Assert.Contains(enhancedInstanceId, consult.RemovableInstanceIds);
+        Assert.DoesNotContain(uniqueInstanceId, consult.RemovableInstanceIds);
         Assert.Null(MapPhase(ProducePhase.CardSelect).Consult);
     }
 

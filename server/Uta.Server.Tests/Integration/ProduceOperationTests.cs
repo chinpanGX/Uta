@@ -394,9 +394,10 @@ public class ProduceOperationTests(PostgresFixture postgres)
         return (consulting, factory, channel, player);
     }
 
-    private static Task<ProduceStateResponse> ConsultAsync(PlayerClient player, string requestId, int op, ConsultActionKind kind) =>
+    private static Task<ProduceStateResponse> ConsultAsync(
+        PlayerClient player, string requestId, int op, ConsultActionKind kind, int itemIndex = 0, int cardInstanceId = 0) =>
         player.CallAsync<IProduceService, ProduceStateResponse>(
-            x => x.ExecuteConsultActionAsync(new ExecuteConsultActionRequest(op, kind, 0, 0)), requestId);
+            x => x.ExecuteConsultActionAsync(new ExecuteConsultActionRequest(op, kind, itemIndex, cardInstanceId)), requestId);
 
     private static Task<ProduceStateResponse> SelectCardAsync(PlayerClient player, string requestId, int op, int instanceId) =>
         player.CallAsync<IProduceService, ProduceStateResponse>(
@@ -439,15 +440,38 @@ public class ProduceOperationTests(PostgresFixture postgres)
         await using var _ = factory;
         using var __ = channel;
 
-        var exchanged = await ConsultAsync(player, "req-6", consulting.OperationNumber, ConsultActionKind.Exchange);
-        Assert.True(exchanged.Consult.Items[0].Sold);
+        var exchanged = await ConsultAsync(player, "req-6", consulting.OperationNumber, ConsultActionKind.Exchange, itemIndex: 1);
+        Assert.False(exchanged.Consult.Items[0].Sold);
+        Assert.True(exchanged.Consult.Items[1].Sold);
         Assert.Equal(consulting.Deck.Length + 1, exchanged.Deck.Length);
-        Assert.Equal(200 - consulting.Consult.Items[0].Price, exchanged.ProducePt);
+        Assert.Equal(200 - consulting.Consult.Items[1].Price, exchanged.ProducePt);
 
         var finished = await ConsultAsync(player, "req-7", exchanged.OperationNumber, ConsultActionKind.Finish);
         Assert.Equal(ProducePhase.WeekSelect, finished.Phase);
         Assert.Equal(5, finished.Week);
         Assert.Null(finished.Consult);
+    }
+
+    [Fact]
+    public async Task ExecuteConsultAction_EnhanceAndRemove_ChangesTargetCard()
+    {
+        var (consulting, factory, channel, player) = await StartConsultAsync();
+        await using var _ = factory;
+        using var __ = channel;
+        var enhanceTarget = consulting.Consult.EnhanceableInstanceIds[0];
+
+        var enhanced = await ConsultAsync(
+            player, "req-6", consulting.OperationNumber, ConsultActionKind.Enhance, cardInstanceId: enhanceTarget);
+        Assert.True(enhanced.Deck.Single(x => x.InstanceId == enhanceTarget).Enhanced);
+        Assert.Equal(consulting.Deck.Length, enhanced.Deck.Length);
+        Assert.Equal(consulting.ProducePt - 100, enhanced.ProducePt);
+
+        var removeTarget = enhanced.Consult.RemovableInstanceIds.First(x => x != enhanceTarget);
+        var removed = await ConsultAsync(
+            player, "req-7", enhanced.OperationNumber, ConsultActionKind.Remove, cardInstanceId: removeTarget);
+        Assert.Equal(
+            enhanced.Deck.Select(x => x.InstanceId).Where(x => x != removeTarget), removed.Deck.Select(x => x.InstanceId));
+        Assert.Equal(enhanced.ProducePt - 100, removed.ProducePt);
     }
 
     [Fact]
