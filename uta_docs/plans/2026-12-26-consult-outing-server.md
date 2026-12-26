@@ -500,6 +500,7 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 | タスク | コミット | ズレ・確認できていないこと |
 |---|---|---|
-| 1 | `3ac2cb9` | `master-gen` が `client/uta/Assets/StreamingAssets/MasterData/masterdata.manifest.json` も書き直す。0.2 の範囲に無いので、0.3 の止まる条件に当たり、ここで人に返した。`ConsultDefinition` のコンストラクターは `public` にした。生成した client の `.cs` の `.meta` はまだ無い（タスク 6） |
+| 1 | `3ac2cb9` | `master-gen` が `client/uta/Assets/StreamingAssets/MasterData/masterdata.manifest.json` も書き直す。0.2 の範囲に無いので、0.3 の止まる条件に当たり、一度人に返した（範囲に足して解消。#114）。`ConsultDefinition` のコンストラクターは `public` にした。生成した client の `.cs` の `.meta` はまだ無い（タスク 6） |
+| 2 | `c0d5c79` | なし |
 
-次に行うのはタスク 2。0.2 の範囲の判断を待つ。タスク 2〜6 は手を付けていない。
+次に行うのはタスク 3。
