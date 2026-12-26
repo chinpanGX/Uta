@@ -327,7 +327,7 @@ Unity のシーン（`.unity`）は機能の単位で 4 つに分ける。画面
 
 ## 未決事項
 
-- 7.6.1 は、仕様の [Uta案] の規則（[produce.md](../systems/produce.md)・[idol-support.md](../systems/idol-support.md)・[lesson-card.md](../systems/lesson-card.md) の未決事項。ユーザーの確認待ち）を前提にする
+- 7.6.1 は、仕様の規則（[produce.md](../systems/produce.md)・[idol-support.md](../systems/idol-support.md)・[lesson-card.md](../systems/lesson-card.md)。2026-12-26 にユーザーが了承）を前提にする
 - 画面の名称・文言（Uta 独自のものにする。[glossary.md](../glossary.md) の仮称を置き換える）
 - Addressables に移ったあとの、マスタの更新確認のタイミングと更新中の表示
 - 予測値をどの画面要素に出すか（カードの詳細、スコアのプレビューなど）
