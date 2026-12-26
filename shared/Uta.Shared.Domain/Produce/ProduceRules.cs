@@ -14,6 +14,12 @@ namespace Uta.Shared.Domain.Produce
         /// <summary>スキルカードの選択肢の枠数（produce.md 3.5）</summary>
         public const int OfferSlotCount = 3;
 
+        /// <summary>相談に並ぶスキルカードの数（produce.md 3.9）</summary>
+        public const int ConsultCardCount = 4;
+
+        /// <summary>相談に並ぶドリンクの数（produce.md 3.9）</summary>
+        public const int ConsultDrinkCount = 4;
+
         /// <summary>ドリンクの所持上限（produce.md 3.6）</summary>
         public const int DrinkLimit = 3;
 

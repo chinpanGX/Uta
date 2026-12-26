@@ -504,7 +504,8 @@ namespace Uta.Shared.Domain.Produce
 
                 foreach (var kind in actions)
                 {
-                    if (kind != ActionKind.Lesson && kind != ActionKind.Class && kind != ActionKind.Supply)
+                    if (kind != ActionKind.Lesson && kind != ActionKind.Class && kind != ActionKind.Supply
+                        && kind != ActionKind.Outing && kind != ActionKind.Consult)
                     {
                         Problem(name + ": 未対応の行動 " + kind);
                     }

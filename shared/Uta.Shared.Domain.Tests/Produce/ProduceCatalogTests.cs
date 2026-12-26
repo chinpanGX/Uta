@@ -287,10 +287,10 @@ namespace Uta.Shared.Domain.Tests.Produce
         }
 
         [Fact]
-        public void Create_OutingSlot_Throws()
+        public void Create_UnsupportedActionSlot_Throws()
         {
             var rows = TestProduceMaster.LoadRows();
-            AddOutingSlot(rows);
+            AddUnsupportedSlot(rows);
 
             AssertThrowsContaining(rows, "未対応");
         }
@@ -339,7 +339,7 @@ namespace Uta.Shared.Domain.Tests.Produce
         {
             var rows = TestProduceMaster.LoadRows();
             ChangeScenario1LastWeek(rows);
-            AddOutingSlot(rows);
+            AddUnsupportedSlot(rows);
 
             AssertThrowsContaining(rows, "FinalExam", "未対応");
         }
@@ -454,9 +454,9 @@ namespace Uta.Shared.Domain.Tests.Produce
                 : x).ToList();
         }
 
-        private static void AddOutingSlot(ProduceMasterRows rows)
+        private static void AddUnsupportedSlot(ProduceMasterRows rows)
         {
-            rows.WeekActionSlots = rows.WeekActionSlots.Concat(new[] { new WeekActionSlotRow(2, 2, 3, ActionKind.Outing) }).ToList();
+            rows.WeekActionSlots = rows.WeekActionSlots.Concat(new[] { new WeekActionSlotRow(2, 2, 3, (ActionKind)99) }).ToList();
         }
 
         private static void AddEffect(ProduceMasterRows rows, int groupId, EffectOp op, PersistentTrigger trigger, int refEffectGroupId)

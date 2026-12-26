@@ -34,11 +34,29 @@ namespace Uta.Shared.Domain.Tests.Produce
                             throw new InvalidOperationException("選べる授業の選択肢がありません。");
                         }
 
+                        case WeekChoiceKind.Outing:
+                        {
+                            var options = engine.GetOutingOptions(state);
+                            for (var i = options.Count - 1; i >= 0; i--)
+                            {
+                                if (options[i].Selectable)
+                                {
+                                    return ProduceCommand.ChooseOuting(0, options[i].Index);
+                                }
+                            }
+
+                            throw new InvalidOperationException("選べるおでかけの選択肢がありません。");
+                        }
+
                         default:
                             return ProduceCommand.ChooseOther(0);
                     }
                 }
 
+                case ProducePhase.Consult:
+                    return ProduceCommand.ConsultFinish();
+                case ProducePhase.CardSelect:
+                    return ProduceCommand.CardSelectDecline();
                 case ProducePhase.CardOffer:
                     return ProduceCommand.OfferPick(0);
                 case ProducePhase.Lesson:

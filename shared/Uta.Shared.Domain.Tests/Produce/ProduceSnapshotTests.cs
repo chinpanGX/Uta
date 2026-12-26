@@ -56,6 +56,27 @@ namespace Uta.Shared.Domain.Tests.Produce
         }
 
         [Fact]
+        public void RoundTrip_ConsultPhases_SameState()
+        {
+            var catalog = ProduceEngineConsultTests.Catalog;
+            var engine = new ProduceEngine(catalog);
+            var streams = new TestRandomStreamSource(1);
+            var consult = ProduceEngineConsultTests.StartAt(engine, streams, 4, 1000);
+            ProduceEngineConsultTests.EnterConsult(engine, consult, streams);
+            ProduceEngineConsultTests.Accept(engine, consult, streams, ProduceCommand.ConsultExchange(0));
+
+            var select = ProduceEngineConsultTests.Edit(ProduceEngineConsultTests.StartAt(engine, streams, 4, 1000), x => x.OutingEventId = 3);
+            var slot = ProduceEngineConsultTests.Slot(engine, select, WeekChoiceKind.Outing);
+            ProduceEngineConsultTests.Accept(engine, select, streams, ProduceCommand.ChooseOuting(slot, 1));
+            Assert.Equal(ProducePhase.CardSelect, select.Phase);
+
+            foreach (var state in new[] { consult, select })
+            {
+                AssertSameState(state, ProduceSnapshot.From(state, catalog).ToState(catalog));
+            }
+        }
+
+        [Fact]
         public void From_ToState_AfterStart_SameState()
         {
             var engine = new ProduceEngine(Catalog);
