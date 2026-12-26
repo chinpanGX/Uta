@@ -13,6 +13,12 @@ public sealed class ProduceStateResultFactory(ProduceEngine engine, ProduceCatal
             : [];
         var usableHand = state.Lesson is null ? [] : state.Lesson.Zones.Hand.Select(id => engine.CanUse(state, id) == UseCheckResultKind.Ok).ToArray();
         var report = examResult ?? (state.Phase == ProducePhase.ExamResult ? state.LastExam : null);
+        var consult = state.Phase == ProducePhase.Consult
+            ? new ConsultView(
+                engine.GetConsultItems(state), engine.GetConsultEnhanceCost(state), engine.GetConsultRemoveCost(state),
+                engine.GetEnhanceableCards(state), engine.GetRemovableCards(state))
+            : null;
+        var cardSelect = state.Phase == ProducePhase.CardSelect;
         return new ProduceStateResult(
             state,
             weekSelect ? engine.GetWeekChoices(state) : [],
@@ -20,6 +26,10 @@ public sealed class ProduceStateResultFactory(ProduceEngine engine, ProduceCatal
             npcScores,
             report,
             end,
-            usableHand);
+            usableHand,
+            weekSelect ? engine.GetOutingOptions(state) : [],
+            consult,
+            cardSelect ? engine.GetSelectableCards(state) : [],
+            cardSelect ? catalog.GetOutingEvent(state.OutingEventId).Options[state.OutingOptionIndex].Effect : OutingEffect.Nothing);
     }
 }

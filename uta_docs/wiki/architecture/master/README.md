@@ -12,7 +12,7 @@ updated: 2026-12-26
 
 - [masterdata-pipeline.md](masterdata-pipeline.md) — マスター設計編：MasterMemoryAddons による定義・生成・配信、列の型の制約と表現の規約、出し分けの区分
 - [lesson-tables.md](lesson-tables.md) — レッスン・カードのマスタ（5 テーブル）
-- [produce-tables.md](produce-tables.md) — プロデュースのマスタ（14 テーブル）
+- [produce-tables.md](produce-tables.md) — プロデュースのマスタ（18 テーブル）
 - [idol-support-tables.md](idol-support-tables.md) — 育成アイドル・サポートカードのマスタ（9 テーブル）
 - [gacha-tables.md](gacha-tables.md) — ガチャのマスタ（5 テーブル）
 
@@ -36,7 +36,7 @@ MVP で使うマスタのテーブルの一覧。**列と検証の正は「正�
 
 - 区分は [lesson-tables.md](lesson-tables.md) で決めている（スキルカードは表示と判定に使うので Common）。考え方は [masterdata-pipeline.md](masterdata-pipeline.md) 4章
 
-### 2. プロデュース（14 テーブル）
+### 2. プロデュース（18 テーブル）
 
 正のページ: [produce-tables.md](produce-tables.md)
 
@@ -47,7 +47,7 @@ MVP で使うマスタのテーブルの一覧。**列と検証の正は「正�
 | `WeekActionSlot` | `ScenarioId` + `Week` + `Order` | Common | 週の行動の枠 |
 | `ClassOption` | `ScenarioId` + `Week` + `Order` | Common | 授業の選択肢 |
 | `ExamPattern` | `ExamPatternId` | Common | 審査比率と試験のターン配分 |
-| `ExamRankReward` | `ExamKind` + `Rank` | Common | 試験の順位ごとのパラメータ上昇 |
+| `ExamRankReward` | `ExamKind` + `Rank` | Common | 試験の順位ごとのパラメータ上昇と育成pt |
 | `ScoreBonusSetting` | `Id`（1 行） | Common | スコアボーナスの係数 |
 | `EvaluationScoreBand` | `Order` | Common | 最終評価のスコア分の帯 |
 | `EvaluationRank` | `Rank` | Common | 評価値ごとのランク |
@@ -56,8 +56,12 @@ MVP で使うマスタのテーブルの一覧。**列と検証の正は「正�
 | `PlayerLevelExp` | `Level` | Common | プレイヤー Lv ごとの経験値の累計の範囲（From 〜 To） |
 | `Drink` | `DrinkId` | Common | ドリンク |
 | `ProduceItem` | `ProduceItemId` | Common | 育成アイテム |
+| `SupplySetting` | `ScenarioId` + `Week` | Common | 支給の育成pt の範囲 |
+| `ConsultSetting` | `Id`（1 行） | Common | 相談の値段・割引・強化と削除の費用 |
+| `OutingEvent` | `OutingEventId` | Common | おでかけのイベント（名前、中間試験の前か後か） |
+| `OutingOption` | `OutingEventId` + `Order` | Common | おでかけの選択肢（育成pt の費用、体力の回復、追加の効果） |
 
-設計だけで、まだ作っていないもの([produce-tables.md](produce-tables.md) 2章): `SupplySetting`・`ConsultSetting`・`OutingEvent`・`OutingOption`・`TrustLevel`(どれも Common)
+設計だけで、まだ作っていないもの([produce-tables.md](produce-tables.md) 2章): `TrustLevel`(Common)
 
 
 ### 3. 育成アイドル・サポートカード（9 テーブル）
@@ -92,5 +96,5 @@ MVP で使うマスタのテーブルの一覧。**列と検証の正は「正�
 
 ### 5. 索引から見えること
 
-- 合計 33 テーブル（2026-11-01 にレッスンの見出し 2 つとプロデュースの `LessonSetting`・`ExamRivalScore` を減らした）。ServerOnly は `EvaluationRankReward` の 1 つ（`InitialSupportCard`・`InitialSetting` は 2026-11-01 に Common にした）。`[ClientOnly]` のテーブル・列はまだ無い（表示名・説明文は Common の列: `Idol.Name`・`SupportCard.Name`・`Card.Name`・`CardFace.Description`・`Drink.Name`・`Drink.Description`・`ProduceItem.Name`・`ProduceItem.Description`。アイコンは未定義）
+- 合計 37 テーブル（2026-12-26 に相談・おでかけの 4 つを足した。2026-11-01 にレッスンの見出し 2 つとプロデュースの `LessonSetting`・`ExamRivalScore` を減らした）。ServerOnly は `EvaluationRankReward` の 1 つ（`InitialSupportCard`・`InitialSetting` は 2026-11-01 に Common にした）。`[ClientOnly]` のテーブル・列はまだ無い（表示名・説明文は Common の列: `Idol.Name`・`SupportCard.Name`・`Card.Name`・`CardFace.Description`・`Drink.Name`・`Drink.Description`・`ProduceItem.Name`・`ProduceItem.Description`。アイコンは未定義）
 - ServerOnly のテーブルを Common のテーブルから `[Exists]` で参照するものは無い。逆向き（`EvaluationRankReward.Rank` → `EvaluationRank`）は `[Exists]` を付けず、13 ランクがそろうことをサーバーのテストで確かめる（ServerOnly の表から Common の表への `[Exists]` は未確認。[repository-layout.md](../repository-layout.md) 8章。2026-11-01）（2026-11-01 にアドオンのツールで、付けても通ることを確認した: [Unity に取り込む計画](../../../plans/2026-11-01-masterdata-unity.md) 2章）

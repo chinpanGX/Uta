@@ -114,7 +114,12 @@ namespace Uta.Shared.Domain.Tests.Produce
             Accept(engine, state, streams, ProduceCommand.ChooseOther(1));
 
             Assert.Equal(
-                new[] { new RandomStreamKey(RandomStreamKind.Week, 2, 0), new RandomStreamKey(RandomStreamKind.Offer, 2, 0) },
+                new[]
+                {
+                    new RandomStreamKey(RandomStreamKind.Week, 2, 0),
+                    new RandomStreamKey(RandomStreamKind.Week, 2, 0),
+                    new RandomStreamKey(RandomStreamKind.Offer, 2, 0),
+                },
                 streams.Requests.Skip(before).ToArray());
         }
 
@@ -131,7 +136,9 @@ namespace Uta.Shared.Domain.Tests.Produce
             Accept(engine, state, streams, ProduceCommand.ChooseOther(1));
 
             Assert.Empty(state.Drinks);
-            Assert.Equal(new[] { new RandomStreamKey(RandomStreamKind.Offer, 2, 0) }, streams.Requests.Skip(before).ToArray());
+            Assert.Equal(
+                new[] { new RandomStreamKey(RandomStreamKind.Week, 2, 0), new RandomStreamKey(RandomStreamKind.Offer, 2, 0) },
+                streams.Requests.Skip(before).ToArray());
             Assert.Equal(ProducePhase.CardOffer, state.Phase);
         }
 

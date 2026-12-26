@@ -1,6 +1,6 @@
 ---
 title: 実装計画: 相談・おでかけ 1/2 ドメインとサーバー
-status: in-progress
+status: done
 updated: 2026-12-26
 spec: ../wiki/systems/produce.md, ../wiki/architecture/produce-domain.md, ../wiki/architecture/server/produce-server.md, ../wiki/architecture/master/produce-tables.md
 ---
@@ -470,17 +470,17 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 | 3 | `ProduceEngineWeekTests.Supply_GainsProducePt` ほか 3 件 | 支給の量が範囲の中（100 個のシード）。クリア報酬が 30・50。中間試験の 1 位で 125。最終試験で増えない |
 | 3 | `ProduceReplayTests.Replay_ConsultAndOuting_SameState` | 相談とおでかけを含む操作列を、同じシードで再生して同じ状態になる |
 | 3 | `ProduceSnapshotTests.RoundTrip_ConsultPhases_SameState` | 局面 `Consult`・`CardSelect` の途中で写して戻しても同じ |
-| 4 | `ProduceResponseMapperTests` に 4 件 | 3 つの項目が、その局面のときだけ入る。`WeekSelect` の間、相談の品を返さない |
-| 5 | `ProduceOperationTests` に 5 件 | RPC で、相談の交換と終わり、おでかけの「カードを選ぶ」、「選ばない」ができる。`Kind` が `Nothing` なら `PRODUCE_INVALID_ARGUMENT`。週の選択で相談の操作を送ると `PRODUCE_UNEXPECTED_PHASE` |
+| 4 | `ProduceResponseMapperTests` に 4 件 | 3 つの項目が、その局面のときだけ入る。`WeekSelect` の間、相談の品を返さない。相談の 1 件は、`ConsultEnhanceCount`・`ConsultRemoveCount` に違う値を入れ、`EnhanceCost`・`RemoveCost`・`EnhanceableInstanceIds`・`RemovableInstanceIds` が入れ替わっていないことも見る（対象の並びの 2 つは、違う中身になるデッキで比べる） |
+| 5 | `ProduceOperationTests` に 6 件 | RPC で、相談の交換と終わり、おでかけの「カードを選ぶ」、「選ばない」ができる。`Kind` が `Nothing` なら `PRODUCE_INVALID_ARGUMENT`。週の選択で相談の操作を送ると `PRODUCE_UNEXPECTED_PHASE`。相談の強化と削除を 1 回ずつ送る: 強化は、対象のカードの `Enhanced` が真になり、デッキの枚数が変わらない。削除は、対象のカードだけが消える。どちらも `ProducePt` が 100 減る |
 | 5 | `ProduceCatalogTests` に 2 件 | 3.6 の 2 つの検査の例外が、崩した行で出る |
 | 5 | `MasterDataInvariantTests` に 2 件 | `SupplySetting` が支給の週と 1 対 1。`Outing` を出すシナリオに `MidExam` の週がある |
 
-`ProduceOperationTests` の 5 件のうち 4 件は、保存した状態を書き換えて作る。初級（`ScenarioId` 2）で `StartAsync` → `produce_sessions.state` を `ProduceStateSerializer.Deserialize` で読む → `Snapshot` を書き換える → `Serialize` して `UPDATE` で書き戻す → RPC を呼ぶ。読み方は `ProducePlayTests.Replay_FromSavedOperations_MatchesSavedState` と同じ。書き換える値:
+`ProduceOperationTests` の 6 件のうち 5 件は、保存した状態を書き換えて作る。初級（`ScenarioId` 2）で `StartAsync` → `produce_sessions.state` を `ProduceStateSerializer.Deserialize` で読む → `Snapshot` を書き換える → `Serialize` して `UPDATE` で書き戻す → RPC を呼ぶ。読み方は `ProducePlayTests.Replay_FromSavedOperations_MatchesSavedState` と同じ。書き換える値:
 
 | テスト | `Snapshot` の値 |
 |---|---|
 | カードを選ぶ、選ばない（2 件） | `Week` 4、`ProducePt` 200、`OutingEventId` 3、`ClassOptionParams` は空。`SlotIndex` 1（おでかけ）、`OptionIndex` 1（50pt の `RemoveCard`）を選ぶ |
-| 相談の交換と終わり、`Kind` が `Nothing`（2 件） | `Week` 4、`ProducePt` 200、`ConsultCards` は `{ 1, 2 }`、`ConsultDrinks` は空、`ConsultDiscountIndex` は 0。`SlotIndex` 2 で相談に入る |
+| 相談の交換と終わり、強化と削除、`Kind` が `Nothing`（3 件） | `Week` 4、`ProducePt` 200、`ConsultCards` は `{ 1, 2 }`、`ConsultDrinks` は空、`ConsultDiscountIndex` は 0。`SlotIndex` 2 で相談に入る。交換は `ItemIndex` 1 を送り、2 番目の品が交換されることを見る |
 
 残りの 1 件（局面が違う）は、状態を書き換えず、`StartAsync` の直後に送る。
 
@@ -500,6 +500,23 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 
 | タスク | コミット | ズレ・確認できていないこと |
 |---|---|---|
-| 1 | `3ac2cb9` | `master-gen` が `client/uta/Assets/StreamingAssets/MasterData/masterdata.manifest.json` も書き直す。0.2 の範囲に無いので、0.3 の止まる条件に当たり、ここで人に返した。`ConsultDefinition` のコンストラクターは `public` にした。生成した client の `.cs` の `.meta` はまだ無い（タスク 6） |
+| 1 | `3ac2cb9` | `master-gen` が `client/uta/Assets/StreamingAssets/MasterData/masterdata.manifest.json` も書き直す。0.2 の範囲に無いので、0.3 の止まる条件に当たり、一度人に返した（範囲に足して解消。#114）。`ConsultDefinition` のコンストラクターは `public` にした。生成した client の `.cs` の `.meta` はまだ無い（タスク 6） |
+| 2 | `c0d5c79` | なし |
+| 3 | `3529f49` | なし。`ProduceViews.cs` の `.meta` はまだ無い（タスク 6） |
+| 4 | `1ff7145` | なし。Unity でのコンパイルと、足した `.cs` の `.meta` はまだ（タスク 6） |
+| 5 | `3bd539f` | なし。client のテストの実行はまだ（タスク 6） |
+| 6 | `711aa4e`・`27357a7` | なし。`unity recompile` はエラー 0。EditMode 676 件、PlayMode 6 件が失敗 0。`.meta` は 15 個 |
 
-次に行うのはタスク 2。0.2 の範囲の判断を待つ。タスク 2〜6 は手を付けていない。
+| レビュー対応 | `4295db0` | 5.2 に、相談の強化・削除を RPC で送るテストが漏れていた。計画に足して実装した |
+
+PR は #115（タスク 1 は #113 でマージ済み）。受け入れ（5.3）は通った。IL2CPP のビルドと実機は未確認。
+
+コードレビューは、Critical 0・Important 1（対応済み）・Minor 10。残した Minor:
+
+- shared: おでかけのチェンジの対象の絞り込み・強化の結果・チェンジの再生・4 つ目のドリンクは、テストが無いか緩い（`ProduceEngineOutingTests`・`ProduceReplayTests`）
+- shared: `ScenarioWeek` に無い週の `SupplySetting` の行を、`ProduceCatalog` が黙って捨てる。今の CSV は `MasterDataInvariantTests` が見ている
+- shared: `ProduceEngine` に、自前の `Contains` が 2 つある
+- server: 選んだ選択肢の効果を引く式が、`ProduceStateResultFactory` と `ProduceEngine.GetSelectedEffect` の 2 か所にある
+- client: `MasterDataLoaderTests` が、足した 4 表の行数を見ていない
+- client: `FakeProduceService` のコメントの「8 つの操作」は、正しくは 7 つ
+- [2/2 の計画](2026-12-26-consult-outing-client.md) の `FakeProduceService` の記録の書式が、実装と違う。実装は `ExecuteConsultAction:<操作番号>,<Kind>,<ItemIndex>,<CardInstanceId>` と `SelectCard:<操作番号>,<CardInstanceId>`。2/2 を始める前に、2/2 の計画を実装に合わせる

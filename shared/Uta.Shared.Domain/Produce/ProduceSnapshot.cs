@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using Uta.Shared.Domain.Lesson;
 
 namespace Uta.Shared.Domain.Produce
@@ -86,6 +87,18 @@ namespace Uta.Shared.Domain.Produce
         public ExamReportSnapshot MidExam { get; set; }
         public ProduceResultSnapshot Result { get; set; }
         public OperationSnapshot[] Operations { get; set; } = new OperationSnapshot[0];
+        public int ProducePt { get; set; }
+        public int OutingEventId { get; set; }
+        public int OutingOptionIndex { get; set; } = -1;
+        public int[] ConsultCards { get; set; } = new int[0];
+        public int[] ConsultDrinks { get; set; } = new int[0];
+        public int ConsultDiscountIndex { get; set; } = -1;
+        public int[] ConsultSoldIndexes { get; set; } = new int[0];
+        public bool InConsult { get; set; }
+        public bool ConsultEnhanced { get; set; }
+        public bool ConsultRemoved { get; set; }
+        public int ConsultEnhanceCount { get; set; }
+        public int ConsultRemoveCount { get; set; }
 
         /// <summary>
         /// 状態から写しを作る。catalog は状態を動かしたエンジンの ProduceCatalog と同じインスタンスであること。
@@ -122,6 +135,18 @@ namespace Uta.Shared.Domain.Produce
                 Drinks = LessonSnapshot.CopyInts(state.Drinks),
                 PendingDrinkId = state.PendingDrinkId,
                 ProduceItems = LessonSnapshot.CopyInts(state.ProduceItems),
+                ProducePt = state.ProducePt,
+                OutingEventId = state.OutingEventId,
+                OutingOptionIndex = state.OutingOptionIndex,
+                ConsultCards = LessonSnapshot.CopyInts(state.ConsultCards),
+                ConsultDrinks = LessonSnapshot.CopyInts(state.ConsultDrinks),
+                ConsultDiscountIndex = state.ConsultDiscountIndex,
+                ConsultSoldIndexes = LessonSnapshot.CopyInts(state.ConsultSoldIndexes),
+                InConsult = state.InConsult,
+                ConsultEnhanced = state.ConsultEnhanced,
+                ConsultRemoved = state.ConsultRemoved,
+                ConsultEnhanceCount = state.ConsultEnhanceCount,
+                ConsultRemoveCount = state.ConsultRemoveCount,
             };
 
             snapshot.SupportCards = new SupportCardSnapshot[state.Input.SupportCards.Count];
@@ -208,6 +233,9 @@ namespace Uta.Shared.Domain.Produce
             LessonSnapshot.RequireNotNull(Drinks, nameof(Drinks));
             LessonSnapshot.RequireNotNull(ProduceItems, nameof(ProduceItems));
             LessonSnapshot.RequireNotNull(Operations, nameof(Operations));
+            LessonSnapshot.RequireNotNull(ConsultCards, nameof(ConsultCards));
+            LessonSnapshot.RequireNotNull(ConsultDrinks, nameof(ConsultDrinks));
+            LessonSnapshot.RequireNotNull(ConsultSoldIndexes, nameof(ConsultSoldIndexes));
             LessonSnapshot.RequireNoNullElement(SupportCards, nameof(SupportCards));
             LessonSnapshot.RequireNoNullElement(Deck, nameof(Deck));
             LessonSnapshot.RequireNoNullElement(Operations, nameof(Operations));
@@ -260,6 +288,44 @@ namespace Uta.Shared.Domain.Produce
                 LessonSnapshot.RequireId(catalog.ProduceItemIds, id, nameof(ProduceItems));
                 state.AddProduceItem(id);
             }
+
+            state.ProducePt = ProducePt;
+            if (OutingEventId != 0)
+            {
+                try
+                {
+                    catalog.GetOutingEvent(OutingEventId);
+                }
+                catch (KeyNotFoundException e)
+                {
+                    throw new ArgumentException(nameof(OutingEventId) + ": " + OutingEventId + " がありません。", e);
+                }
+
+                state.OutingEventId = OutingEventId;
+            }
+
+            state.OutingOptionIndex = OutingOptionIndex;
+            foreach (var id in ConsultCards)
+            {
+                LessonSnapshot.RequireId(catalog.Cards.CardIds, id, nameof(ConsultCards));
+            }
+
+            foreach (var id in ConsultDrinks)
+            {
+                LessonSnapshot.RequireId(catalog.DrinkIds, id, nameof(ConsultDrinks));
+            }
+
+            state.SetConsultItems(ConsultCards, ConsultDrinks, ConsultDiscountIndex);
+            foreach (var index in ConsultSoldIndexes)
+            {
+                state.AddConsultSold(index);
+            }
+
+            state.InConsult = InConsult;
+            state.ConsultEnhanced = ConsultEnhanced;
+            state.ConsultRemoved = ConsultRemoved;
+            state.ConsultEnhanceCount = ConsultEnhanceCount;
+            state.ConsultRemoveCount = ConsultRemoveCount;
 
             if (Lesson != null)
             {

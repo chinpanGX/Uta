@@ -42,12 +42,12 @@ namespace Uta.Shared.Domain.Produce
             return result;
         }
 
-        /// <summary>枠の順に最大 ProduceRules.OfferSlotCount 枚を引く（produce-domain.md 4章の Offer）。</summary>
-        public static IReadOnlyList<int> Draw(ProduceCatalog catalog, IReadOnlyList<int> candidates, IRandom random)
+        /// <summary>枠の順に最大 slotCount 枚を引く（produce-domain.md 4章の Offer）。</summary>
+        public static IReadOnlyList<int> Draw(ProduceCatalog catalog, IReadOnlyList<int> candidates, IRandom random, int slotCount = ProduceRules.OfferSlotCount)
         {
             var picked = new List<int>();
             var pickedSet = new HashSet<int>();
-            for (var slot = 0; slot < ProduceRules.OfferSlotCount; slot++)
+            for (var slot = 0; slot < slotCount; slot++)
             {
                 var available = new List<int>();
                 for (var i = 0; i < candidates.Count; i++)

@@ -36,6 +36,42 @@ namespace Uta.Shared.Domain.Produce
             return new ProduceCommand(OperationKind.ChooseWeekAction, slotIndex, -1, -1);
         }
 
+        /// <summary>おでかけを選ぶ。引数 2 = 選択肢の番号。</summary>
+        public static ProduceCommand ChooseOuting(int slotIndex, int optionIndex)
+        {
+            return new ProduceCommand(OperationKind.ChooseWeekAction, slotIndex, optionIndex, -1);
+        }
+
+        public static ProduceCommand ConsultExchange(int itemIndex)
+        {
+            return new ProduceCommand(OperationKind.ConsultExchange, itemIndex, 0, 0);
+        }
+
+        public static ProduceCommand ConsultEnhance(int instanceId)
+        {
+            return new ProduceCommand(OperationKind.ConsultEnhance, instanceId, 0, 0);
+        }
+
+        public static ProduceCommand ConsultRemove(int instanceId)
+        {
+            return new ProduceCommand(OperationKind.ConsultRemove, instanceId, 0, 0);
+        }
+
+        public static ProduceCommand ConsultFinish()
+        {
+            return new ProduceCommand(OperationKind.ConsultFinish, 0, 0, 0);
+        }
+
+        public static ProduceCommand CardSelectPick(int instanceId)
+        {
+            return new ProduceCommand(OperationKind.CardSelectPick, instanceId, 0, 0);
+        }
+
+        public static ProduceCommand CardSelectDecline()
+        {
+            return new ProduceCommand(OperationKind.CardSelectDecline, 0, 0, 0);
+        }
+
         public static ProduceCommand OfferPick(int offerIndex)
         {
             return new ProduceCommand(OperationKind.OfferPick, offerIndex, 0, 0);

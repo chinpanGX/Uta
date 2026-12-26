@@ -56,6 +56,27 @@ namespace Uta.Shared.Domain.Tests.Produce
         }
 
         [Fact]
+        public void RoundTrip_ConsultPhases_SameState()
+        {
+            var catalog = ProduceEngineConsultTests.Catalog;
+            var engine = new ProduceEngine(catalog);
+            var streams = new TestRandomStreamSource(1);
+            var consult = ProduceEngineConsultTests.StartAt(engine, streams, 4, 1000);
+            ProduceEngineConsultTests.EnterConsult(engine, consult, streams);
+            ProduceEngineConsultTests.Accept(engine, consult, streams, ProduceCommand.ConsultExchange(0));
+
+            var select = ProduceEngineConsultTests.Edit(ProduceEngineConsultTests.StartAt(engine, streams, 4, 1000), x => x.OutingEventId = 3);
+            var slot = ProduceEngineConsultTests.Slot(engine, select, WeekChoiceKind.Outing);
+            ProduceEngineConsultTests.Accept(engine, select, streams, ProduceCommand.ChooseOuting(slot, 1));
+            Assert.Equal(ProducePhase.CardSelect, select.Phase);
+
+            foreach (var state in new[] { consult, select })
+            {
+                AssertSameState(state, ProduceSnapshot.From(state, catalog).ToState(catalog));
+            }
+        }
+
+        [Fact]
         public void From_ToState_AfterStart_SameState()
         {
             var engine = new ProduceEngine(Catalog);
@@ -264,6 +285,32 @@ namespace Uta.Shared.Domain.Tests.Produce
             var engine = new ProduceEngine(Catalog);
             var state = engine.Start(Input(1, 1), new TestRandomStreamSource(1));
             return ProduceSnapshot.From(state, Catalog);
+        }
+
+        [Fact]
+        public void RoundTrip_ConsultAndOuting_SameState()
+        {
+            var snapshot = StartSnapshot();
+            snapshot.ProducePt = 200;
+            snapshot.OutingEventId = 3;
+            snapshot.OutingOptionIndex = 1;
+            snapshot.ConsultCards = new[] { 1, 2 };
+            snapshot.ConsultDrinks = new[] { 1 };
+            snapshot.ConsultDiscountIndex = 0;
+            snapshot.ConsultSoldIndexes = new[] { 2 };
+            snapshot.InConsult = true;
+            snapshot.ConsultEnhanced = true;
+            snapshot.ConsultRemoved = true;
+            snapshot.ConsultEnhanceCount = 3;
+            snapshot.ConsultRemoveCount = 4;
+
+            var state = snapshot.ToState(Catalog);
+
+            var lines = ProduceStateComparer.Describe(state);
+            Assert.Contains("producePt=200", lines);
+            Assert.Contains("outing=3,1", lines);
+            Assert.Contains("consult=1,2;1;0;2;111;3,4", lines);
+            AssertSameState(state, RoundTrip(state));
         }
 
         [Fact]

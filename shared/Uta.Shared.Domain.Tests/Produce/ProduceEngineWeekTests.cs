@@ -164,7 +164,7 @@ namespace Uta.Shared.Domain.Tests.Produce
             var state = Start(engine, streams, 1);
 
             AssertRejected(engine, state, streams, new ProduceCommand(OperationKind.DiscardDrink, 0, 0, 0), ProduceApplyResultKind.InvalidArgument);
-            AssertRejected(engine, state, streams, new ProduceCommand(OperationKind.ConsultFinish, 0, 0, 0), ProduceApplyResultKind.InvalidArgument);
+            AssertRejected(engine, state, streams, new ProduceCommand(OperationKind.ConsultFinish, 0, 0, 0), ProduceApplyResultKind.UnexpectedPhase);
             AssertRejected(engine, state, streams, new ProduceCommand(OperationKind.Nothing, 0, 0, 0), ProduceApplyResultKind.InvalidArgument);
         }
 
@@ -320,6 +320,64 @@ namespace Uta.Shared.Domain.Tests.Produce
             Assert.Equal(3, state.OfferCards.Count);
             Assert.Equal(30, state.Hp);
             Assert.Contains(new Uta.Shared.Domain.Rng.RandomStreamKey(Uta.Shared.Domain.Rng.RandomStreamKind.Offer, 2, 0), streams.Requests);
+        }
+
+        [Fact]
+        public void Supply_GainsProducePt()
+        {
+            var engine = new ProduceEngine(Catalog);
+            var seen = new SortedSet<int>();
+            for (ulong seed = 1; seed <= 100; seed++)
+            {
+                var streams = new TestRandomStreamSource(seed);
+                var state = ToScenario2Week2(engine, streams);
+                var before = state.ProducePt;
+                engine.Apply(state, ProduceCommand.ChooseOther(1), streams);
+                seen.Add(state.ProducePt - before);
+            }
+
+            Assert.All(seen, x => Assert.InRange(x, 40, 60));
+            Assert.True(seen.Count > 1);
+        }
+
+        [Theory]
+        [InlineData(1, 25, 30)]
+        [InlineData(5, 75, 50)]
+        public void LessonClear_GainsProducePt(int week, int gained, int expected)
+        {
+            var engine = new ProduceEngine(Catalog);
+            var streams = new TestRandomStreamSource(1);
+            var state = Start(engine, streams, 2);
+            if (week > 1)
+            {
+                state = ProduceEngineConsultTests.ToWeek(engine, streams, state, week);
+            }
+
+            engine.Apply(state, ProduceCommand.ChooseLesson(0, ParamKind.Singing), streams);
+            state = ProduceEngineConsultTests.Edit(state, x => x.Lesson.ParamGained = gained);
+            SkipLesson(engine, state, streams);
+
+            Assert.Equal(expected, state.ProducePt);
+        }
+
+        [Theory]
+        [InlineData(6, 125)]
+        [InlineData(13, 0)]
+        public void ExamFirstPlace_GainsProducePt(int week, int expected)
+        {
+            var engine = new ProduceEngine(Catalog);
+            var streams = new TestRandomStreamSource(1);
+            var state = ProduceEngineConsultTests.ToWeek(engine, streams, Start(engine, streams, 2), week);
+            state = ProduceEngineConsultTests.Edit(state, x => x.Lesson.ParamGained = 1000000);
+            while (state.Phase == ProducePhase.Exam)
+            {
+                engine.Apply(state, ProduceCommand.Skip(), streams);
+            }
+
+            engine.Apply(state, ProduceCommand.ExamNoRetry(), streams);
+
+            Assert.Equal(1, state.LastExam.Rank);
+            Assert.Equal(expected, state.ProducePt);
         }
 
         [Fact]

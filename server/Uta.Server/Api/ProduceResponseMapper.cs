@@ -15,7 +15,7 @@ public static class ProduceResponseMapper
         {
             return new ProduceStateResponse(
                 0, ProducePhase.Nothing, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                [], [], [], [], null!, null!, null!, [], 0, []);
+                [], [], [], [], null!, null!, null!, [], 0, [], 0, null!, null!, null!);
         }
 
         var exam = result.ExamResult;
@@ -41,12 +41,25 @@ public static class ProduceResponseMapper
             result.End is null ? null! : ToResultResponse(result.End),
             state.Drinks.ToArray(),
             state.PendingDrinkId,
-            state.ProduceItems.ToArray());
+            state.ProduceItems.ToArray(),
+            state.ProducePt,
+            state.Phase == ProducePhase.WeekSelect && result.OutingOptions.Count > 0
+                ? new OutingDto(
+                    state.OutingEventId,
+                    result.OutingOptions.Select(x => new OutingOptionDto(x.Index, x.PtCost, x.HpRecoverPercent, x.Effect, x.Selectable)).ToArray())
+                : null!,
+            state.Phase == ProducePhase.Consult && result.Consult is { } consult ? ToConsultDto(state, consult) : null!,
+            state.Phase == ProducePhase.CardSelect ? new CardSelectDto(result.SelectEffect, result.SelectableCards.ToArray()) : null!);
     }
 
     public static ProduceResultResponse ToResultResponse(ProduceEndResult end) => new(
         (ProduceEnding)(int)end.Ending, end.ExamResultKind, end.EvaluationValue, end.Rank, end.FinalScore, end.FinalRank,
         end.GachaCurrency, end.Gold, end.SupportPoints, end.Exp, end.PlayerExp);
+
+    private static ConsultDto ToConsultDto(ProduceState state, ConsultView consult) => new(
+        consult.Items.Select(x => new ConsultItemDto(x.Index, x.IsDrink, x.ItemId, x.Price, x.Discounted, x.Sold, x.Selectable)).ToArray(),
+        consult.EnhanceCost, consult.RemoveCost, state.ConsultEnhanced, state.ConsultRemoved,
+        consult.EnhanceableCards.ToArray(), consult.RemovableCards.ToArray());
 
     private static LessonDto ToLessonDto(LessonState lesson, IReadOnlyList<int> npcScores, IReadOnlyList<bool> usableHand)
     {

@@ -9,7 +9,7 @@ namespace Uta.Shared.Contracts.Produce
     public sealed class ProduceStateResponse : IApiResponse<AppCommonDto>
     {
         [SerializationConstructor]
-        public ProduceStateResponse(int operationNumber, ProducePhase phase, int scenarioMasterId, int idolMasterId, int week, int singing, int rhythm, int expression, int hp, int maxHp, int examRetryLeft, DeckCardDto[] deck, WeekActionDto[] weekActions, ClassOptionDto[] classOptions, int[] cardChoiceMasterIds, LessonDto lesson, ExamResultDto examResult, ProduceResultResponse result, int[] drinkMasterIds, int pendingDrinkMasterId, int[] produceItemMasterIds)
+        public ProduceStateResponse(int operationNumber, ProducePhase phase, int scenarioMasterId, int idolMasterId, int week, int singing, int rhythm, int expression, int hp, int maxHp, int examRetryLeft, DeckCardDto[] deck, WeekActionDto[] weekActions, ClassOptionDto[] classOptions, int[] cardChoiceMasterIds, LessonDto lesson, ExamResultDto examResult, ProduceResultResponse result, int[] drinkMasterIds, int pendingDrinkMasterId, int[] produceItemMasterIds, int producePt, OutingDto outing, ConsultDto consult, CardSelectDto cardSelect)
         {
             OperationNumber = operationNumber;
             Phase = phase;
@@ -32,6 +32,10 @@ namespace Uta.Shared.Contracts.Produce
             DrinkMasterIds = drinkMasterIds;
             PendingDrinkMasterId = pendingDrinkMasterId;
             ProduceItemMasterIds = produceItemMasterIds;
+            ProducePt = producePt;
+            Outing = outing;
+            Consult = consult;
+            CardSelect = cardSelect;
         }
 
         [Key(0)]
@@ -101,8 +105,23 @@ namespace Uta.Shared.Contracts.Produce
         [Key(20)]
         public int[] ProduceItemMasterIds { get; }
 
-        /// <summary>共通レスポンス項目。基盤が入れる。</summary>
         [Key(21)]
+        public int ProducePt { get; }
+
+        /// <summary>Phase が WeekSelect で、おでかけがある週だけ値あり</summary>
+        [Key(22)]
+        public OutingDto Outing { get; }
+
+        /// <summary>Phase が Consult のときだけ値あり</summary>
+        [Key(23)]
+        public ConsultDto Consult { get; }
+
+        /// <summary>Phase が CardSelect のときだけ値あり</summary>
+        [Key(24)]
+        public CardSelectDto CardSelect { get; }
+
+        /// <summary>共通レスポンス項目。基盤が入れる。</summary>
+        [Key(25)]
         public AppCommonDto Common { get; set; }
     }
 }

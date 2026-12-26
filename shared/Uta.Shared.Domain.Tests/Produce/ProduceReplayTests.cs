@@ -125,6 +125,48 @@ namespace Uta.Shared.Domain.Tests.Produce
             Assert.Contains(commands, x => x.Kind == OperationKind.UseDrink);
         }
 
+        // 週 2 は支給、週 3 はおでかけ、週 5 は相談を選ぶ
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void Replay_ConsultAndOuting_SameState(int seed)
+        {
+            var catalog = ProduceEngineConsultTests.Catalog;
+            var engine = new ProduceEngine(catalog);
+            var streams = new TestRandomStreamSource((ulong)seed);
+            var input = Input(3, 1);
+            var state = engine.Start(input, streams);
+            var commands = new List<ProduceCommand>();
+            while (state.Week <= 5)
+            {
+                ProduceCommand command;
+                if (state.Phase == ProducePhase.WeekSelect && (state.Week == 2 || state.Week == 3 || state.Week == 5))
+                {
+                    var kind = state.Week == 2 ? WeekChoiceKind.Supply : state.Week == 3 ? WeekChoiceKind.Outing : WeekChoiceKind.Consult;
+                    var slot = ProduceEngineConsultTests.Slot(engine, state, kind);
+                    command = kind == WeekChoiceKind.Outing
+                        ? ProduceCommand.ChooseOuting(slot, engine.GetOutingOptions(state).First(x => x.Selectable).Index)
+                        : ProduceCommand.ChooseOther(slot);
+                }
+                else if (state.Phase == ProducePhase.Consult && engine.GetConsultItems(state).Any(x => x.Selectable))
+                {
+                    command = ProduceCommand.ConsultExchange(engine.GetConsultItems(state).First(x => x.Selectable).Index);
+                }
+                else
+                {
+                    command = ProduceBot.Next(engine, catalog, state);
+                }
+
+                ProduceEngineConsultTests.Accept(engine, state, streams, command);
+                commands.Add(command);
+            }
+
+            AssertSameState(state, Replay(catalog, input, (ulong)seed, commands));
+            Assert.Contains(commands, x => x.Kind == OperationKind.ConsultExchange);
+            Assert.Contains(commands, x => x.Kind == OperationKind.ConsultFinish);
+        }
+
         [Fact]
         public void Replay_WithRetries_SameStateAsOriginal()
         {
