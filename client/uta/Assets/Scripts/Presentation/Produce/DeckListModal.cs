@@ -5,7 +5,7 @@ using Uta.Client.Presentation.Common.Parts;
 
 namespace Uta.Client.Presentation.Produce
 {
-    /// <summary>山札・捨札・除外の一覧のモーダル（Prefab DeckListModal のルート）。</summary>
+    /// <summary>育成アイテム・山札・捨札・除外の一覧のモーダル（Prefab DeckListModal のルート）。</summary>
     public sealed class DeckListModal : ModalBase, IDeckListView
     {
         [SerializeField] private RectTransform listContent; // 縦スクロールの Content
