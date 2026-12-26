@@ -1,7 +1,7 @@
 ---
 title: サービスIF・プレイヤーデータ・ゲームルール（実装設計書 API設計編）
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # サービスIF・プレイヤーデータ・ゲームルール（実装設計書 API設計編）
@@ -42,9 +42,9 @@ updated: 2026-12-25
 | `IGachaService` | `GetGachasAsync`（ガチャごとの交換pt）、`DrawAsync`（単発・10連）、`GetHistoryAsync`、`ExchangeAsync`（交換pt で天井の交換） | GAC-01〜04 | `DrawAsync`・`ExchangeAsync` はあり | `DrawAsync`・`ExchangeAsync` |
 | `IIdolService` | `TrainAsync`（トレーニング）、`AwakenAsync`（覚醒）。MVP では作らない | IDL-02 | あり | 両方 |
 | `ISupportService` | `LevelUpAsync`（所持IDと目標のレベル。強化pt とゴールドを使う）、`LimitBreakAsync`（解放する所持IDと素材の所持ID。[idol-support.md](../systems/idol-support.md) 2.2.1） | SUP-02 | あり | 両方 |
-| `IProduceService` | `GetRentalCandidatesAsync`、`StartAsync`、`ChooseWeekActionAsync`、`ExecuteConsultActionAsync`、`ResolveCardOfferAsync`、`DiscardDrinkAsync`、`DecideExamRetryAsync`、`ExecuteLessonActionAsync`、`GetStateAsync`、`AbandonAsync` | PRD-01〜14、IDL-03・04、SUP-03〜06 | `GetRentalCandidatesAsync`・`GetStateAsync` 以外あり | 副作用ありのすべて |
+| `IProduceService` | `GetRentalCandidatesAsync`、`StartAsync`、`ChooseWeekActionAsync`、`ExecuteConsultActionAsync`、`SelectCardAsync`、`ResolveCardOfferAsync`、`DiscardDrinkAsync`、`DecideExamRetryAsync`、`ExecuteLessonActionAsync`、`GetStateAsync`、`AbandonAsync` | PRD-01〜14、IDL-03・04、SUP-03〜06 | `GetRentalCandidatesAsync`・`GetStateAsync` 以外あり | 副作用ありのすべて |
 
-- MVP で作らない RPC(インターフェースにも宣言しない。作るときに足す): `IIdolService` の 2 つ、`GetRentalCandidatesAsync`、`ExecuteConsultActionAsync`、`GetHistoryAsync`（履歴を見る画面を MVP に置かないため。履歴の保存はする）（[game-spec.md](../overview/game-spec.md) 最小実装範囲）
+- MVP で作らない RPC(インターフェースにも宣言しない。作るときに足す): `IIdolService` の 2 つ、`GetRentalCandidatesAsync`、`ExecuteConsultActionAsync`・`SelectCardAsync`（設計は [produce-domain.md](produce-domain.md) 5.2）、`GetHistoryAsync`（履歴を見る画面を MVP に置かないため。履歴の保存はする）（[game-spec.md](../overview/game-spec.md) 最小実装範囲）
 
 - 名前の付け方: 動詞から始める PascalCase に `Async`。DTO は RPC ごとに1組作り、名前は RPC 名から `Async` を除いて `Request` / `Response` を付ける（`DrawAsync` → `DrawRequest` / `DrawResponse`）。引数を後から足しても、ほかの RPC に影響しない。DTO の型が増えるのは受け入れる。例外は 2 つ [決定。2026-10-31]: 引数の無い RPC（`GetStateAsync`・`AbandonAsync`・`GetGachasAsync` など）は Request を作らない。プロデュースの操作の RPC は、共通の `ProduceStateResponse` を返す（[produce-domain.md](produce-domain.md) 8章）
 - **サインアップ（`SignUpAsync`）とサインイン（`SignInAsync`）** [決定。2026-11-01。ユーザーの判断。2026-10-31 の `SyncAsync` を二つに分けた]: 起動時に 1 回呼ぶ RPC の役割は、サーバーから所持データなどを一括で取る「サインイン」なので、プレイヤーの作成（サインアップ）と分ける。VolTech-MagicOnion も、サインアップ（プレイヤー作成）とサインイン（全件取得）をアプリが作る RPC として想定し、「サインアップ済みかは端末に保存せず、サインインの結果で判断する」としている。用語は [glossary.md](../glossary.md)。流れは [screen-design.md](screen-design.md) 4章: 端末に保存なし → 端末の登録（`RegisterAsync`）→ トークンの発行（`IssueTokenAsync`）→ サインアップ → サインイン。保存あり → トークンの発行 → サインイン。どちらも起動フローでホームに入る前に呼ぶ
@@ -62,6 +62,7 @@ updated: 2026-12-25
 - **操作の RPC は局面ごとに分ける** [決定]
   - `ChooseWeekActionAsync`: 週の行動を選ぶ（レッスン、授業、支給、休む、相談に入る、など。PRD-02）
   - `ExecuteConsultActionAsync`: 相談中の操作（交換・強化・削除・終える）
+  - `SelectCardAsync`: おでかけで強化・削除・チェンジするカードを選ぶ、または選ばない
   - `ResolveCardOfferAsync`: スキルカードの選択肢への操作（選ぶ・再抽選・除去・受け取らない）
   - `DiscardDrinkAsync`: ドリンクを捨てる（ドリンクの整理の局面と、終了以外の入力待ち）
   - `DecideExamRetryAsync`: 試験の後、再挑戦が残るときに（合否にかかわらず）、再挑戦するかを選ぶ
@@ -94,7 +95,7 @@ updated: 2026-12-25
 
 ### 共通レスポンス項目（`Common`）[決定。2026-11-08。ユーザーの判断]
 
-上の 1.1・1.2 の表の「Common」の列は、Response が `Common`（`AppCommonDto`。player_diff = 変更後の通貨・経験値の累計、触ったアイドルとサポートカード、無くなったサポートカードの ID）を持つか。「あり」の Response は `IApiResponse<AppCommonDto>` を実装し、`Common` は変わったものが無ければ null。プロデュースは `ProduceStateResponse`（`StartAsync`・操作の 5 つ）に `Common` があり、報酬が付く完了の応答で通貨と経験値が入る。`ProduceResultResponse`（`AbandonAsync` の応答）・`GetStateAsync`・`SignInAsync`・`SignUpAsync` には無い。中身と作り方は [server-foundation.md](server/server-foundation.md) の共通レスポンス項目。既存の項目（`DrawResponse.GachaCurrency` など）は残す。
+上の 1.1・1.2 の表の「Common」の列は、Response が `Common`（`AppCommonDto`。player_diff = 変更後の通貨・経験値の累計、触ったアイドルとサポートカード、無くなったサポートカードの ID）を持つか。「あり」の Response は `IApiResponse<AppCommonDto>` を実装し、`Common` は変わったものが無ければ null。プロデュースは `ProduceStateResponse`（`StartAsync`・操作の 5 つ）に `Common` があり、報酬が付く完了の応答で通貨と経験値が入る。相談の操作・カードを選ぶ操作（未実装。[produce-server.md](server/produce-server.md) 6.1）を足したら、同じ扱いにする。`ProduceResultResponse`（`AbandonAsync` の応答）・`GetStateAsync`・`SignInAsync`・`SignUpAsync` には無い。中身と作り方は [server-foundation.md](server/server-foundation.md) の共通レスポンス項目。既存の項目（`DrawResponse.GachaCurrency` など）は残す。
 
 ### 1.3 プロデュースの DTO [決定。2026-11-03]
 
@@ -107,7 +108,7 @@ Request のフィールドは [produce-domain.md](produce-domain.md) 8章、Resp
 | `StartAsync` | `PRODUCE_INVALID_FORMATION`・`PRODUCE_ALREADY_IN_PROGRESS`・`PRODUCE_INVALID_ARGUMENT` | `ProduceStartResultKind` の同名。`ALREADY_IN_PROGRESS` は手元のセッションを消して所持データを取り直す |
 | `GetStateAsync`（再開） | なし | 局面が `Nothing` ならセッションを消して所持データを取り直し `NotInProgress`、それ以外は `Resumed` |
 | `AbandonAsync` | `PRODUCE_NOT_IN_PROGRESS`・`PRODUCE_SESSION_DISCARDED` | 成功とこの 2 つは、セッションを消して所持データを取り直し true |
-| 操作の 5 つ（週の行動・スキルカード獲得・ドリンクを捨てる・試験の再挑戦・レッスンの行動） | `PRODUCE_STALE_OPERATION`・`PRODUCE_UNEXPECTED_PHASE`・`PRODUCE_INVALID_ARGUMENT`・`PRODUCE_NOT_IN_PROGRESS`・`PRODUCE_SESSION_DISCARDED` | `ProduceStepResultKind`。前の 2 つは `GetStateAsync` で取り直して `Recovered`（取り直した局面が `Nothing` なら後の 2 つと同じ）、`INVALID_ARGUMENT` は `Rejected`、後の 2 つはセッションを消して所持データを取り直し `SessionEnded`（[screen-design.md](screen-design.md) 7.6） |
+| 操作の 5 つ（週の行動・スキルカード獲得・ドリンクを捨てる・試験の再挑戦・レッスンの行動。相談の操作・カードを選ぶ操作を足したら同じ扱い） | `PRODUCE_STALE_OPERATION`・`PRODUCE_UNEXPECTED_PHASE`・`PRODUCE_INVALID_ARGUMENT`・`PRODUCE_NOT_IN_PROGRESS`・`PRODUCE_SESSION_DISCARDED` | `ProduceStepResultKind`。前の 2 つは `GetStateAsync` で取り直して `Recovered`（取り直した局面が `Nothing` なら後の 2 つと同じ）、`INVALID_ARGUMENT` は `Rejected`、後の 2 つはセッションを消して所持データを取り直し `SessionEnded`（[screen-design.md](screen-design.md) 7.6） |
 
 ## 2. エラー [決定。2026-10-28]
 
@@ -134,12 +135,12 @@ Request のフィールドは [produce-domain.md](produce-domain.md) 8章、Resp
 | テーブル | 主キー | 主な列 | 元の仕様 |
 |---|---|---|---|
 | `players` | `player_id` | 経験値の累計（Lv は持たない。2026-11-09。[produce-server.md](server/produce-server.md) 4.1）、ゴールド、サポート強化pt、ガチャ通貨、作成日時 | [produce.md](../systems/produce.md) 7、[gacha.md](../systems/gacha.md) |
-| `player_idols` | `player_id` + `idol_id` | `idol_uid`（所持の ID。ULID の `char(26)`、`NOT NULL`・`UNIQUE`。行を作るときにサーバーが採番する（`IdolRepository.TryInsertAsync` が `Ulid.NewUlid()` を入れ、Domain の `IdolEntity` は `UniqueId` に持つ）。2026-11-08 にマイグレーション 0007 で足し、既存の行は `created_at` の時刻 + 乱数の ULID の形で埋めた）、トレーニング段階、覚醒段階、かけら（所持している育成アイドルだけ行がある。信頼度は PRD-11 を作るときに足す） | [idol-support.md](../systems/idol-support.md) 1、[gacha.md](../systems/gacha.md) 5 |
+| `player_idols` | `player_id` + `idol_id` | `idol_uid`（所持の ID。ULID の `char(26)`、`NOT NULL`・`UNIQUE`。行を作るときにサーバーが採番する（`IdolRepository.TryInsertAsync` が `Ulid.NewUlid()` を入れ、Domain の `IdolEntity` は `UniqueId` に持つ）。2026-11-08 にマイグレーション 0007 で足し、既存の行は `created_at` の時刻 + 乱数の ULID の形で埋めた）、トレーニング段階、覚醒段階、かけら（所持している育成アイドルだけ行がある。信頼度の累計 `trust_points` は PRD-11 を作るときに足す。[produce-server.md](server/produce-server.md) 4.2） | [idol-support.md](../systems/idol-support.md) 1、[gacha.md](../systems/gacha.md) 5 |
 | `player_support_cards` | `support_card_uid`（所持ID。ULID） | `player_id`、`card_id`、レベル、上限解放回数、入手日時。同じカードを引くたびに1行増える（2026-10-31 決定） | [idol-support.md](../systems/idol-support.md) 2.2.1 |
 | `gacha_exchange_points` | `player_id` + `gacha_id` | 交換pt | [gacha.md](../systems/gacha.md) 4 |
 | `gacha_histories` | `history_id`（ULID） | カード 1 枚 = 1 行。`request_id`（`DrawAsync` 1 回の束）、`player_id`、`gacha_id`、`slot`（1〜10。交換は 0）、`gacha_table_id`、`item_kind`、`item_id`、`outcome`（新規 / 重複）、`shards`、`support_points`、日時 | [gacha.md](../systems/gacha.md) 6 |
 | `produce_sessions` | `session_id` | 検索用の列と状態の1列（下記） | [produce.md](../systems/produce.md) 10 |
-| `produce_results` | `session_id` | `player_id`、終わり方（完了 / 放棄 / 破棄）、試験の結果（中間不合格 / 最終不合格 / 最終合格。完了のときだけ）、評価値、ランク、最終試験のスコア・順位、付与した報酬（ガチャ通貨・ゴールド・サポート強化pt・経験値）。DDL は [produce-server.md](server/produce-server.md) 3章 | [produce.md](../systems/produce.md) 6 |
+| `produce_results` | `session_id` | `player_id`、終わり方（完了 / 放棄 / 破棄）、試験の結果（中間不合格 / 最終不合格 / 最終合格。完了のときだけ）、評価値、ランク、最終試験のスコア・順位、付与した報酬（ガチャ通貨・ゴールド・サポート強化pt・経験値。信頼度のポイント `trust_points` は PRD-11 を作るときに足す）。DDL は [produce-server.md](server/produce-server.md) 3章 | [produce.md](../systems/produce.md) 6 |
 | VolTech-MagicOnion のテーブル | — | `last_responses`、`game_logs`、端末・トークン | [server-foundation.md](server/server-foundation.md) |
 
 - **通貨は `players` の列で持つ**。汎用の所持テーブル（`種別・ID・数`）にはしない。SQL と Dapper が素直に書ける。通貨の種類を増やすときはマイグレーションが要るが、MVP では種類が少ないので受け入れる

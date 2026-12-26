@@ -1,7 +1,7 @@
 ---
 title: レッスンの効果・条件・コストの enum と列
 status: draft
-updated: 2026-11-03
+updated: 2026-12-26
 ---
 
 # レッスンの効果・条件・コストの enum と列
@@ -22,7 +22,7 @@ updated: 2026-11-03
 - 参照（`RefConditionGroupId` などの効果内条件）は**どの `Op` でも同じ意味**（満たさないとその行だけ飛ばす。判定はコストの前。lesson-card.md 6.2）。`AddPersistent` でも、その行の条件は「持続効果を付与するかどうか」の条件で、例外を作らない。発動のたびに見る条件は、発動する効果（子）の効果内条件に付ける（lesson-card.md 7.5）
 - 使わない列は空欄にする。`Op` ごとの必須・不要の列を、マスタは `IValidatable`、Domain は `CardDefinitionValidator` で検証する。いまの Domain の検証は `Status`・`Trigger` の列だけ（[enum の改名の計画](../../plans/2026-10-31-lesson-enums-rename.md)。2026-11-01。ユーザーの判断）。`Value`・`Arg`・参照の列の規則は、下の「マスタの検証の規則」で決めた（2026-11-01）。Domain の検証は、まだ `Status`・`Trigger` の列だけ（差は実装メモ）
 - 「フェーズ」は**コードで処理できるようになるフェーズ**（[lesson-phases.md](lesson-phases.md)）。カードで使い始めるフェーズとは限らない（使うカードがないものは合成カードで確かめる。[lesson-phases.md](lesson-phases.md) 1章）。enum には最初から全部を定義し、まだ動かせない `Op` を使うカードは読み込み時にエラーにする（[lesson-phases.md](lesson-phases.md) 1章）
-- lesson-card.md 7.6 の後回しのプリミティブ（`RepeatNext` / `AddLessonTurn` / `DeckManipulate`）は enum に入れず、そのカードを採用するときにこのページの末尾に足す
+- lesson-card.md 7.6 の後回しのプリミティブは、下の 1章の 20〜23 に足した（2026-12-26 に設計。未実装）。表の「フェーズ」が 7 のものは、[lesson-phases.md](lesson-phases.md) 7.1 で動かす
 
 ### 命名の規則
 
@@ -40,21 +40,27 @@ updated: 2026-11-03
 | 2 | `GainParamByImpression` | 好印象の N% 分パラメータ上昇 | 1 | — | 倍率% | — |
 | 3 | `GainParamByShield` | 元気の N% 分パラメータ上昇 | 2 | — | 倍率% | — |
 | 4 | `GainParamByMotivation` | やる気の N% 分パラメータ上昇 | 2 | — | 倍率% | — |
-| 5 | `AddParamBonus` | パラメータ上昇量増加 | 採用時 | — | 上昇量増加% | `Arg1` ターン数 |
+| 5 | `AddParamBonus` | パラメータ上昇量増加 | 7 | — | 上昇量増加% | `Arg1` ターン数 |
 | 6 | `AddShield` | 元気（やる気の影響を受ける） | 1 | — | 量 | — |
 | 7 | `AddFixedShield` | 固定元気 | 2 | — | 量 | — |
 | 8 | `RecoverHp` | 体力回復 | 2 | — | 量 | — |
 | 9 | `ScaleShield` | 元気を N% にする（端数は切り捨て） | 2 | — | 倍率% | — |
 | 10 | `SetShield` | 元気を N にする | 2 | — | 値 | — |
 | 11 | `AddStatus` | ステータスを足す。単位（ターン / 値 / 回数）はステータスで決まる（3章） | 1 | `Status` | 量 | — |
-| 12 | `AddStatusPercent` | % のステータスを足す（好印象強化・集中強化） | 採用時 | `Status` | % | `Arg1` ターン数（0 はレッスン中ずっと） |
+| 12 | `AddStatusPercent` | % のステータスを足す（好印象強化・集中強化） | 7 | `Status` | % | `Arg1` ターン数（0 はレッスン中ずっと） |
 | 13 | `DrawCards` | スキルカードを引く | 1 | — | 枚数 | — |
 | 14 | `AddCardUses` | スキルカード使用数追加 | 1 | — | 回数 | — |
-| 15 | `ReplaceHand` | 手札をすべて入れ替える | 採用時 | — | — | — |
-| 16 | `EnhanceHand` | 手札をすべてレッスン中強化 | 採用時 | — | — | — |
-| 17 | `CreateCard` | カードを生成する | 採用時 | — | 枚数 | `RefCardId`。生成する位置の持ち方は採用時に決める |
-| 18 | `ScheduleEffect` | 発動予約（N ターン後に効果を発動） | 採用時 | — | 何ターン後か（次のターン＝1） | 子の効果（マスタは `RefEffectGroupId`） |
-| 19 | `AddPersistent` | 持続効果を付与する | 1(トリガーは `EveryNTurns` を除く全部) | `Trigger` | `EveryNTurns` の N(ほかは空欄) | `Arg1` ターン数・`Arg2` 回数(0 は無制限)、子の効果(マスタは `RefEffectGroupId`) |
+| 15 | `ReplaceHand` | 手札をすべて入れ替える | 7 | — | — | — |
+| 16 | `EnhanceHand` | 手札をすべてレッスン中強化 | 7 | — | — | — |
+| 17 | `CreateCard` | カードを生成する | 7 | — | 枚数 | `RefCardId`。位置はいつも山札のランダムな位置なので、列を持たない |
+| 18 | `ScheduleEffect` | 発動予約（N ターン後に効果を発動） | 7 | — | 何ターン後か（次のターン＝1） | 子の効果（マスタは `RefEffectGroupId`） |
+| 19 | `AddPersistent` | 持続効果を付与する | 1(トリガーは `EveryNTurns` を除く全部。`EveryNTurns` は 7) | `Trigger` | `EveryNTurns` の N(ほかは空欄) | `Arg1` ターン数・`Arg2` 回数(0 は無制限)、子の効果(マスタは `RefEffectGroupId`) |
+| 20 | `RepeatNext` | 次に使うスキルカードの効果をもう 1 回発動 | 7 | — | 回数 | — |
+| 21 | `AddLessonTurn` | ターンを追加する | 7 | — | ターン数 | — |
+| 22 | `MoveActiveToDeckTop` | 山札の一番近いアクティブを一番上へ | 7 | — | — | — |
+| 23 | `MoveMentalToDeckTop` | 山札の一番近いメンタルを一番上へ | 7 | — | — | — |
+
+- 仕様の `DeckManipulate`（lesson-card.md 7.7）は、上の「命名の規則」に従って、種別ごとに `Op` を 2 つに分けた（22・23）。種別を入れる引数の列を足さずに済む
 
 - `AddStatus` に `%` のステータス（`FocusBoost`・`ImpressionBoost`）を渡したら検証で弾く（`AddStatusPercent` を使う）。逆も同じ
 - 効果ごとの境界 [決定。2026-10-31]:
@@ -82,7 +88,7 @@ updated: 2026-11-03
 | 1 | `LessonStart` | L1 | 1 |
 | 2 | `TurnStart` | T3 | 1 |
 | 3 | `AfterTurnStart` | T5 | 1 |
-| 4 | `EveryNTurns` | T7（N は `AddPersistent` の `Value`） | 採用時 |
+| 4 | `EveryNTurns` | T7（N は `AddPersistent` の `Value`） | 7 |
 | 5 | `OnCostHpDecrease` | P4 | 1 |
 | 6 | `OnCardUse` | P5 | 1 |
 | 7 | `OnActiveCardUse` | P5（アクティブのみ） | 1 |
@@ -191,18 +197,20 @@ updated: 2026-11-03
 | `ReplaceHand` / `EnhanceHand` | なし（`Value` も空欄） |
 | `CreateCard` | `Value` ≥ 1、`RefCardId`（空欄不可） |
 | `ScheduleEffect` | `Value` ≥ 1、`RefEffectGroupId`（空欄不可） |
-| `AddPersistent` | `Trigger`（`Nothing` と `EveryNTurns` は不可。`EveryNTurns` は採用時まで弾く。`CardDefinitionValidator` と同じ）、`RefEffectGroupId`（空欄不可）、`Arg1`・`Arg2`（0 以上）。`Value` は空欄 |
+| `RepeatNext` / `AddLessonTurn` | `Value` ≥ 1 |
+| `MoveActiveToDeckTop` / `MoveMentalToDeckTop` | なし（`Value` も空欄） |
+| `AddPersistent` | `Trigger`（`Nothing` は不可）、`RefEffectGroupId`（空欄不可）、`Arg1`・`Arg2`（0 以上）。`Value` は、`Trigger` が `EveryNTurns` なら 1 以上、ほかは空欄。フェーズ 7 を作るまでは `EveryNTurns` も弾く |
 
 `Status` は `AddStatus`・`AddStatusPercent` 以外で空欄、`Trigger` は `AddPersistent` 以外で空欄、`RefEffectGroupId` は `ScheduleEffect`・`AddPersistent` 以外で空欄、`RefCardId` は `CreateCard` 以外で空欄。入れ子の深さは 1（`RefEffectGroupId` が指すグループに `AddPersistent` / `ScheduleEffect` がない）。
+
+フェーズ 7 で、次も検査する（マスタでは `MasterDataInvariantTests`、Domain では `CardDefinitionValidator`）: `AddLessonTurn` は、スキルカードの面が直接指すグループにだけ置ける（持続効果・発動予約の子、育成アイテム、ドリンクは不可）。
 
 条件付きの持続効果の例（説明用）: 「好印象が 3 以上なら、以降ターン開始時に好印象+1」は、`AddPersistent` の行の `RefConditionGroupId` に「`Impression` `GreaterOrEqual` 3」を付ける（付与するときに判定）。「以降、ターン開始時に好印象が 3 以上なら好印象+1」は、子（`AddStatus`）の行に付ける（発動のたびに判定）。
 
 ## 未決事項
 
-- `CreateCard` の生成する位置の持ち方（採用時）
-- `AddStatusPercent` の持続ターンの数え方（採用時。lesson-domain-types.md 3章）
 - 引数が 3 つで足りない `Op` が出たときの扱い（masterdata-pipeline.md 3章）
-- `CardDefinitionValidator` をマスタの検証の規則にそろえる時期（実装メモの差）
+- `CardDefinitionValidator` を、既にある `Op` についてもマスタの検証の規則にそろえる時期（実装メモの差。フェーズ 7 で足す `Op` と `EveryNTurns` は、初めからそろえる: [lesson-domain-types.md](lesson-domain-types.md) 5.3）
 
 ## 実装メモ
 
