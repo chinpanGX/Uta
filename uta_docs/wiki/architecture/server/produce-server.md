@@ -65,7 +65,7 @@ CREATE INDEX ix_produce_results_player ON produce_results (player_id, created_at
 - `week` / `turn`: 保存のたびに状態の `Week` と `Lesson?.Turn ?? 0` を入れる(調査用。判定には使わない)
 - `exam_outcome` / `produce_rank`: `ExamResultKind` / `ProduceRank` の数値(放棄・破棄は 0)。`final_score` / `final_rank`: 最終試験を受けていなければ 0
 - 楽観ロック: `UPDATE produce_sessions SET ..., version = version + 1, updated_at = now() WHERE session_id = @id AND version = @version`。0 行なら `PRODUCE_STALE_OPERATION`
-- **バージョンの定数**(`Uta.Server.Application.Produce.ProduceVersions`): `StateVersion = 2`(`state` の形を変えたら上げる)、`RuleVersion = 5`(2026-11-09 に 1 → 2(4.1)、中級シナリオを足したときに 2 → 3、上級シナリオを足したときに 3 → 4、ドリンク・育成アイテムを足したときに 4 → 5(`StateVersion` は 1 → 2)。[repository-layout.md](../repository-layout.md) 10.5。`Uta.Shared.Domain`・マスタ・サーバーのルールを変えたコミットで上げる)。セッションの 3 つのバージョン(`app_version`・`state_version`・`rule_version`)のどれかが今と違えば「古い」セッション。`state_version` が違うときは `state` を読まない。`state_version` が同じでも `state` が読めない(MessagePack の例外)ときは、`Data = null` にして古いセッションと同じに扱う(`SignInAsync` が起動できなくなるのを防ぐ)
+- **バージョンの定数**(`Uta.Server.Application.Produce.ProduceVersions`): `StateVersion = 3`(`state` の形を変えたら上げる)、`RuleVersion = 6`(2026-11-09 に 1 → 2(4.1)、中級シナリオを足したときに 2 → 3、上級シナリオを足したときに 3 → 4、ドリンク・育成アイテムを足したときに 4 → 5(`StateVersion` は 1 → 2)、相談・おでかけを足したときに 5 → 6(`StateVersion` は 2 → 3)。[repository-layout.md](../repository-layout.md) 10.5。`Uta.Shared.Domain`・マスタ・サーバーのルールを変えたコミットで上げる)。セッションの 3 つのバージョン(`app_version`・`state_version`・`rule_version`)のどれかが今と違えば「古い」セッション。`state_version` が違うときは `state` を読まない。`state_version` が同じでも `state` が読めない(MessagePack の例外)ときは、`Data = null` にして古いセッションと同じに扱う(`SignInAsync` が起動できなくなるのを防ぐ)
 - **`state` の形**(`Uta.Server.Infrastructure.Produce` の `[MessagePackObject]` の型。整数キーは 0 から宣言順):
   - `ProduceStateBlob`: `MasterSeed`(`ulong`)、`Streams`(`RandomStreamBlob[]`)、`Snapshot`(`ProduceSnapshotBlob`)
   - `RandomStreamBlob`: `Kind`(`int`)、`Week`、`Attempt`、`S0` `S1` `S2` `S3`(`ulong`)、`DrawCount`(`long`)
@@ -151,12 +151,12 @@ CREATE INDEX ix_produce_results_player ON produce_results (player_id, created_at
 
 進行中のセッションが無い、または古い(または古くて読めない)とき: `Phase` が `Nothing` で、ほかが空のレスポンス。あれば復元して返す。何も書かない。
 
-### 操作の RPC(`ChooseWeekActionAsync`・`ResolveCardOfferAsync`・`DiscardDrinkAsync`・`DecideExamRetryAsync`・`ExecuteLessonActionAsync`)
+### 操作の RPC(`ChooseWeekActionAsync`・`ResolveCardOfferAsync`・`DiscardDrinkAsync`・`DecideExamRetryAsync`・`ExecuteLessonActionAsync`・`ExecuteConsultActionAsync`・`SelectCardAsync`)
 
 1. 進行中のセッションが無ければ `PRODUCE_NOT_IN_PROGRESS`。古ければ `PRODUCE_SESSION_DISCARDED`(**何も書かない**。業務エラーはトランザクションを巻き戻すため、破棄の書き込みは次の `SignInAsync` / `StartAsync` が行う [決定。2026-11-03。ユーザーの判断。api-design.md 5章を直した])
 2. 要求の `OperationNumber` が状態の `NextOperationNumber` と違えば `PRODUCE_STALE_OPERATION`
 3. スナップショットを復元(`ToState`)し、`SessionRandomStreams` を作る
-4. コマンドを作る: `Api` が DTO から作る(`OfferPick` など。`ChooseWeekAction` は、使わない引数の正規化に局面の情報が要るので `Application` の `ProduceCommandNormalizer.Normalize` が行う: `WeekSelect` で枠が範囲内なら、枠の種類がレッスンなら `ChooseLesson(slot, param)`、授業なら `ChooseClass(slot, option)`、それ以外なら `ChooseOther(slot)`。それ以外のときは受けた値のまま渡し、`Apply` が拒否する)
+4. コマンドを作る: `Api` が DTO から作る(`OfferPick` など。`ChooseWeekAction` は、使わない引数の正規化に局面の情報が要るので `Application` の `ProduceCommandNormalizer.Normalize` が行う: `WeekSelect` で枠が範囲内なら、枠の種類がレッスンなら `ChooseLesson(slot, param)`、授業なら `ChooseClass(slot, option)`、おでかけなら `ChooseOuting(slot, option)`、それ以外なら `ChooseOther(slot)`。それ以外のときは受けた値のまま渡し、`Apply` が拒否する)
 5. `ProduceEngine.Apply`。`UnexpectedPhase` → `PRODUCE_UNEXPECTED_PHASE`、`InvalidArgument` → `PRODUCE_INVALID_ARGUMENT`(どちらも何も保存しない)
 6. `Finished` になったら 4章を行う
 7. スナップショットとストリームの状態を、楽観ロックつきで保存。0 行なら `PRODUCE_STALE_OPERATION`
@@ -176,9 +176,9 @@ CREATE INDEX ix_produce_results_player ON produce_results (player_id, created_at
 
 ## 6. DTO の形 [決定。2026-11-03]
 
-`shared/Uta.Shared.Contracts/Produce/` に置く。MessagePack の `[SerializationConstructor]` と整数キー(0 から宣言順)、配列は `T[]`([api-design.md](../api-design.md) 1.1 と同じ作法)。enum は `Uta.Shared.Domain` の enum をそのまま使う(`Uta.Shared.Contracts` は `Uta.Shared.Domain` を参照する)。Contracts に新しく置く enum は 3 つ: `CardOfferActionKind`(`Nothing` 0 / `Pick` 1 / `Reroll` 2 / `Remove` 3 / `Decline` 4)、`LessonActionKind`(`Nothing` 0 / `UseCard` 1 / `UseDrink` 2 / `Skip` 3)、`ProduceEnding`(`Nothing` 0 / `Completed` 1 / `Abandoned` 2 / `Discarded` 3。`ProduceSessionStatus` の 1〜3 と同じ値)。
+`shared/Uta.Shared.Contracts/Produce/` に置く。MessagePack の `[SerializationConstructor]` と整数キー(0 から宣言順)、配列は `T[]`([api-design.md](../api-design.md) 1.1 と同じ作法)。enum は `Uta.Shared.Domain` の enum をそのまま使う(`Uta.Shared.Contracts` は `Uta.Shared.Domain` を参照する)。Contracts に置く enum は 4 つ: `CardOfferActionKind`(`Nothing` 0 / `Pick` 1 / `Reroll` 2 / `Remove` 3 / `Decline` 4)、`LessonActionKind`(`Nothing` 0 / `UseCard` 1 / `UseDrink` 2 / `Skip` 3)、`ProduceEnding`(`Nothing` 0 / `Completed` 1 / `Abandoned` 2 / `Discarded` 3。`ProduceSessionStatus` の 1〜3 と同じ値)、`ConsultActionKind`(6.1)。
 
-Request([produce-domain.md](../produce-domain.md) 8章のとおり):
+Request([produce-domain.md](../produce-domain.md) 8章のとおり。相談の操作とカードを選ぶ操作は 6.1):
 
 | 型 | フィールド(宣言順) |
 |---|---|
@@ -193,7 +193,7 @@ Response:
 
 | 型 | フィールド(宣言順) |
 |---|---|
-| `ProduceStateResponse` | `OperationNumber`、`Phase`(`ProducePhase`)、`ScenarioMasterId`、`IdolMasterId`、`Week`、`Singing`、`Rhythm`、`Expression`、`Hp`、`MaxHp`、`ExamRetryLeft`、`Deck`(`DeckCardDto[]`)、`WeekActions`(`WeekActionDto[]`)、`ClassOptions`(`ClassOptionDto[]`)、`CardChoiceMasterIds`(`int[]`。`Phase` が `CardOffer` のときだけ)、`Lesson`(`LessonDto`。無ければ `null`)、`ExamResult`(`ExamResultDto`。無ければ `null`)、`Result`(`ProduceResultResponse`。無ければ `null`)、`DrinkMasterIds`(`int[]`。枠の順)、`PendingDrinkMasterId`(`int`。無ければ 0)、`ProduceItemMasterIds`(`int[]`。入手順)、`Common`(`AppCommonDto`。基盤が入れる。変わったものが無ければ `null`。[server-foundation.md](server-foundation.md) 共通レスポンス項目) |
+| `ProduceStateResponse` | `OperationNumber`、`Phase`(`ProducePhase`)、`ScenarioMasterId`、`IdolMasterId`、`Week`、`Singing`、`Rhythm`、`Expression`、`Hp`、`MaxHp`、`ExamRetryLeft`、`Deck`(`DeckCardDto[]`)、`WeekActions`(`WeekActionDto[]`)、`ClassOptions`(`ClassOptionDto[]`)、`CardChoiceMasterIds`(`int[]`。`Phase` が `CardOffer` のときだけ)、`Lesson`(`LessonDto`。無ければ `null`)、`ExamResult`(`ExamResultDto`。無ければ `null`)、`Result`(`ProduceResultResponse`。無ければ `null`)、`DrinkMasterIds`(`int[]`。枠の順)、`PendingDrinkMasterId`(`int`。無ければ 0)、`ProduceItemMasterIds`(`int[]`。入手順)、`ProducePt`・`Outing`・`Consult`・`CardSelect`(6.1 の段 A)、`Common`(`AppCommonDto`。基盤が入れる。変わったものが無ければ `null`。[server-foundation.md](server-foundation.md) 共通レスポンス項目) |
 | `DeckCardDto` | `InstanceId`、`CardMasterId`、`Enhanced`(`bool`)。`Deck` は `InstanceId` の昇順 |
 | `WeekActionDto` | `SlotIndex`、`Kind`(`WeekChoiceKind`)、`Selectable`(`bool`)。`GetWeekChoices` の結果をそのまま |
 | `ClassOptionDto` | `Index`、`HpCost`、`Param`(`ParamKind`)、`ParamGain`、`GivesCard`(`bool`)、`Selectable`(`bool`)。`GetClassOptions` の結果をそのまま |
@@ -208,9 +208,9 @@ Response:
 - エラーは `Uta.Shared.Contracts.Produce.ProduceErrors`(`static readonly ErrorCode`。domain `uta`、reason は [api-design.md](../api-design.md) 2章の `PRODUCE_` 7 つ)
 
 - `CardChoiceMasterIds` は、局面が `CardOffer` のときだけ入れる。`DrinkOrganize` の間は、引いてある選択肢を返さない（まだ提示していない乱数の結果を返さない。[produce-domain.md](../produce-domain.md) 6章） [決定。2026-12-19]
-- `ProduceStateResponse` の `Common` は、いつも最後のキーに置く（今は 21）。`Common` はコンストラクターの引数に無く、その後ろに引数を足せないため [決定。2026-12-24。ユーザーの判断]
+- `ProduceStateResponse` の `Common` は、いつも最後のキーに置く（今は 25）。`Common` はコンストラクターの引数に無く、その後ろに引数を足せないため [決定。2026-12-24。ユーザーの判断]
 
-### 6.1 相談・おでかけ、サポートカードの発動、後回しにした効果で足すもの [Uta案。2026-12-26 に設計。未実装]
+### 6.1 相談・おでかけ、サポートカードの発動、後回しにした効果で足すもの [Uta案。2026-12-26 に設計。段 A は同日に実装済み。段 B・C は未実装]
 
 作る順は A → B → C([game-spec.md](../../overview/game-spec.md)「上級の次」の 2 → 3 → 4)。`Common` は、そのたびに最後のキーへ動かす。
 
@@ -228,7 +228,7 @@ Response:
 | A | `SelectCardAsync`: `SelectCardRequest` | `OperationNumber`、`CardInstanceId`(0 は「選ばない」) |
 
 - 2 つの RPC の処理の手順は、5章の「操作の RPC」と同じ
-- `ConsultActionKind` は `Uta.Shared.Contracts/Produce/` に置く(Contracts の enum は 4 つになる)。`OutingEffect`・`SupportEventKind` は `Uta.Shared.Domain.Produce` に、マスタの enum と同じ名前・数値で置く
+- `ConsultActionKind` は `Uta.Shared.Contracts/Produce/` に置く(Contracts の enum は 4 つ)。`OutingEffect`・`SupportEventKind` は `Uta.Shared.Domain.Produce` に、マスタの enum と同じ名前・数値で置く
 - `ChooseWeekActionRequest` は変えない。おでかけは、授業と同じく `OptionIndex` を使う(`ProduceCommandNormalizer` に分岐を足す)
 - `ConsultActionKind` が `Nothing` か、定義に無い値なら `PRODUCE_INVALID_ARGUMENT`
 
@@ -260,7 +260,7 @@ Response:
 
 | 層 | 置くもの |
 |---|---|
-| `Uta.Shared.Contracts/Produce/` | `IProduceService`、Request・Response・DTO、enum 3 つ、`ProduceErrors` |
+| `Uta.Shared.Contracts/Produce/` | `IProduceService`、Request・Response・DTO、enum 4 つ、`ProduceErrors` |
 | `Uta.Server/Api/` | `ProduceService`(`[GameServiceFilter]`)、`AppVersionHeader`、`ProduceResponseMapper`(`ProduceStateResult` → `ProduceStateResponse`、`ProduceEndResult` → `ProduceResultResponse`) |
 | `Uta.Server/Application/Produce/` | `ProduceVersions`、`ProduceStateResult`、`ProduceEndResult`、`ProduceStateResultFactory`、`ProduceCommandNormalizer`、`ProduceSessionDiscarder`、`StartProduceUseCase`、`GetProduceStateUseCase`、`AbandonProduceUseCase`、`ProduceOperationUseCase`、`ProduceCompletion` |
 | `Uta.Server/Domain/Produce/` | `RandomStreamState`、`SessionRandomStreams`、`ProduceSessionStatus`、`ProduceSessionData`・`ProduceSessionRecord`・`ProduceResultRecord`、`IProduceSessionRepository`、`ProduceReward`(2026-11-08。[ADR 0021](../../decisions/0021-domain-entities-and-repositories.md)) |

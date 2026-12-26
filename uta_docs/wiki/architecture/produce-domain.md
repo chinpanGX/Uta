@@ -20,7 +20,7 @@ updated: 2026-12-26
 - 中断(アプリの終了)は期限なしで再開できる。放棄は明示の操作で、報酬なし。**開始したときとアプリのバージョン(または状態の形式のバージョン)が違えば、進行中のセッションを破棄する**(報酬なし) [決定。2026-10-28。[api-design.md](api-design.md) 5章]
 - 状態の中身・乱数・操作の記録はこのページが正。セッションの検索用の列と、中断・放棄・破棄の流れは [api-design.md](api-design.md) 3.1・5章が正
 
-以下 2〜7章は [決定]。2026-10-28 に決めた。例外は 2026-12-26 に設計した部分で、[Uta案] とする(4章のおでかけ・相談・サポートイベント・スキルカードサポート・支給の育成pt の行、5章の `CardSelect`、5.2〜5.4、6.2)。
+以下 2〜7章は [決定]。2026-10-28 に決めた。例外は 2026-12-26 に設計した部分で、[Uta案] とする(4章のサポートイベント・スキルカードサポートの行、5.3・5.4、6.2 のサポートカードの発動と後回しにした効果)。相談・おでかけ・支給の育成pt(4章の行、5章の `CardSelect`、5.2、6.2 の行)は 2026-12-26 に実装済み。
 
 ## 2. 処理の単位: 入力待ちから入力待ちまで
 
@@ -104,7 +104,7 @@ updated: 2026-12-26
 
 **ドリンク・育成アイテム** [決定。2026-12-19。作り方は 5.1]: どれも `Week` ストリーム(その週)
 
-1. 支給: 行動を選んだ後の 2 で、ドリンクの種類を 1 回引く(育成pt を作った後は、その前に育成pt を引く)
+1. 支給: 行動を選んだ後の 2 で、育成pt を 1 回、次にドリンクの種類を 1 回引く
 2. レッスンのクリア報酬: 率の判定を 1 回 → 当たりなら種類を 1 回
 3. 中間試験に合格して次の週へ進むとき: 育成アイテムの候補が 1 つ以上あれば 1 回(順位報酬のあと、次の週の提示の乱数より前)
 
@@ -128,7 +128,7 @@ updated: 2026-12-26
 
 - **操作の表し方は 1 つにする** [決定。2026-11-01。ユーザーの判断]: `Uta.Shared.Domain` の操作のコマンドの型(レッスンの `LessonCommand` と同じ形で、プロデュースの局面ごとの操作を表す型)を、そのまま記録の 1 件にする。記録だけの種類の enum は作らない(コマンドの種類が下の enum `OperationKind`)。型は `ProduceCommand`(種類と引数 3 つ)で、記録 `OperationRecord` はコマンドに操作番号・週・挑戦回数・ターンを付けたもの [決定。2026-11-01。実装済み。実装計画 [2026-11-01-produce-week-progress.md](../../plans/2026-11-01-produce-week-progress.md)]。DTO(`Uta.Shared.Contracts`)からコマンドへの変換はサーバーの `Api` と `Application` だけで行い(`Api` が DTO の種類からコマンドを作り、週の行動の使わない引数の正規化は局面の情報が要るので `Application` の `ProduceCommandNormalizer` が行う。[server/produce-server.md](server/produce-server.md) 5章)、記録の保存の形(MessagePack)はサーバーの `Infrastructure` で作る
 - 局面は 6章の「進行」の局面。**試験の結果**は、再挑戦が残るときの入力待ち(合否にかかわらず。[produce.md](../systems/produce.md) 5.1.1)。**ドリンクの整理**は、ドリンクを3つ持っているときに4つ目を受け取ったときの入力待ちで、4つから1つ捨てるまで先へ進まない [決定。2026-10-31]
-- **MVP で受ける操作**は、週の選択・カードの選択肢(選ぶ・受け取らないだけ。再抽選・除去は残り回数 0 なので常に拒否)・試験の結果・レッスン・試験(カードを使う・ドリンクを使う・スキップ)・ドリンクの整理・ドリンクを捨てる・放棄。相談中は MVP の後(`OperationKind` の値は予約して残す)。ドリンクの整理・使う・捨てるの作り方は 5.1 に決めた(2026-12-19。実装済み)
+- **MVP で受ける操作**は、週の選択・カードの選択肢(選ぶ・受け取らないだけ。再抽選・除去は残り回数 0 なので常に拒否)・試験の結果・レッスン・試験(カードを使う・ドリンクを使う・スキップ)・ドリンクの整理・ドリンクを捨てる・放棄。相談中とカードを選ぶ操作は、2026-12-26 に足した(5.2)。ドリンクの整理・使う・捨てるの作り方は 5.1 に決めた(2026-12-19。実装済み)
 - 要求の局面が今の局面と違えば拒否する(`PRODUCE_UNEXPECTED_PHASE`)。例外は「ドリンクを捨てる」で、終了以外のどの入力待ちでも受ける
 
 1件の記録: `操作番号(0 から連番)`、`操作の種類(enum)`、`週番号`、`挑戦回数`、`ターン番号`、`引数(int × 3)`。
@@ -153,8 +153,8 @@ updated: 2026-12-26
 | 13 | `UseCard` | カードのインスタンス ID | | |
 | 14 | `UseDrink` | ドリンクの枠番号 | | |
 | 15 | `Skip` | | | |
-| 16 | `CardSelectPick`(未実装) | カードのインスタンス ID | | |
-| 17 | `CardSelectDecline`(未実装) | | | |
+| 16 | `CardSelectPick` | カードのインスタンス ID | | |
+| 17 | `CardSelectDecline` | | | |
 
 - **カードはインスタンス ID で指す**。手札の位置では指さない(表示の並びに左右されない)。インスタンス ID はセッションの中だけの連番の `int`(初期デッキは [idol-support.md](../systems/idol-support.md) 1.3 の並びで 1 から、以降は入手順。レッスンの中で生成したカードは、レッスンの間だけの番号を使う: [lesson-domain-types.md](lesson-domain-types.md) 5.3)。セッションの外には出ないので ULID にしない([repository-layout.md](repository-layout.md) 10.1 の「サーバーが発行する ID」には当たらない、という整理)
 - **要求には次の操作番号を入れる**。サーバーの番号と違えば拒否し、クライアントは `GetState` で取り直す。**番号の判定はサーバーの `Api` が行う**。`Uta.Shared.Domain` の `ProduceEngine.Apply` は要求の番号を見ず、受け付けたとき次の操作番号を 1 増やして記録を足す [決定。2026-11-01。実装済み]。同じターンにカードとドリンクを続けて使うと、ターン番号だけでは古い要求と新しい要求を区別できないため([api-design.md](api-design.md) 1章にも反映)
@@ -187,7 +187,7 @@ updated: 2026-12-26
 - **育成アイテムを持たせる**: 開始のとき、育成アイドルの固有育成アイテム(`Idol.UniqueItemId`)を並びに入れる。中間試験に合格して次の週へ進むとき、順位報酬のあとで、候補(`ProduceItem.Plan` が `Idol.Plan` と同じか `Plan.Free` で、`InExamPool` が真で、まだ持っていないもの。ID の昇順)から `Week` ストリーム(中間試験の週)で 1 つ引いて末尾に足す。候補が 0 なら引かない
 - **比べる項目**: `ProduceStateComparer.Describe` に、ドリンクの並び・4 つ目・育成アイテムの並びを入れる
 
-### 5.2 育成pt・相談・おでかけの処理 [Uta案。2026-12-26 に設計。未実装]
+### 5.2 育成pt・相談・おでかけの処理 [2026-12-26 に設計・実装済み]
 
 ルールは [produce.md](../systems/produce.md) 3.8〜3.10・10.2。マスタは [produce-tables.md](master/produce-tables.md) 2.1。
 
@@ -331,7 +331,7 @@ updated: 2026-12-26
 | レッスン中だけ | `LessonState` の全部の値([lesson-domain-types.md](lesson-domain-types.md) 3章。山札の**並び順**、得たパラメータ(試験ならスコア)、ステータスと印、上昇量増加、発動予約、持続効果と残り回数、付与の順番、育成アイテムの残り回数を含む)と、試験なら審査ターンの列 |
 | 記録 | 操作の記録(5章) |
 
-- 上の表は **MVP で持つもの**。MVP の後に足すもの(形式のバージョンを上げて足す。[api-design.md](api-design.md) 3.1): ドリンク・育成アイテム・局面「ドリンクの整理」は 5.1・6.1(実装済み)。相談・おでかけ・育成pt、サポートカードの発動、後回しにした効果は 6.2(未実装)。除去の残り回数と除去したカードは、除去を作るときに決める
+- 上の表は **MVP で持つもの**。MVP の後に足すもの(形式のバージョンを上げて足す。[api-design.md](api-design.md) 3.1): ドリンク・育成アイテム・局面「ドリンクの整理」は 5.1・6.1(実装済み)。相談・おでかけ・育成pt は 5.2・6.2(実装済み)。サポートカードの発動、後回しにした効果は 6.2(未実装)。除去の残り回数と除去したカードは、除去を作るときに決める
 - `Uta.Shared.Domain` が持つのは「開始時の入力」のうちプレイヤーLv と性能、「育成」「進行」「レッスン中だけ」の区分。「開始時の入力」のセッション ID・ユーザー ID(ULID)・マスターシードと「乱数」の区分は、サーバーが `Uta.Shared.Domain` の状態を包んで持つ([repository-layout.md](repository-layout.md) 6.1)
 - **乱数の受け渡し** [決定。2026-10-31]: `Uta.Shared.Domain` は乱数をポート `IRandomStreamSource`(`IRandom Get(RandomStreamKey key)`。`Uta.Shared.Domain.Rng` に置く)から受け取る。ドメインは週番号・挑戦回数からキーを作って求め、サーバーがポートを実装する(マスターシードと保存済みのストリームの状態から `RandomStreams.Create` で作り、要求の終わりに状態を保存する)。ドメインはシードを持たない([ADR 0008](../decisions/0008-shared-domain-and-onion.md))。テストと再生では、マスターシードを持つテスト用の実装を渡す
 
@@ -366,7 +366,7 @@ updated: 2026-12-26
 - 復元の検査: 配列の長さ・`null`・カード定義に無い位置など、復元できない値は `ArgumentException`(メッセージに項目名)。値の妥当性(体力が範囲内など)は、`ProduceState`・`LessonState` のコンストラクタの検査に任せる
 - 乱数(マスターシード・ストリームの状態)、状態の形式のバージョン、セッション ID、ユーザー ID はスナップショットに入れない(サーバーの保存の形が持つ。[server/produce-server.md](server/produce-server.md))
 
-### 6.2 スナップショットに足すもの [Uta案。2026-12-26 に設計。未実装]
+### 6.2 スナップショットに足すもの [Uta案。2026-12-26 に設計。相談・おでかけの行は同日に実装済み。ほかは未実装]
 
 プロパティは、それぞれの型の最後に足す。サーバーの Blob も、最後のキーに足す。`ProduceStateComparer.Describe` にも同じ項目を足す。
 
@@ -401,13 +401,15 @@ public interface IProduceService : IService<IProduceService>
     UnaryResult<ProduceStateResponse> DiscardDrinkAsync(DiscardDrinkRequest request);
     UnaryResult<ProduceStateResponse> DecideExamRetryAsync(DecideExamRetryRequest request);
     UnaryResult<ProduceStateResponse> ExecuteLessonActionAsync(ExecuteLessonActionRequest request);
+    UnaryResult<ProduceStateResponse> ExecuteConsultActionAsync(ExecuteConsultActionRequest request);
+    UnaryResult<ProduceStateResponse> SelectCardAsync(SelectCardRequest request);
     UnaryResult<ProduceStateResponse> GetStateAsync();      // 再開用。[NoSideEffects]
     UnaryResult<ProduceResultResponse> AbandonAsync();      // 進行中のセッションは1つなので引数なし
 }
 ```
 
-- 相談・おでかけなどで足す局面(`Consult`・`CardSelect`)と Response の項目は、[produce-server.md](server/produce-server.md) 6.1 が正。下の Response の表には、作ったときに足す
-- まだ宣言しない(作るときに足す): `GetRentalCandidatesAsync`、`ExecuteConsultActionAsync`・`SelectCardAsync`(5.2)。宣言するとサーバーで実装が要るため。RPC は後から足しても、ほかの RPC に影響しない(api-design.md 1章)
+- 相談・おでかけなどで足す Response の項目の型とキーは、[produce-server.md](server/produce-server.md) 6.1 が正。下の Response の表には、作ったものを書く
+- まだ宣言しない(作るときに足す): `GetRentalCandidatesAsync`。宣言するとサーバーで実装が要るため。RPC は後から足しても、ほかの RPC に影響しない(api-design.md 1章)
 
 Request のフィールド。操作の RPC はすべて、先頭に `OperationNumber` を持つ:
 
@@ -419,8 +421,8 @@ Request のフィールド。操作の RPC はすべて、先頭に `OperationNu
 |---|---|
 | `StartProduceRequest` | `IdolMasterId`(`int`)、`SupportCardUniqueIds`(`string[]`、所持ID 0〜5 個を枠の順に。[idol-support.md](../systems/idol-support.md) 2.1・2.2.1)、`RentalCandidateMasterId`(`int`。MVP は 0＝なし)、`ScenarioMasterId`(`int`。難易度はシナリオが持つ)。`OperationNumber` は持たない |
 | `ChooseWeekActionRequest` | `SlotIndex`(`int`)、`OptionIndex`(`int`。無いとき -1)、`Param`(`ParamKind`。レッスン以外は無視) |
-| `SelectCardRequest`(未実装) | `CardInstanceId`(`int`。0 は「選ばない」。インスタンス ID は 1 から) |
-| `ExecuteConsultActionRequest`(未実装) | `Kind`(enum `ConsultActionKind`: `Exchange` / `Enhance` / `Remove` / `Finish`)、`ItemIndex`(`int`。`Exchange` のみ)、`CardInstanceId`(`int`。`Enhance` / `Remove` のみ) |
+| `SelectCardRequest` | `CardInstanceId`(`int`。0 は「選ばない」。インスタンス ID は 1 から) |
+| `ExecuteConsultActionRequest` | `Kind`(enum `ConsultActionKind`: `Exchange` / `Enhance` / `Remove` / `Finish`)、`ItemIndex`(`int`。`Exchange` のみ)、`CardInstanceId`(`int`。`Enhance` / `Remove` のみ) |
 | `ResolveCardOfferRequest` | `Kind`(enum `CardOfferActionKind`: `Pick` / `Reroll` / `Remove` / `Decline`)、`OfferIndex`(`int`。`Pick` / `Remove` のみ) |
 | `DiscardDrinkRequest` | `SlotIndex`(`int`) |
 | `DecideExamRetryRequest` | `Retry`(`bool`) |
@@ -432,7 +434,7 @@ Request のフィールド。操作の RPC はすべて、先頭に `OperationNu
 | フィールド | 型 | 内容・いつ入るか |
 |---|---|---|
 | `OperationNumber` | `int` | 次の操作番号 |
-| `Phase` | enum `ProducePhase` | `Nothing` / `WeekSelect` / `CardOffer` / `Lesson` / `Exam` / `ExamResult` / `Finished` / `DrinkOrganize` |
+| `Phase` | enum `ProducePhase` | `Nothing` / `WeekSelect` / `CardOffer` / `Lesson` / `Exam` / `ExamResult` / `Finished` / `DrinkOrganize` / `Consult` / `CardSelect` |
 | `Week` | `int` | 週番号 |
 | `Singing` / `Rhythm` / `Expression` | `int` | パラメータ |
 | `Hp` / `MaxHp` | `int` | 体力(レッスン・試験の間は `LessonState` の値。[produce.md](../systems/produce.md) 4.3) |
@@ -444,6 +446,10 @@ Request のフィールド。操作の RPC はすべて、先頭に `OperationNu
 | `DrinkMasterIds` | `int[]` | 持っているドリンクのマスタ ID(枠の順) |
 | `PendingDrinkMasterId` | `int` | ドリンクの整理のとき: 4 つ目のドリンクのマスタ ID。無ければ 0 |
 | `ProduceItemMasterIds` | `int[]` | 持っている育成アイテムのマスタ ID(入手順) |
+| `ProducePt` | `int` | 育成pt |
+| `Outing` | 型 | 週の選択で、おでかけがある週のとき: イベントのマスタ ID と選択肢。無ければ `null` |
+| `Consult` | 型 | 相談のとき: 品、強化・削除の費用と使ったか、対象のカード。無ければ `null` |
+| `CardSelect` | 型 | カードを選ぶとき: 効果と、選べるカードのインスタンス ID。無ければ `null` |
 | `Lesson` | 型 | レッスン・試験のとき: [lesson-domain-types.md](lesson-domain-types.md) 3章の `LessonState` から山札の並びを除いたもの(手札のインスタンス ID、山札・捨札・除外の中身は ID の昇順)と、試験なら審査ターンの列・スコア・NPC のスコア |
 | `ExamResult` | 型 | 試験が終わった操作のレスポンスに入れる: スコア・順位・NPC のスコア・合否。再挑戦が残らず局面「試験の結果」を飛ばしたときも入れる(画面は結果を出してから次の局面に進む。入力は待たない) [2026-11-01] |
 | `Result` | `ProduceResultResponse` | 終了の局面に入った操作のレスポンスだけ(ほかは空) |
