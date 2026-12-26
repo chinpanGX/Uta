@@ -504,5 +504,6 @@ public readonly struct ConsultItem { int Index; bool IsDrink; int ItemId; int Pr
 | 2 | `c0d5c79` | なし |
 | 3 | `3529f49` | なし。`ProduceViews.cs` の `.meta` はまだ無い（タスク 6） |
 | 4 | `1ff7145` | なし。Unity でのコンパイルと、足した `.cs` の `.meta` はまだ（タスク 6） |
+| 5 | `3bd539f` | なし。client のテストの実行はまだ（タスク 6） |
 
-次に行うのはタスク 5。
+次に行うのはタスク 6。
